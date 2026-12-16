@@ -1,0 +1,193 @@
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+
+from .models import Empresa, Sucursal, RegistroCambioEstado
+from .guards import permitir_cambio_estado
+
+
+
+def verificar_administrador_central(actor):
+    """Solo un superusuario autenticado puede gestionar activaciones."""
+
+    if (
+        actor is None
+        or not actor.is_authenticated
+        or not actor.is_superuser
+    ):
+        raise PermissionDenied(
+            "Solo el administrador central de Gestia puede "
+            "activar o desactivar empresas y sucursales."
+        )
+
+
+
+def registrar_cambio_estado(*, empresa, actor, estado_anterior, estado_nuevo, sucursal=None):
+    RegistroCambioEstado.objects.create(
+        empresa=empresa,
+        sucursal=sucursal,
+        actor=actor,
+        estado_anterior=estado_anterior,
+        estado_nuevo=estado_nuevo,
+    )
+
+
+@transaction.atomic
+def registrar_empresa(*, datos_empresa, datos_sucursal):
+    empresa = Empresa.objects.create(**datos_empresa)
+
+    sucursal = Sucursal.objects.create(
+        empresa=empresa,
+        **datos_sucursal
+    )
+
+    return empresa, sucursal
+
+
+@transaction.atomic
+def registrar_sucursal(*, empresa_id, datos_sucursal):
+    empresa = Empresa.objects.select_for_update().get(pk=empresa_id)
+
+    if not empresa.activa:
+        raise ValidationError(
+            "No se pueden agregar sucursales a una empresa inactiva."
+        )
+
+    sucursal = Sucursal.objects.create(
+        empresa=empresa,
+        **datos_sucursal
+    )
+
+    return sucursal
+
+
+
+@transaction.atomic
+def desactivar_empresa(*, empresa_id, actor):
+    verificar_administrador_central(actor)
+
+    empresa = Empresa.objects.select_for_update().get(pk=empresa_id)
+
+    if not empresa.activa:
+        return empresa
+
+    estado_anterior = empresa.activa
+
+    with permitir_cambio_estado():
+        empresa.activa = False
+        empresa.save(update_fields=["activa"])
+
+    registrar_cambio_estado(
+        empresa=empresa,
+        actor=actor,
+        estado_anterior=estado_anterior,
+        estado_nuevo=False,
+    )
+
+    sucursales_activas = list(
+        Sucursal.objects.select_for_update().filter(
+            empresa=empresa,
+            activa=True,
+        )
+    )
+
+    for sucursal in sucursales_activas:
+        with permitir_cambio_estado():
+            sucursal.activa = False
+            sucursal.save(update_fields=["activa"])
+
+        registrar_cambio_estado(
+            empresa=empresa,
+            sucursal=sucursal,
+            actor=actor,
+            estado_anterior=True,
+            estado_nuevo=False,
+        )
+
+    return empresa
+
+
+@transaction.atomic
+def activar_empresa(*, empresa_id, actor):
+    verificar_administrador_central(actor)
+
+    empresa = Empresa.objects.select_for_update().get(pk=empresa_id)
+
+    if empresa.activa:
+        return empresa
+
+    estado_anterior = empresa.activa
+
+    with permitir_cambio_estado():
+        empresa.activa = True
+        empresa.save(update_fields=["activa"])
+
+    registrar_cambio_estado(
+        empresa=empresa,
+        actor=actor,
+        estado_anterior=estado_anterior,
+        estado_nuevo=True,
+    )
+
+    return empresa
+
+
+@transaction.atomic
+def desactivar_sucursal(*, sucursal_id, actor):
+    verificar_administrador_central(actor)
+
+    sucursal = Sucursal.objects.select_for_update().select_related(
+        "empresa"
+    ).get(pk=sucursal_id)
+
+    if not sucursal.activa:
+        return sucursal
+
+    estado_anterior = sucursal.activa
+
+    with permitir_cambio_estado():
+        sucursal.activa = False
+        sucursal.save(update_fields=["activa"])
+
+    registrar_cambio_estado(
+        empresa=sucursal.empresa,
+        sucursal=sucursal,
+        actor=actor,
+        estado_anterior=estado_anterior,
+        estado_nuevo=False,
+    )
+
+    return sucursal
+
+
+@transaction.atomic
+def activar_sucursal(*, sucursal_id, actor):
+    verificar_administrador_central(actor)
+
+    sucursal = Sucursal.objects.select_for_update().select_related(
+        "empresa"
+    ).get(pk=sucursal_id)
+
+    if not sucursal.empresa.activa:
+        raise ValidationError(
+            "No se puede activar una sucursal de una empresa inactiva."
+        )
+
+    if sucursal.activa:
+        return sucursal
+
+    estado_anterior = sucursal.activa
+
+    with permitir_cambio_estado():
+        sucursal.activa = True
+        sucursal.save(update_fields=["activa"])
+
+    registrar_cambio_estado(
+        empresa=sucursal.empresa,
+        sucursal=sucursal,
+        actor=actor,
+        estado_anterior=estado_anterior,
+        estado_nuevo=True,
+    )
+
+    return sucursal
+
