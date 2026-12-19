@@ -1,0 +1,128 @@
+.section-titulo-container {
+    display: flex;
+    flex-direction: column;
+    margin: 10px;
+}
+
+.section-titulo-btn-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.section-titulo {
+    padding-left: 10px;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.abrir-btn,
+.cerrar-btn,
+.section-titulo-opc {
+    display: none;
+}
+
+.btn-list-titulo {
+    display: flex;
+    gap: 10px;
+
+}
+
+.section-linea {
+    border: none;
+    height: 1px;
+    background-color: #0a0a0a;
+    margin: 10px 0;
+}
+
+/* BOTON */
+.section-btn {
+    background-color: #d0e3f5;
+    color: #0f2942;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 10px 20px;
+    border: 1px solid #9cc7f2;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.section-btn:hover {
+    background-color: #b3d6f6;
+    box-shadow: 0 4px 12px rgba(182, 216, 248, 0.55);
+    transform: translateY(-1px);
+}
+
+.section-btn:active {
+    background-color: #a9cbed;
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+.section-btn:focus-visible {
+    outline: 2px solid #6ba2f9;
+    outline-offset: 2px;
+}
+
+@media screen and (max-width: 1024px) {
+    .abrir-btn,
+    .cerrar-btn {
+        display: block;
+        border: 0;
+        font-size: 1.25rem;
+        background-color: transparent;
+        cursor: pointer;
+    }
+
+    .abrir-btn {
+        font-size: 0.95rem;
+        padding: 10px 20px;
+    }
+
+    .cerrar-btn {
+        color: #ececec;
+    }
+
+    .section-titulo-opc {
+        display: block;
+        color: #ececec;
+        margin-bottom: 1rem;
+    }
+
+    .section-btn-container {
+        opacity: 0;
+        visibility: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: end;
+        gap: 1rem;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1000;
+        background-color: #6eb1f0;
+        padding: 2rem 2rem 2rem 8rem;
+        box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .5);
+        overflow-y: auto;
+        transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .section-btn-container.visible {
+        opacity: 1;
+        visibility: visible;
+    }
+    
+    .btn-list-titulo {
+        flex-direction: column;
+        align-items: end;
+    }
+
+    .section-btn {
+        background-color: white;
+        font-weight: 200;
+    }
+
+  } 

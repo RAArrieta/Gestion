@@ -2,7 +2,14 @@ from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Q
 
-from .models import Empresa, Sucursal, RegistroCambioEstado
+from .models import (
+    Empresa,
+    Sucursal,
+    RegistroCambioEstado,
+    DominioEmpresa,
+    RegistroCambioDominio,
+)
+
 from .services import (
     activar_empresa,
     desactivar_empresa,
@@ -42,6 +49,7 @@ class EmpresaAdmin(ActivacionAdminMixin, admin.ModelAdmin):
         "razon_social",
         "cuit",
         "email_contacto",
+        "dominio_vigente",
         "activa",
         "cantidad_sucursales",
         "cantidad_sucursales_activas",
@@ -83,6 +91,15 @@ class EmpresaAdmin(ActivacionAdminMixin, admin.ModelAdmin):
     )
     def cantidad_sucursales(self, obj):
         return obj._cantidad_sucursales
+
+    @admin.display(description="Dominio vigente")
+    def dominio_vigente(self, obj):
+        dominio = obj.dominios.filter(vigente=True).first()
+
+        if dominio is None:
+            return "Sin dominio"
+
+        return f"{dominio.subdominio}.gestia.com"
 
     @admin.display(
         description="Sucursales activas",
@@ -236,6 +253,93 @@ class RegistroCambioEstadoAdmin(admin.ModelAdmin):
         "actor",
         "estado_anterior",
         "estado_nuevo",
+        "fecha_hora",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+
+@admin.register(DominioEmpresa)
+class DominioEmpresaAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "subdominio",
+        "empresa",
+        "vigente",
+    )
+
+    list_filter = (
+        "vigente",
+    )
+
+    search_fields = (
+        "subdominio",
+        "empresa__nombre",
+    )
+
+    ordering = ("empresa__nombre", "subdominio")
+    list_select_related = ("empresa",)
+
+    readonly_fields = (
+        "empresa",
+        "subdominio",
+        "vigente",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+@admin.register(RegistroCambioDominio)
+class RegistroCambioDominioAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "fecha_hora",
+        "empresa",
+        "subdominio_anterior",
+        "subdominio_nuevo",
+        "actor",
+    )
+
+    list_filter = (
+        "fecha_hora",
+    )
+
+    search_fields = (
+        "empresa__nombre",
+        "subdominio_anterior",
+        "subdominio_nuevo",
+        "actor__username",
+    )
+
+    ordering = ("-fecha_hora",)
+    list_select_related = (
+        "empresa",
+        "dominio_anterior",
+        "dominio_nuevo",
+        "actor",
+    )
+
+    readonly_fields = (
+        "empresa",
+        "dominio_anterior",
+        "dominio_nuevo",
+        "subdominio_anterior",
+        "subdominio_nuevo",
+        "actor",
         "fecha_hora",
     )
 

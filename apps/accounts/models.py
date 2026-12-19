@@ -1,8 +1,24 @@
 from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.db import models
+from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 
 class Usuario(AbstractUser):
+
+    username = models.CharField(
+        _("username"),
+        max_length=150,
+        unique=False,
+        help_text=_(
+            "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
+        ),
+        validators=[UnicodeUsernameValidator()],
+        error_messages={
+            "unique": _("A user with that username already exists."),
+        },
+    )
 
     class Rol(models.TextChoices):
         PROPIETARIO = "propietario", "Propietario"
@@ -26,6 +42,18 @@ class Usuario(AbstractUser):
     class Meta:
         verbose_name = "Usuario"
         verbose_name_plural = "Usuarios"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["empresa", "username"],
+                name="usuario_nombre_unico_por_empresa"
+            ),
+            models.UniqueConstraint(
+                fields=["username"],
+                condition=Q(empresa__isnull=True),
+                name="usuario_nombre_unico_central"
+            ),
+        ]
 
     def __str__(self):
         return self.username

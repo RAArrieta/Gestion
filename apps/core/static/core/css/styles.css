@@ -1,0 +1,66 @@
+/* Reset general */
+* {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+    text-decoration: none;
+    list-style-type: none;
+}
+
+/* Documento */
+html,
+body {
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    font-family: 'Google Sans', sans-serif;
+    background-color: #b6d8f8;
+    overflow: hidden;
+}
+
+/* Estructura general de Gestia */
+.app-container {
+    display: flex;
+    flex-direction: column;
+
+    height: 100vh;
+    height: 100dvh;
+
+    padding: 5px;
+    gap: 5px;
+
+    overflow: hidden;
+}
+
+/* Header y footer no se comprimen */
+.header-container,
+.footer-container {
+    flex-shrink: 0;
+}
+
+/* Área principal */
+.main-container {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    gap: 10px;
+    padding-right: 5px;
+    padding-left: 5px;
+}
+
+.menu-container,
+.section-container {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* Ajustes para dispositivos pequeños */
+@media screen and (max-width: 1024px) {
+
+    .main-container {
+        flex-direction: column;
+    }
+
+}
