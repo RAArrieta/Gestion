@@ -1,0 +1,152 @@
+
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Usuarios | Gestia{% endblock title %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'accounts/css/usuarios.css' %}">
+{% endblock css %}
+
+{% block section %}
+
+    {% include 'accounts/components/titulo.html' %}
+
+    <div class="usuarios-container">
+
+    <!-- BARRA DE HERRAMIENTAS -->
+    <div class="usuarios-toolbar">
+
+        <!-- BUSCADOR -->
+        <div class="usuarios-buscador-container">
+
+            <i class="bi bi-search"></i>
+
+            <input
+                type="search"
+                id="buscar-usuarios"
+                name="buscar"
+                placeholder="Buscar por nombre o usuario..."
+                autocomplete="off"
+            >
+
+        </div>
+
+        <!-- ACCIONES -->
+        {% if request.user.rol == "propietario" or request.user.rol == "administrador" and request.user.puede_crear_usuarios %}
+
+            <div class="usuarios-acciones">
+
+                <a href="{% url 'accounts:crear_usuario' %}" class="usuarios-btn-crear">
+                    <i class="bi bi-person-plus"></i>
+                    Crear usuario
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+        <!-- LISTADO DE USUARIOS -->
+        <div class="usuarios-listado">
+
+            {% for usuario in usuarios %}
+
+                <a
+                    href="{% url 'accounts:detalle_usuario' usuario.id %}"
+                    class="usuario-item"
+                    data-search="{{ usuario.username }} {{ usuario.first_name }} {{ usuario.last_name }}"
+                    data-activo="{{ usuario.is_active|yesno:'true,false' }}"
+                    data-bloqueado="{{ usuario.bloqueado_por_intentos|yesno:'true,false' }}"
+                >
+
+                    <!-- AVATAR -->
+                    <div class="usuario-avatar">
+                        {% if usuario.first_name %}
+                            {{ usuario.first_name|first|upper }}
+                        {% else %}
+                            {{ usuario.username|first|upper }}
+                        {% endif %}
+                    </div>
+
+                    <!-- INFORMACIÓN PRINCIPAL -->
+                    <div class="usuario-info">
+
+                        <h3 class="usuario-nombre">
+                            {% if usuario.first_name or usuario.last_name %}
+                                {{ usuario.first_name }} {{ usuario.last_name }}
+                            {% else %}
+                                {{ usuario.username }}
+                            {% endif %}
+                        </h3>
+
+                        <span class="usuario-username">
+                            @{{ usuario.username }}
+                        </span>
+
+                    </div>
+
+                    <!-- ROL -->
+                    <div class="usuario-rol">
+                        {{ usuario.get_rol_display }}
+                    </div>
+
+                    <!-- ESTADO -->
+                    <div class="usuario-estado">
+
+                        {% if usuario.is_active %}
+                            <span class="usuario-badge activo">
+                                Activo
+                            </span>
+                        {% else %}
+                            <span class="usuario-badge inactivo">
+                                Inactivo
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                    <!-- BLOQUEO -->
+                    <div class="usuario-bloqueo">
+
+                        {% if usuario.bloqueado_por_intentos %}
+                            <span class="usuario-badge bloqueado">
+                                Bloqueado
+                            </span>
+                        {% else %}
+                            <span class="usuario-badge sin-bloqueo">
+                                Sin bloqueo
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                    <!-- ACCESO AL DETALLE -->
+                    <div class="usuario-accion">
+                        <i class="bi bi-chevron-right"></i>
+                    </div>
+
+                </a>
+
+            {% empty %}
+
+                <div class="usuarios-vacio">
+                    <i class="bi bi-people"></i>
+                    <p>No hay usuarios registrados.</p>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="usuarios-sin-resultados" id="usuarios-sin-resultados" hidden>
+            <i class="bi bi-search"></i>
+            <p>No se encontraron usuarios con esos criterios.</p>
+        </div>
+
+    </div>
+
+    <script src="{% static 'accounts/js/usuarios.js' %}" defer></script>
+
+{% endblock section %}

@@ -1,0 +1,381 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Detalle de usuario | Gestia{% endblock title %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'accounts/css/usuario_detalle.css' %}">
+{% endblock css %}
+
+{% block section %}
+
+    <div class="section-titulo-container">
+
+        <div class="section-titulo-btn-container">
+            <h2 class="section-titulo">Detalle de usuario</h2>
+        </div>
+
+        <hr class="section-linea">
+
+    </div>
+
+    <div class="usuario-detalle-container">
+
+        <div class="usuario-detalle-card">
+
+            <!-- ENCABEZADO -->
+            <div class="usuario-detalle-header">
+
+                <div class="usuario-detalle-identidad">
+
+                    <div class="usuario-detalle-avatar">
+                        {% if usuario.first_name %}
+                            {{ usuario.first_name|first|upper }}
+                        {% else %}
+                            {{ usuario.username|first|upper }}
+                        {% endif %}
+                    </div>
+
+                    <div>
+
+                        <h3 class="usuario-detalle-nombre">
+                            {% if usuario.first_name or usuario.last_name %}
+                                {{ usuario.first_name }} {{ usuario.last_name }}
+                            {% else %}
+                                {{ usuario.username }}
+                            {% endif %}
+                        </h3>
+
+                        <span class="usuario-detalle-username">
+                            @{{ usuario.username }}
+                        </span>
+
+                        <span class="usuario-detalle-badge rol">
+                            {{ usuario.get_rol_display }}
+                        </span>
+
+                    </div>
+
+                </div>
+
+                {% if usuario.is_active %}
+                    <span class="usuario-detalle-badge activo">
+                        Activo
+                    </span>
+                {% else %}
+                    <span class="usuario-detalle-badge inactivo">
+                        Inactivo
+                    </span>
+                {% endif %}
+
+            </div>
+
+            <hr class="usuario-detalle-linea">
+
+            <!-- INFORMACIÓN PERSONAL -->
+            <section class="usuario-detalle-seccion">
+
+                <h3 class="usuario-detalle-titulo">
+                    Información personal
+                </h3>
+
+                <div class="usuario-detalle-grid">
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Nombre</span>
+                        <span class="usuario-detalle-valor">
+                            {{ usuario.first_name|default:"—" }}
+                        </span>
+                    </div>
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Apellido</span>
+                        <span class="usuario-detalle-valor">
+                            {{ usuario.last_name|default:"—" }}
+                        </span>
+                    </div>
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Correo electrónico</span>
+                        <span class="usuario-detalle-valor">
+                            {{ usuario.email|default:"—" }}
+                        </span>
+                    </div>
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Nombre de usuario</span>
+                        <span class="usuario-detalle-valor">
+                            {{ usuario.username }}
+                        </span>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <hr class="usuario-detalle-linea">
+
+            <!-- INFORMACIÓN DE LA CUENTA -->
+            <section class="usuario-detalle-seccion">
+
+                <h3 class="usuario-detalle-titulo">
+                    Información de la cuenta
+                </h3>
+
+                <div class="usuario-detalle-grid">
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Rol</span>
+                        <span class="usuario-detalle-valor">
+                            {{ usuario.get_rol_display }}
+                        </span>
+                    </div>
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Estado de la cuenta</span>
+                        {% if usuario.is_active %}
+                            <span class="usuario-detalle-badge activo">
+                                Activo
+                            </span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">
+                                Inactivo
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Seguridad</span>
+                        {% if usuario.bloqueado_por_intentos %}
+                            <span class="usuario-detalle-badge bloqueado">
+                                Bloqueado
+                            </span>
+                        {% else %}
+                            <span class="usuario-detalle-badge sin-bloqueo">
+                                Sin bloqueo
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Intentos fallidos</span>
+                        <span class="usuario-detalle-valor">
+                            {{ usuario.intentos_fallidos }}
+                        </span>
+                    </div>
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Fecha de creación</span>
+                        <span class="usuario-detalle-valor">
+                            {{ usuario.date_joined|date:"d/m/Y H:i" }}
+                        </span>
+                    </div>
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Último acceso</span>
+                        <span class="usuario-detalle-valor">
+                            {% if usuario.last_login %}
+                                {{ usuario.last_login|date:"d/m/Y H:i" }}
+                            {% else %}
+                                Nunca ingresó
+                            {% endif %}
+                        </span>
+                    </div>
+
+                </div>
+
+            </section>
+
+            {% if puede_administrar_permiso %}
+
+                <hr class="usuario-detalle-linea">
+
+                <!-- PERMISOS DE GESTIÓN -->
+                <section class="usuario-detalle-seccion">
+
+                    <h3 class="usuario-detalle-titulo">
+                        Permisos de gestión
+                    </h3>
+
+                    <div class="usuario-detalle-dato">
+
+                        <span class="usuario-detalle-label">
+                            Edición de datos personales de empleados
+                        </span>
+
+                        {% if usuario.puede_editar_datos_usuarios %}
+                            <span class="usuario-detalle-badge activo">
+                                Permiso concedido
+                            </span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">
+                                Sin permiso
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                    <p>
+                        Este permiso permite al Administrador editar
+                        el nombre, apellido y correo electrónico de
+                        los Empleados de la empresa.
+                    </p>
+
+                                        <hr class="usuario-detalle-linea">
+
+                    <div class="usuario-detalle-dato">
+
+                        <span class="usuario-detalle-label">
+                            Creación de usuarios
+                        </span>
+
+                        {% if usuario.puede_crear_usuarios %}
+                            <span class="usuario-detalle-badge activo">
+                                Permiso concedido
+                            </span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">
+                                Sin permiso
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                    <p>
+                        Este permiso permite al Administrador crear
+                        nuevos usuarios con rol Empleado.
+                    </p>
+
+                </section>
+
+            {% endif %}
+
+            <hr class="usuario-detalle-linea">
+
+            <!-- ACCIONES -->
+            <div class="usuario-detalle-acciones">
+
+                <a
+                    href="{% url 'accounts:lista_usuarios' %}"
+                    class="usuario-detalle-btn volver"
+                >
+                    <i class="bi bi-arrow-left"></i>
+                    Volver al listado
+                </a>
+
+                {% if puede_editar %}
+                    <a
+                        href="{% url 'accounts:editar_usuario' usuario.id %}"
+                        class="usuario-detalle-btn editar"
+                    >
+                        <i class="bi bi-pencil"></i>
+                        Editar usuario
+                    </a>
+                {% endif %}
+
+                {% if puede_restablecer_password %}
+
+                    <form
+                        method="post"
+                        action="{% url 'accounts:restablecer_password' usuario.id %}"
+                    >
+                        {% csrf_token %}
+
+                        <button
+                            type="submit"
+                            class="usuario-detalle-btn desbloquear"
+                            onclick="return confirm('¿Estás seguro de que querés restablecer la contraseña de este usuario?');"
+                        >
+                            <i class="bi bi-key"></i>
+                            Restablecer contraseña
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+                {% if puede_administrar_permiso %}
+
+                    <!-- PERMISO DE EDICIÓN -->
+                    <form
+                        method="post"
+                        action="{% url 'accounts:cambiar_permiso_edicion' usuario.id %}"
+                    >
+                        {% csrf_token %}
+
+                        {% if usuario.puede_editar_datos_usuarios %}
+                            <button
+                                type="submit"
+                                class="usuario-detalle-btn desbloquear"
+                            >
+                                <i class="bi bi-shield-lock"></i>
+                                Quitar permiso de edición
+                            </button>
+                        {% else %}
+                            <button
+                                type="submit"
+                                class="usuario-detalle-btn editar"
+                            >
+                                <i class="bi bi-shield-check"></i>
+                                Otorgar permiso de edición
+                            </button>
+                        {% endif %}
+
+                    </form>
+
+                    <!-- PERMISO DE CREACIÓN -->
+                    <form
+                        method="post"
+                        action="{% url 'accounts:cambiar_permiso_creacion' usuario.id %}"
+                    >
+                        {% csrf_token %}
+
+                        {% if usuario.puede_crear_usuarios %}
+                            <button
+                                type="submit"
+                                class="usuario-detalle-btn desbloquear"
+                            >
+                                <i class="bi bi-person-x"></i>
+                                Quitar permiso de creación
+                            </button>
+                        {% else %}
+                            <button
+                                type="submit"
+                                class="usuario-detalle-btn editar"
+                            >
+                                <i class="bi bi-person-plus"></i>
+                                Otorgar permiso de creación
+                            </button>
+                        {% endif %}
+
+                    </form>
+
+                {% endif %}
+
+                {% if usuario.bloqueado_por_intentos %}
+
+                    <form
+                        method="post"
+                        action="{% url 'accounts:desbloquear_usuario' usuario.id %}"
+                    >
+                        {% csrf_token %}
+
+                        <button
+                            type="submit"
+                            class="usuario-detalle-btn desbloquear"
+                        >
+                            <i class="bi bi-unlock"></i>
+                            Desbloquear usuario
+                        </button>
+
+                    </form>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+{% endblock section %}

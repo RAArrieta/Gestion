@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="{% static 'core/css/section.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/titulo.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/footer.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/login.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/mensajes.css' %}">
 
     {% block css %}{% endblock css %}
     
@@ -29,14 +31,24 @@
         {% include 'core/components/header/header.html' %}
         
         <main class="main-container">
-            {% block main %}{% endblock main %}
+
+            {% include 'core/components/menu.html' %}
+
+            <section class="section-container">
+
+                {% block section %}{% endblock section %}
+
+            </section>
         </main>
 
         {% include 'core/components/footer.html' %}
 
     </div>
 
+    {% include 'core/includes/mensajes.html' %}
+
     <script src="{% static 'core/js/toggle-panels.js' %}" defer></script>
+    <script src="{% static 'core/js/mensajes.js' %}" defer></script>
 
 </body>
 </html>

@@ -1,0 +1,79 @@
+
+.usuario-editar-card {
+    max-width: 750px;
+    margin: 0 auto;
+}
+
+.usuario-editar-descripcion {
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+.usuario-editar-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.usuario-form-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.usuario-form-campo label {
+    font-weight: 600;
+    color: #34495e;
+    font-size: 14px;
+}
+
+.usuario-form-campo input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 13px;
+    border: 1px solid #b8cde0;
+    border-radius: 6px;
+    background-color: #fff;
+    font-size: 14px;
+    color: #333;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.usuario-form-campo input:focus {
+    border-color: #6da9e4;
+    box-shadow: 0 0 0 3px rgba(109, 169, 228, 0.15);
+}
+
+.usuario-form-error,
+.usuario-campo-error {
+    color: #b42318;
+    font-size: 13px;
+}
+
+.usuario-form-error {
+    padding: 10px 12px;
+    background-color: #fce8e6;
+    border-radius: 6px;
+}
+
+.usuario-editar-ayuda {
+    padding: 12px 14px;
+    background-color: #edf5fc;
+    border-left: 3px solid #6da9e4;
+    border-radius: 4px;
+    color: #526577;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .usuario-editar-card {
+        width: 100%;
+    }
+
+    .usuario-detalle-acciones {
+        flex-wrap: wrap;
+    }
+}

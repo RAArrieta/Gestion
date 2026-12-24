@@ -1,6 +1,3 @@
-
-import uuid
-
 from django.contrib.auth.base_user import BaseUserManager
 
 
@@ -13,7 +10,6 @@ class UsuarioManager(BaseUserManager):
 
         usuario = self.model(
             username=username,
-            identificador=uuid.uuid4(),
             **extra_fields
         )
 
@@ -33,6 +29,12 @@ class UsuarioManager(BaseUserManager):
 
         if extra_fields.get("is_superuser") is not True:
             raise ValueError("El superusuario debe tener is_superuser=True.")
+
+        if extra_fields.get("empresa") is not None:
+            raise ValueError("El superusuario central no puede pertenecer a una empresa.")
+
+        if extra_fields.get("is_active") is not True:
+            raise ValueError("El superusuario debe tener is_active=True.")
 
         return self.create_user(
             username=username,

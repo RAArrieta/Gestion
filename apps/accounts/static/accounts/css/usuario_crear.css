@@ -1,0 +1,27 @@
+
+/* =========================================
+   FORMULARIO DE CREACIÓN
+========================================= */
+
+.usuario-editar-form select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 13px;
+
+    border: 1px solid #b8cde0;
+    border-radius: 6px;
+
+    background-color: #fff;
+    font-size: 14px;
+    color: #333;
+
+    outline: none;
+    cursor: pointer;
+
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.usuario-editar-form select:focus {
+    border-color: #6da9e4;
+    box-shadow: 0 0 0 3px rgba(109, 169, 228, 0.15);
+}

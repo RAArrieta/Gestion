@@ -4,8 +4,11 @@ from django.contrib.auth.backends import ModelBackend
 from apps.businesses.models import DominioEmpresa
 from .models import Usuario
 
+from django.db.models import F, Value, Case, When, BooleanField
+from django.db.models import PositiveSmallIntegerField
 
 class AutenticacionEmpresaBackend(ModelBackend):
+
 
     def authenticate(self, request, username=None, password=None, **kwargs):
 
@@ -52,14 +55,54 @@ class AutenticacionEmpresaBackend(ModelBackend):
             .first()
         )
 
-        if (
-            usuario is not None
-            and usuario.check_password(password)
-            and self.user_can_authenticate(usuario)
-        ):
+        if usuario is None:
+            return None
+
+        if not usuario.is_active or usuario.bloqueado_por_intentos:
+            return None
+
+        if not usuario.check_password(password):
+
+            Usuario.objects.filter(
+                pk=usuario.pk,
+                is_active=True,
+                bloqueado_por_intentos=False
+            ).update(
+                intentos_fallidos=Case(
+                    When(
+                        intentos_fallidos__lt=3,
+                        then=F("intentos_fallidos") + 1
+                    ),
+                    default=Value(3),
+                    output_field=PositiveSmallIntegerField()
+                ),
+                bloqueado_por_intentos=Case(
+                    When(
+                        intentos_fallidos__gte=2,
+                        then=Value(True)
+                    ),
+                    default=F("bloqueado_por_intentos"),
+                    output_field=BooleanField()
+                )
+            )
+
+            return None
+
+        # Verificamos nuevamente el estado directamente en la base.
+        actualizado = Usuario.objects.filter(
+            pk=usuario.pk,
+            is_active=True,
+            bloqueado_por_intentos=False
+        ).update(intentos_fallidos=0)
+
+        if actualizado == 0:
+            return None
+
+        if self.user_can_authenticate(usuario):
             return usuario
 
         return None
+
 
 
 class AutenticacionCentralBackend(ModelBackend):
@@ -91,7 +134,9 @@ class AutenticacionCentralBackend(ModelBackend):
             .filter(
                 username=username,
                 empresa__isnull=True,
-                is_staff=True
+                is_staff=True,
+                is_superuser=True,
+                is_active=True,
             )
             .first()
         )

@@ -1,3 +1,547 @@
-from django.shortcuts import render
 
-# Create your views here.
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from apps.core.views import obtener_empresa_del_subdominio
+
+from django.contrib.auth import logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
+
+from .models import Usuario
+
+from .services import (
+    cambiar_permiso_creacion_usuarios,
+    cambiar_permiso_edicion_usuarios,
+    crear_usuario,
+    desbloquear_usuario,
+    editar_datos_usuario,
+    restablecer_password_usuario,
+)
+
+
+class DatosPersonalesUsuarioForm(forms.Form):
+    first_name = forms.CharField(
+        label="Nombre",
+        required=False,
+        max_length=150,
+    )
+
+    last_name = forms.CharField(
+        label="Apellido",
+        required=False,
+        max_length=150,
+    )
+
+    email = forms.EmailField(
+        label="Correo electrónico",
+        required=False,
+        max_length=254,
+    )
+
+
+class CrearUsuarioForm(forms.Form):
+    username = forms.CharField(
+        label="Nombre de usuario",
+        max_length=150,
+        required=True,
+    )
+
+    first_name = forms.CharField(
+        label="Nombre",
+        required=False,
+        max_length=150,
+    )
+
+    last_name = forms.CharField(
+        label="Apellido",
+        required=False,
+        max_length=150,
+    )
+
+    email = forms.EmailField(
+        label="Correo electrónico",
+        required=False,
+        max_length=254,
+    )
+
+    rol = forms.ChoiceField(
+        label="Rol",
+        required=True,
+    )
+
+
+def verificar_acceso_gestion_usuarios(request):
+    usuario = request.user
+
+    if (
+        not usuario.is_authenticated
+        or not usuario.is_active
+        or usuario.empresa_id is None
+        or usuario.rol not in (
+            Usuario.Rol.PROPIETARIO,
+            Usuario.Rol.ADMINISTRADOR,
+        )
+    ):
+        raise PermissionDenied
+
+    empresa = obtener_empresa_del_subdominio(request)
+
+    if empresa is None or empresa.pk != usuario.empresa_id:
+        raise PermissionDenied
+
+    return empresa
+
+
+def puede_editar_datos_usuario(actor, usuario):
+    """
+    Determina si el actor puede editar los datos personales
+    del usuario indicado.
+    """
+
+    if (
+        actor.rol == Usuario.Rol.PROPIETARIO
+        and actor.empresa_id == usuario.empresa_id
+    ):
+        return True
+
+    if (
+        actor.rol == Usuario.Rol.ADMINISTRADOR
+        and actor.puede_editar_datos_usuarios
+        and actor.empresa_id == usuario.empresa_id
+        and usuario.rol == Usuario.Rol.EMPLEADO
+    ):
+        return True
+
+    return False
+
+
+@login_required(login_url="core:login")
+def lista_usuarios(request):
+    empresa = verificar_acceso_gestion_usuarios(request)
+
+    usuarios = (
+        Usuario.objects
+        .filter(empresa_id=empresa.pk)
+        .order_by("username")
+    )
+
+    return render(
+        request,
+        "accounts/usuarios.html",
+        {"usuarios": usuarios},
+    )
+
+
+@login_required(login_url="core:login")
+def detalle_usuario(request, usuario_id):
+    empresa = verificar_acceso_gestion_usuarios(request)
+
+    usuario = get_object_or_404(
+        Usuario,
+        pk=usuario_id,
+        empresa_id=empresa.pk,
+    )
+
+    puede_editar = puede_editar_datos_usuario(
+        request.user,
+        usuario,
+    )
+
+    puede_administrar_permiso = (
+        request.user.rol == Usuario.Rol.PROPIETARIO
+        and usuario.rol == Usuario.Rol.ADMINISTRADOR
+    )
+
+    puede_restablecer_password = (
+        usuario.pk != request.user.pk
+        and (
+            request.user.rol == Usuario.Rol.PROPIETARIO
+            or (
+                request.user.rol == Usuario.Rol.ADMINISTRADOR
+                and usuario.rol == Usuario.Rol.EMPLEADO
+            )
+        )
+    )
+
+    return render(
+        request,
+        "accounts/usuario_detalle.html",
+        {
+            "usuario": usuario,
+            "puede_editar": puede_editar,
+            "puede_administrar_permiso": puede_administrar_permiso,
+            "puede_restablecer_password": puede_restablecer_password,
+        },
+    )
+
+
+@login_required(login_url="core:login")
+def crear_usuario_vista(request):
+    verificar_acceso_gestion_usuarios(request)
+
+    actor = request.user
+
+    # El Administrador necesita autorización del Propietario.
+    if (
+        actor.rol == Usuario.Rol.ADMINISTRADOR
+        and not actor.puede_crear_usuarios
+    ):
+        raise PermissionDenied
+
+    # Definimos los roles disponibles según el responsable.
+    if actor.rol == Usuario.Rol.PROPIETARIO:
+        roles_disponibles = Usuario.Rol.choices
+    else:
+        roles_disponibles = [
+            (Usuario.Rol.EMPLEADO, "Empleado"),
+        ]
+
+    if request.method == "POST":
+        form = CrearUsuarioForm(request.POST)
+    else:
+        form = CrearUsuarioForm()
+
+    form.fields["rol"].choices = roles_disponibles
+
+    if request.method == "POST" and form.is_valid():
+        try:
+            usuario_nuevo, contrasena_temporal = crear_usuario(
+                actor=actor,
+                username=form.cleaned_data["username"],
+                first_name=form.cleaned_data["first_name"],
+                last_name=form.cleaned_data["last_name"],
+                email=form.cleaned_data["email"],
+                rol=form.cleaned_data["rol"],
+            )
+
+            response = render(
+                request,
+                "accounts/usuario_creado.html",
+                {
+                    "usuario": usuario_nuevo,
+                    "contrasena_temporal": contrasena_temporal,
+                },
+            )
+
+            # Evitamos que el navegador almacene la contraseña en caché.
+            response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response["Pragma"] = "no-cache"
+            response["Expires"] = "0"
+
+            return response
+
+        except ValidationError as error:
+            form.add_error(None, error)
+
+    return render(
+        request,
+        "accounts/usuario_crear.html",
+        {
+            "form": form,
+        },
+    )
+
+
+@login_required(login_url="core:login")
+def editar_usuario(request, usuario_id):
+    empresa = verificar_acceso_gestion_usuarios(request)
+
+    usuario = get_object_or_404(
+        Usuario,
+        pk=usuario_id,
+        empresa_id=empresa.pk,
+    )
+
+    if not puede_editar_datos_usuario(request.user, usuario):
+        raise PermissionDenied
+
+    if request.method == "POST":
+        form = DatosPersonalesUsuarioForm(request.POST)
+
+        if form.is_valid():
+            try:
+                editar_datos_usuario(
+                    usuario_id=usuario.pk,
+                    actor=request.user,
+                    first_name=form.cleaned_data["first_name"],
+                    last_name=form.cleaned_data["last_name"],
+                    email=form.cleaned_data["email"],
+                )
+
+                messages.success(
+                    request,
+                    "Los datos del usuario se actualizaron correctamente.",
+                )
+
+                return redirect(
+                    "accounts:detalle_usuario",
+                    usuario_id=usuario.pk,
+                )
+
+            except ValidationError as error:
+                form.add_error(None, error)
+
+    else:
+        form = DatosPersonalesUsuarioForm(
+            initial={
+                "first_name": usuario.first_name,
+                "last_name": usuario.last_name,
+                "email": usuario.email,
+            }
+        )
+
+    return render(
+        request,
+        "accounts/usuario_editar.html",
+        {
+            "usuario": usuario,
+            "form": form,
+        },
+    )
+
+
+@login_required(login_url="core:login")
+@require_POST
+def cambiar_permiso_edicion_usuarios_vista(request, usuario_id):
+    empresa = verificar_acceso_gestion_usuarios(request)
+
+    administrador = get_object_or_404(
+        Usuario,
+        pk=usuario_id,
+        empresa_id=empresa.pk,
+        rol=Usuario.Rol.ADMINISTRADOR,
+    )
+
+    permitir = not administrador.puede_editar_datos_usuarios
+
+    try:
+        cambiar_permiso_edicion_usuarios(
+            administrador_id=administrador.pk,
+            actor=request.user,
+            permitir=permitir,
+        )
+
+        if permitir:
+            messages.success(
+                request,
+                "Se otorgó el permiso de edición de datos personales."
+            )
+        else:
+            messages.success(
+                request,
+                "Se quitó el permiso de edición de datos personales."
+            )
+
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+
+    return redirect(
+        "accounts:detalle_usuario",
+        usuario_id=administrador.pk,
+    )
+
+
+@login_required(login_url="core:login")
+@require_POST
+def cambiar_permiso_creacion_usuarios_vista(request, usuario_id):
+    empresa = verificar_acceso_gestion_usuarios(request)
+
+    administrador = get_object_or_404(
+        Usuario,
+        pk=usuario_id,
+        empresa_id=empresa.pk,
+        rol=Usuario.Rol.ADMINISTRADOR,
+    )
+
+    permitir = not administrador.puede_crear_usuarios
+
+    try:
+        cambiar_permiso_creacion_usuarios(
+            administrador_id=administrador.pk,
+            actor=request.user,
+            permitir=permitir,
+        )
+
+        if permitir:
+            messages.success(
+                request,
+                "Se otorgó el permiso para crear usuarios."
+            )
+        else:
+            messages.success(
+                request,
+                "Se quitó el permiso para crear usuarios."
+            )
+
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+
+    return redirect(
+        "accounts:detalle_usuario",
+        usuario_id=administrador.pk,
+    )
+
+
+@login_required(login_url="core:login")
+@require_POST
+def desbloquear_usuario_vista(request, usuario_id):
+    empresa = verificar_acceso_gestion_usuarios(request)
+
+    usuario = get_object_or_404(
+        Usuario,
+        pk=usuario_id,
+        empresa_id=empresa.pk,
+    )
+
+    try:
+        desbloquear_usuario(
+            usuario_id=usuario.pk,
+            actor=request.user,
+        )
+
+        messages.success(
+            request,
+            "Usuario desbloqueado correctamente."
+        )
+
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+
+    return redirect(
+        "accounts:detalle_usuario",
+        usuario_id=usuario.pk,
+    )
+
+@login_required(login_url="core:login")
+@require_POST
+def restablecer_password_usuario_vista(request, usuario_id):
+
+    try:
+        verificar_acceso_gestion_usuarios(request)
+
+        usuario, contrasena_temporal = restablecer_password_usuario(
+            usuario_id=usuario_id,
+            actor=request.user,
+        )
+
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+        return redirect("accounts:detalle_usuario", usuario_id=usuario_id)
+
+    response = render(
+        request,
+        "accounts/usuario_password_restablecido.html",
+        {
+            "usuario": usuario,
+            "contrasena_temporal": contrasena_temporal,
+        },
+    )
+
+    response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response["Pragma"] = "no-cache"
+    response["Expires"] = "0"
+
+    return response
+
+
+@login_required(login_url="core:login")
+def cambiar_password_inicial(request):
+
+    usuario = request.user
+
+    # Esta pantalla es exclusiva para usuarios empresariales.
+    if usuario.empresa_id is None:
+        return redirect("core:home")
+
+    # Si ya cambió la contraseña, no necesita volver a esta pantalla.
+    if not usuario.debe_cambiar_password:
+        return redirect("core:home")
+
+    if request.method == "POST":
+
+        form = PasswordChangeForm(usuario, request.POST)
+
+        if form.is_valid():
+
+            usuario = form.save()
+
+            usuario.debe_cambiar_password = False
+            usuario.save(update_fields=["debe_cambiar_password"])
+
+            # Conservamos la sesión después de cambiar la contraseña.
+            update_session_auth_hash(request, usuario)
+
+            messages.success(
+                request,
+                "Tu contraseña fue actualizada correctamente."
+            )
+
+            return redirect("core:home")
+
+    else:
+        form = PasswordChangeForm(usuario)
+
+    response = render(
+        request,
+        "accounts/cambiar_password_inicial.html",
+        {"form": form},
+    )
+
+    response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response["Pragma"] = "no-cache"
+    response["Expires"] = "0"
+
+    return response
+
+@login_required(login_url="core:login")
+def cambiar_password(request):
+
+    usuario = request.user
+
+    # Esta función es exclusiva para usuarios empresariales.
+    if usuario.empresa_id is None:
+        return redirect("core:home")
+
+    # Verificamos que el usuario esté ingresando desde su empresa.
+    empresa = obtener_empresa_del_subdominio(request)
+
+    if empresa is None or empresa.pk != usuario.empresa_id:
+        logout(request)
+        return redirect("core:login")
+
+    if request.method == "POST":
+
+        form = PasswordChangeForm(usuario, request.POST)
+
+        if form.is_valid():
+
+            usuario = form.save()
+
+            # Conservamos la sesión después del cambio.
+            update_session_auth_hash(request, usuario)
+
+            messages.success(
+                request,
+                "Tu contraseña fue actualizada correctamente."
+            )
+
+            return redirect("core:home")
+
+    else:
+        form = PasswordChangeForm(usuario)
+
+    response = render(
+        request,
+        "accounts/cambiar_password.html",
+        {"form": form},
+    )
+
+    response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response["Pragma"] = "no-cache"
+    response["Expires"] = "0"
+
+    return response

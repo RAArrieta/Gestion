@@ -1,0 +1,180 @@
+
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Editar usuario | Gestia{% endblock title %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'accounts/css/usuario_detalle.css' %}">
+    <link rel="stylesheet" href="{% static 'accounts/css/usuario_editar.css' %}">
+{% endblock css %}
+
+{% block section %}
+
+    <div class="section-titulo-container">
+
+        <div class="section-titulo-btn-container">
+            <h2 class="section-titulo">Editar usuario</h2>
+        </div>
+
+        <hr class="section-linea">
+
+    </div>
+
+    <div class="usuario-detalle-container">
+
+        <div class="usuario-detalle-card usuario-editar-card">
+
+            <!-- ENCABEZADO -->
+            <div class="usuario-detalle-header">
+
+                <div class="usuario-detalle-identidad">
+
+                    <div class="usuario-detalle-avatar">
+                        {% if usuario.first_name %}
+                            {{ usuario.first_name|first|upper }}
+                        {% else %}
+                            {{ usuario.username|first|upper }}
+                        {% endif %}
+                    </div>
+
+                    <div>
+
+                        <h3 class="usuario-detalle-nombre">
+                            {% if usuario.first_name or usuario.last_name %}
+                                {{ usuario.first_name }} {{ usuario.last_name }}
+                            {% else %}
+                                {{ usuario.username }}
+                            {% endif %}
+                        </h3>
+
+                        <span class="usuario-detalle-username">
+                            @{{ usuario.username }}
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <span class="usuario-detalle-badge rol">
+                    {{ usuario.get_rol_display }}
+                </span>
+
+            </div>
+
+            <hr class="usuario-detalle-linea">
+
+            <!-- FORMULARIO -->
+            <section class="usuario-detalle-seccion">
+
+                <h3 class="usuario-detalle-titulo">
+                    Datos personales
+                </h3>
+
+                <p class="usuario-editar-descripcion">
+                    Modificá el nombre, apellido y correo electrónico del usuario.
+                </p>
+
+                <form method="post" class="usuario-editar-form">
+
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="usuario-form-error">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="usuario-form-campo">
+
+                        <label for="{{ form.first_name.id_for_label }}">
+                            Nombre
+                        </label>
+
+                        {{ form.first_name }}
+
+                        {% for error in form.first_name.errors %}
+                            <span class="usuario-campo-error">
+                                {{ error }}
+                            </span>
+                        {% endfor %}
+
+                    </div>
+
+                    <div class="usuario-form-campo">
+
+                        <label for="{{ form.last_name.id_for_label }}">
+                            Apellido
+                        </label>
+
+                        {{ form.last_name }}
+
+                        {% for error in form.last_name.errors %}
+                            <span class="usuario-campo-error">
+                                {{ error }}
+                            </span>
+                        {% endfor %}
+
+                    </div>
+
+                    <div class="usuario-form-campo">
+
+                        <label for="{{ form.email.id_for_label }}">
+                            Correo electrónico
+                        </label>
+
+                        {{ form.email }}
+
+                        {% for error in form.email.errors %}
+                            <span class="usuario-campo-error">
+                                {{ error }}
+                            </span>
+                        {% endfor %}
+
+                    </div>
+
+                    <div class="usuario-editar-ayuda">
+                        <strong>Importante:</strong>
+                        el nombre de usuario y el rol no se pueden modificar desde esta pantalla.
+                    </div>
+
+                    <div class="usuario-detalle-acciones">
+
+                        <a
+                            href="{% url 'accounts:detalle_usuario' usuario.id %}"
+                            class="usuario-detalle-btn volver"
+                        >
+                            <i class="bi bi-arrow-left"></i>
+                            Cancelar
+                        </a>
+
+                        <button
+                            type="submit"
+                            class="usuario-detalle-btn editar"
+                        >
+                            <i class="bi bi-check-lg"></i>
+                            Guardar cambios
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        </div>
+
+    </div>
+
+                    {% csrf_token %}
+                {% if messages %}
+                    <div class="login-messages">
+                        {% for message in messages %}
+                            <p class="login-message {{ message.tags }}">
+                                {{ message }}
+                            </p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+{% endblock section %}

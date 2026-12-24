@@ -1,3 +1,548 @@
-from django.test import TestCase
+from django.contrib.auth import authenticate
+from django.test import TestCase, RequestFactory
+from django.urls import reverse
 
-# Create your tests here.
+from apps.accounts.models import Usuario
+from apps.businesses.services import (
+    registrar_empresa,
+    activar_empresa,
+)
+
+from django.core.exceptions import PermissionDenied, ValidationError
+
+from apps.accounts.services import desbloquear_usuario
+
+
+class AutenticacionEmpresaTests(TestCase):
+
+    def setUp(self):
+
+        self.admin = Usuario.objects.create_superuser(
+            username="admin_pruebas",
+            password="ClaveCentralPrueba123!"
+        )
+
+        self.empresa, self.sucursal, self.dominio = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa de prueba",
+                "nombre_contacto": "Contacto de prueba",
+                "email_contacto": "contacto@example.com",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={
+                "nombre": "Sucursal principal",
+            },
+            datos_dominio="pruebas",
+        )
+
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin,
+        )
+
+        self.usuario = Usuario.objects.create_user(
+            username="empleado_prueba",
+            password="ClaveEmpresaPrueba123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+        self.factory = RequestFactory()
+
+    def autenticar_empresa(self, password):
+
+        request = self.factory.post(
+            "/",
+            HTTP_HOST="pruebas.localhost",
+        )
+
+        return authenticate(
+            request,
+            username="empleado_prueba",
+            password=password,
+        )
+
+    def test_primer_intento_fallido(self):
+
+        self.assertIsNone(
+            self.autenticar_empresa("incorrecta")
+        )
+
+        self.usuario.refresh_from_db()
+
+        self.assertEqual(self.usuario.intentos_fallidos, 1)
+        self.assertFalse(self.usuario.bloqueado_por_intentos)
+
+    def test_segundo_intento_fallido(self):
+
+        self.autenticar_empresa("incorrecta")
+        self.autenticar_empresa("incorrecta")
+
+        self.usuario.refresh_from_db()
+
+        self.assertEqual(self.usuario.intentos_fallidos, 2)
+        self.assertFalse(self.usuario.bloqueado_por_intentos)
+
+    def test_tercer_intento_fallido_bloquea_usuario(self):
+
+        for _ in range(3):
+            self.autenticar_empresa("incorrecta")
+
+        self.usuario.refresh_from_db()
+
+        self.assertEqual(self.usuario.intentos_fallidos, 3)
+        self.assertTrue(self.usuario.bloqueado_por_intentos)
+
+    def test_contrasena_correcta_reinicia_intentos(self):
+
+        self.autenticar_empresa("incorrecta")
+        self.autenticar_empresa("incorrecta")
+
+        usuario = self.autenticar_empresa(
+            "ClaveEmpresaPrueba123!"
+        )
+
+        self.usuario.refresh_from_db()
+
+        self.assertEqual(usuario.pk, self.usuario.pk)
+        self.assertEqual(self.usuario.intentos_fallidos, 0)
+        self.assertFalse(self.usuario.bloqueado_por_intentos)
+
+    def test_usuario_bloqueado_no_puede_autenticarse(self):
+
+        self.usuario.intentos_fallidos = 3
+        self.usuario.bloqueado_por_intentos = True
+        self.usuario.save(
+            update_fields=[
+                "intentos_fallidos",
+                "bloqueado_por_intentos",
+            ]
+        )
+
+        usuario = self.autenticar_empresa(
+            "ClaveEmpresaPrueba123!"
+        )
+
+        self.assertIsNone(usuario)
+
+    def test_usuario_inactivo_no_puede_autenticarse(self):
+
+        self.usuario.is_active = False
+        self.usuario.save(update_fields=["is_active"])
+
+        usuario = self.autenticar_empresa("incorrecta")
+
+        self.usuario.refresh_from_db()
+
+        self.assertIsNone(usuario)
+        self.assertEqual(self.usuario.intentos_fallidos, 0)
+
+    def test_sesion_existente_se_cierra_al_bloquear_usuario(self):
+
+        self.client.force_login(
+            self.usuario,
+            backend="apps.accounts.backends.AutenticacionEmpresaBackend",
+        )
+
+        self.usuario.intentos_fallidos = 3
+        self.usuario.bloqueado_por_intentos = True
+        self.usuario.save(
+            update_fields=[
+                "intentos_fallidos",
+                "bloqueado_por_intentos",
+            ]
+        )
+
+        response = self.client.get(
+            reverse("core:home"),
+            HTTP_HOST="pruebas.localhost",
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("core:login"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_autenticacion_central_sigue_funcionando(self):
+
+        request = self.factory.post(
+            "/",
+            HTTP_HOST="localhost",
+        )
+
+        usuario = authenticate(
+            request,
+            username="admin_pruebas",
+            password="ClaveCentralPrueba123!",
+        )
+
+        self.assertIsNotNone(usuario)
+        self.assertEqual(usuario.pk, self.admin.pk)
+
+        self.admin.refresh_from_db()
+
+        self.assertEqual(self.admin.intentos_fallidos, 0)
+        self.assertFalse(self.admin.bloqueado_por_intentos)
+
+
+class DesbloquearUsuarioTests(TestCase):
+
+    def setUp(self):
+
+        self.admin = Usuario.objects.create_superuser(
+            username="admin_pruebas",
+            password="ClaveCentralPrueba123!",
+        )
+
+        self.administrador_central = Usuario.objects.create_user(
+            username="administrador_central_prueba",
+            password="ClaveCentralPrueba123!",
+            is_staff=True,
+            is_superuser=False,
+        )
+
+        self.empresa, self.sucursal, self.dominio = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa de prueba",
+                "nombre_contacto": "Contacto de prueba",
+                "email_contacto": "contacto@example.com",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={
+                "nombre": "Sucursal principal",
+            },
+            datos_dominio="pruebas",
+        )
+
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin,
+        )
+
+        self.usuario = Usuario.objects.create_user(
+            username="empleado_prueba",
+            password="ClaveEmpresaPrueba123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+        self.usuario.intentos_fallidos = 3
+        self.usuario.bloqueado_por_intentos = True
+        self.usuario.save(
+            update_fields=[
+                "intentos_fallidos",
+                "bloqueado_por_intentos",
+            ]
+        )
+
+        self.propietario = Usuario.objects.create_user(
+            username="propietario_prueba",
+            password="ClavePropietario123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+
+
+    def test_propietario_puede_desbloquear(self):
+
+        usuario = desbloquear_usuario(
+            usuario_id=self.usuario.pk,
+            actor=self.propietario,
+        )
+
+        self.assertFalse(usuario.bloqueado_por_intentos)
+        self.assertEqual(usuario.intentos_fallidos, 0)
+
+    def test_administrador_puede_desbloquear(self):
+
+        usuario = desbloquear_usuario(
+            usuario_id=self.usuario.pk,
+            actor=self.usuario_administrador(),
+        )
+
+        self.assertFalse(usuario.bloqueado_por_intentos)
+        self.assertEqual(usuario.intentos_fallidos, 0)
+
+    def test_empleado_no_puede_desbloquear(self):
+
+        with self.assertRaises(PermissionDenied):
+            desbloquear_usuario(
+                usuario_id=self.usuario.pk,
+                actor=self.usuario,
+            )
+
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.bloqueado_por_intentos)
+
+    def test_usuario_de_otra_empresa_no_puede_desbloquear(self):
+
+        otra_empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Otra empresa",
+                "nombre_contacto": "Otro contacto",
+                "email_contacto": "otro@example.com",
+                "telefono_contacto": "3511111111",
+            },
+            datos_sucursal={
+                "nombre": "Sucursal principal",
+            },
+            datos_dominio="otraempresa",
+        )
+
+        otro_propietario = Usuario.objects.create_user(
+            username="propietario_otra",
+            password="ClavePropietario123!",
+            empresa=otra_empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+
+        with self.assertRaises(PermissionDenied):
+            desbloquear_usuario(
+                usuario_id=self.usuario.pk,
+                actor=otro_propietario,
+            )
+
+    def test_no_se_puede_desbloquear_usuario_que_no_esta_bloqueado(self):
+
+        self.usuario.bloqueado_por_intentos = False
+        self.usuario.intentos_fallidos = 0
+        self.usuario.save(
+            update_fields=[
+                "bloqueado_por_intentos",
+                "intentos_fallidos",
+            ]
+        )
+
+        with self.assertRaises(ValidationError):
+            desbloquear_usuario(
+                usuario_id=self.usuario.pk,
+                actor=self.propietario,
+            )
+
+    def test_desbloquear_no_reactiva_usuario_inactivo(self):
+
+        self.usuario.is_active = False
+        self.usuario.save(update_fields=["is_active"])
+
+        usuario = desbloquear_usuario(
+            usuario_id=self.usuario.pk,
+            actor=self.propietario,
+        )
+
+        self.assertFalse(usuario.is_active)
+        self.assertFalse(usuario.bloqueado_por_intentos)
+
+    def usuario_administrador(self):
+        return Usuario.objects.create_user(
+            username="administrador_prueba",
+            password="ClaveAdministrador123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.ADMINISTRADOR,
+        )
+
+    def test_administrador_central_no_puede_desbloquear(self):
+        with self.assertRaises(PermissionDenied):
+            desbloquear_usuario(
+                usuario_id=self.usuario.pk,
+                actor=self.administrador_central,
+            )
+
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.bloqueado_por_intentos)
+
+    def test_propietario_inactivo_no_puede_desbloquear(self):
+        self.propietario.is_active = False
+        self.propietario.save(update_fields=["is_active"])
+
+        with self.assertRaises(PermissionDenied):
+            desbloquear_usuario(
+                usuario_id=self.usuario.pk,
+                actor=self.propietario,
+            )
+
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.bloqueado_por_intentos)
+
+
+class GestionUsuariosVistasTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_vistas",
+            email="admin@gestia.test",
+            password="ClaveCentral123!",
+        )
+
+        self.empresa, self.sucursal, self.dominio = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa de prueba",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@prueba.test",
+                "telefono_contacto": "3511234567",
+            },
+            datos_sucursal={
+                "nombre": "Sucursal principal",
+            },
+            datos_dominio="pruebas",
+        )
+
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+
+        self.propietario = Usuario.objects.create_user(
+            username="propietario_vistas",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+
+        self.administrador = Usuario.objects.create_user(
+            username="admin_empresa_vistas",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.ADMINISTRADOR,
+        )
+
+        self.empleado = Usuario.objects.create_user(
+            username="empleado_vistas",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+        self.usuario_bloqueado = Usuario.objects.create_user(
+            username="bloqueado_vistas",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+        self.usuario_bloqueado.intentos_fallidos = 3
+        self.usuario_bloqueado.bloqueado_por_intentos = True
+        self.usuario_bloqueado.save(
+            update_fields=[
+                "intentos_fallidos",
+                "bloqueado_por_intentos",
+            ]
+        )
+
+        self.otra_empresa, self.otra_sucursal, self.otro_dominio = (
+            registrar_empresa(
+                datos_empresa={
+                    "nombre": "Otra empresa",
+                    "nombre_contacto": "Otro contacto",
+                    "email_contacto": "otro@prueba.test",
+                    "telefono_contacto": "3517654321",
+                },
+                datos_sucursal={
+                    "nombre": "Sucursal principal",
+                },
+                datos_dominio="otra",
+            )
+        )
+
+        activar_empresa(
+            empresa_id=self.otra_empresa.pk,
+            actor=self.admin_central,
+        )
+
+        self.usuario_otra_empresa = Usuario.objects.create_user(
+            username="usuario_otra_empresa",
+            password="Clave123!",
+            empresa=self.otra_empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+        self.backend = (
+            "apps.accounts.backends.AutenticacionEmpresaBackend"
+        )
+
+    def ingresar_como(self, usuario, host="pruebas.localhost"):
+        self.client.force_login(
+            usuario,
+            backend=self.backend,
+        )
+        return self.client.get(
+            reverse("accounts:lista_usuarios"),
+            HTTP_HOST=host,
+        )
+
+    def test_propietario_puede_ver_listado(self):
+        response = self.ingresar_como(self.propietario)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "propietario_vistas")
+        self.assertContains(response, "bloqueado_vistas")
+
+    def test_administrador_puede_ver_listado(self):
+        response = self.ingresar_como(self.administrador)
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_empleado_no_puede_ver_listado(self):
+        response = self.ingresar_como(self.empleado)
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_no_puede_ingresar_desde_otro_subdominio(self):
+        response = self.ingresar_como(
+            self.propietario,
+            host="otra.localhost",
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_no_puede_ver_usuario_de_otra_empresa(self):
+        self.client.force_login(
+            self.propietario,
+            backend=self.backend,
+        )
+
+        response = self.client.get(
+            reverse(
+                "accounts:detalle_usuario",
+                args=[self.usuario_otra_empresa.pk],
+            ),
+            HTTP_HOST="pruebas.localhost",
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_propietario_puede_desbloquear_usuario(self):
+        self.client.force_login(
+            self.propietario,
+            backend=self.backend,
+        )
+
+        response = self.client.post(
+            reverse(
+                "accounts:desbloquear_usuario",
+                args=[self.usuario_bloqueado.pk],
+            ),
+            HTTP_HOST="pruebas.localhost",
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.usuario_bloqueado.refresh_from_db()
+
+        self.assertEqual(self.usuario_bloqueado.intentos_fallidos, 0)
+        self.assertFalse(
+            self.usuario_bloqueado.bloqueado_por_intentos
+        )
+
+    def test_desbloqueo_no_acepta_get(self):
+        self.client.force_login(
+            self.propietario,
+            backend=self.backend,
+        )
+
+        response = self.client.get(
+            reverse(
+                "accounts:desbloquear_usuario",
+                args=[self.usuario_bloqueado.pk],
+            ),
+            HTTP_HOST="pruebas.localhost",
+        )
+
+        self.assertEqual(response.status_code, 405)

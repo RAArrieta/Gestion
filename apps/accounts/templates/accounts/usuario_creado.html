@@ -1,0 +1,82 @@
+
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Usuario creado | Gestia{% endblock title %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'accounts/css/usuario_detalle.css' %}">
+    <link rel="stylesheet" href="{% static 'accounts/css/usuario_creado.css' %}">
+{% endblock css %}
+
+{% block section %}
+
+    <div class="section-titulo-container">
+        <div class="section-titulo-btn-container">
+            <h2 class="section-titulo">Usuario creado</h2>
+        </div>
+        <hr class="section-linea">
+    </div>
+
+    <div class="usuario-detalle-container">
+
+        <div class="usuario-detalle-card usuario-creado-card">
+
+            <div class="usuario-creado-icono">
+                <i class="bi bi-check-circle-fill"></i>
+            </div>
+
+            <h3 class="usuario-detalle-titulo">
+                ¡La cuenta fue creada correctamente!
+            </h3>
+
+            <p class="usuario-creado-descripcion">
+                Compartí estos datos con el nuevo usuario para que pueda ingresar a Gestia.
+            </p>
+
+            <div class="usuario-creado-datos">
+
+                <div class="usuario-detalle-dato">
+                    <span class="usuario-detalle-label">Nombre de usuario</span>
+                    <strong class="usuario-detalle-valor">@{{ usuario.username }}</strong>
+                </div>
+
+                <div class="usuario-detalle-dato">
+                    <span class="usuario-detalle-label">Contraseña temporal</span>
+
+                    <div class="usuario-creado-password">
+                        <code id="contrasena-temporal">{{ contrasena_temporal }}</code>
+
+                        <button type="button"
+                                class="usuario-creado-copiar"
+                                id="copiar-contrasena"
+                                aria-label="Copiar contraseña">
+                            <i class="bi bi-copy"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="usuario-editar-ayuda">
+                <strong>Atención:</strong>
+                esta contraseña solamente se muestra en esta pantalla.
+                Copiala y entregásela al usuario. En su primer ingreso deberá cambiarla obligatoriamente.
+                Si abandonás esta pantalla, no podrás volver a consultar la contraseña.
+            </div>
+
+            <div class="usuario-detalle-acciones">
+                <a href="{% url 'accounts:lista_usuarios' %}"
+                   class="usuario-detalle-btn volver">
+                    <i class="bi bi-people"></i>
+                    Volver a usuarios
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="{% static 'accounts/js/usuario_creado.js' %}" defer></script>
+
+{% endblock section %}

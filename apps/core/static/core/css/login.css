@@ -241,3 +241,26 @@ body {
     background-color: #cff4fc;
     border: 1px solid #b6effb;
 }
+
+/* =========================
+   CERRAR SESIÓN
+========================= */
+
+.link-cerrar-sesion {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.user-container .link-cerrar-sesion {
+    color: #666;
+    font-size: 14px;
+}
+
+.menu-list .link-cerrar-sesion {
+    display: block;
+    color: #333;
+}

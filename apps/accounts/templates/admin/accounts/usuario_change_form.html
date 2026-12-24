@@ -1,0 +1,14 @@
+
+{% extends "admin/change_form.html" %}
+
+{% block object-tools-items %}
+    {{ block.super }}
+
+    {% if mostrar_boton_restablecer_password %}
+        <li>
+            <a href="{{ url_restablecer_password }}">
+                Restablecer contraseña
+            </a>
+        </li>
+    {% endif %}
+{% endblock %}

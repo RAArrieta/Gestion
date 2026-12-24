@@ -9,8 +9,15 @@
     <div class="user-nav-container">
 
         <div class="user-container">
-            <span class="user">Alfredo.Arrieta</span>
-            <span class="user">Administrador</span>
+            <span class="user">{{ request.user.username }}</span>
+            <span class="user">{{ request.user.get_rol_display }}</span>
+
+            <form method="post" action="{% url 'core:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="link-cerrar-sesion">
+                    Cerrar sesión
+                </button>
+            </form>
         </div>
 
         {% include 'core/components/header/header-btns.html' %}

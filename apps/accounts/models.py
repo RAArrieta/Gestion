@@ -4,8 +4,11 @@ from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
+from .managers import UsuarioManager
+
 
 class Usuario(AbstractUser):
+    objects = UsuarioManager()
 
     username = models.CharField(
         _("username"),
@@ -37,6 +40,31 @@ class Usuario(AbstractUser):
         max_length=20,
         choices=Rol.choices,
         default=Rol.EMPLEADO
+    )
+
+    intentos_fallidos = models.PositiveSmallIntegerField(
+        default=0,
+        verbose_name="Intentos fallidos"
+    )
+
+    bloqueado_por_intentos = models.BooleanField(
+        default=False,
+        verbose_name="Bloqueado por intentos fallidos"
+    )
+
+    puede_editar_datos_usuarios = models.BooleanField(
+        default=False,
+        verbose_name="Puede editar datos de usuarios"
+    )
+
+    puede_crear_usuarios = models.BooleanField(
+        default=False,
+        verbose_name="Puede crear usuarios"
+    )
+
+    debe_cambiar_password = models.BooleanField(
+        default=False,
+        verbose_name="Debe cambiar contraseña"
     )
 
     class Meta:

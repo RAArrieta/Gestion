@@ -1,0 +1,110 @@
+
+/* Contenedor de notificaciones flotantes */
+.mensajes-container {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    z-index: 9999;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+
+    width: 350px;
+    max-width: calc(100vw - 30px);
+
+    pointer-events: none;
+}
+
+/* Notificación */
+.mensaje {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 15px 18px;
+    border-radius: 8px;
+
+    font-size: 14px;
+    line-height: 1.5;
+
+    border: 1px solid transparent;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.14);
+
+    pointer-events: auto;
+
+    opacity: 0;
+    transform: translateY(25px);
+
+    animation: mensaje-aparecer 0.45s ease forwards;
+}
+
+/* Éxito */
+.mensaje.success {
+    background-color: #e8f5e9;
+    color: #256b35;
+    border-color: #b7dfbd;
+}
+
+/* Error importante */
+.mensaje.error {
+    background-color: #b42318;
+    color: #ffffff;
+    border-color: #8f1d15;
+    font-weight: 600;
+}
+
+
+/* Advertencia */
+.mensaje.warning {
+    background-color: #fff5df;
+    color: #805b13;
+    border-color: #f0d99c;
+}
+
+/* Información */
+.mensaje.info {
+    background-color: #e8f2fc;
+    color: #245b89;
+    border-color: #b8d4ee;
+}
+
+/* Animación de entrada */
+@keyframes mensaje-aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Adaptación para celulares */
+@media (max-width: 600px) {
+    .mensajes-container {
+        right: 15px;
+        bottom: 15px;
+        max-width: calc(100vw - 30px);
+    }
+}
+
+
+/* Animación de salida */
+.mensaje-saliendo {
+    animation: mensaje-desaparecer 0.4s ease forwards;
+}
+
+@keyframes mensaje-desaparecer {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+}

@@ -1,0 +1,51 @@
+
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+
+    <h1>Restablecer contraseña</h1>
+
+    <p>
+        ¿Estás seguro de que querés restablecer la contraseña
+        de este usuario?
+    </p>
+
+    <p>
+        <strong>Usuario:</strong> {{ usuario.username }}
+    </p>
+
+    <p>
+        <strong>Empresa:</strong> {{ usuario.empresa.nombre }}
+    </p>
+
+    <p>
+        Se generará una contraseña temporal nueva.
+        El usuario deberá cambiarla obligatoriamente
+        en su próximo inicio de sesión.
+    </p>
+
+    <p>
+        Esta operación no desbloquea cuentas ni reactiva
+        usuarios desactivados.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <div class="submit-row">
+            <input
+                type="submit"
+                value="Confirmar restablecimiento"
+                class="default"
+            >
+
+            <a
+                href="{% url 'admin:accounts_usuario_change' usuario.pk %}"
+                class="closelink"
+            >
+                Cancelar
+            </a>
+        </div>
+    </form>
+
+{% endblock %}

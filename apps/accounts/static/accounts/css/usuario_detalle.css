@@ -1,0 +1,364 @@
+
+/* =========================================
+   CONTENEDOR GENERAL
+========================================= */
+
+.usuario-detalle-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    width: 100%;
+    padding: 15px 20px 30px;
+}
+
+
+/* =========================================
+   TARJETA PRINCIPAL
+========================================= */
+
+.usuario-detalle-card {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+
+    width: 100%;
+    max-width: 950px;
+
+    padding: 30px;
+
+    background-color: #ffffff;
+    border: 1px solid #e0eaf3;
+    border-radius: 18px;
+
+    box-shadow: 0 4px 15px rgba(44, 62, 80, 0.05);
+}
+
+
+/* =========================================
+   ENCABEZADO
+========================================= */
+
+.usuario-detalle-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.usuario-detalle-identidad {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+
+    min-width: 0;
+}
+
+.usuario-detalle-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 65px;
+    height: 65px;
+
+    border-radius: 50%;
+
+    background-color: #dcecfb;
+    color: #24577f;
+
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.usuario-detalle-nombre {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #2c3e50;
+
+    overflow-wrap: anywhere;
+}
+
+.usuario-detalle-username {
+    display: block;
+    margin-top: 5px;
+
+    font-size: 0.9rem;
+    color: #8494a5;
+}
+
+
+/* =========================================
+   INSIGNIAS
+========================================= */
+
+.usuario-detalle-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: fit-content;
+
+    padding: 7px 13px;
+
+    border-radius: 20px;
+
+    font-size: 0.78rem;
+    font-weight: 650;
+
+    white-space: nowrap;
+}
+
+.usuario-detalle-badge.activo {
+    background-color: #e4f5eb;
+    color: #247344;
+}
+
+.usuario-detalle-badge.inactivo {
+    background-color: #eeeeee;
+    color: #666666;
+}
+
+.usuario-detalle-badge.bloqueado {
+    background-color: #fde8e7;
+    color: #b63832;
+}
+
+.usuario-detalle-badge.sin-bloqueo {
+    background-color: #edf3f8;
+    color: #64798d;
+}
+
+.usuario-detalle-badge.rol {
+    margin-top: 8px;
+
+    background-color: #e5f0fc;
+    color: #356b9c;
+}
+
+
+/* =========================================
+   SEPARADORES
+========================================= */
+
+.usuario-detalle-linea {
+    width: 100%;
+    height: 1px;
+
+    border: none;
+
+    background-color: #e7eef5;
+}
+
+
+/* =========================================
+   SECCIONES DE INFORMACIÓN
+========================================= */
+
+.usuario-detalle-seccion {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.usuario-detalle-titulo {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #34536e;
+}
+
+
+/* =========================================
+   GRILLA DE DATOS
+========================================= */
+
+.usuario-detalle-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 22px 35px;
+}
+
+.usuario-detalle-dato {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    min-width: 0;
+}
+
+.usuario-detalle-label {
+    font-size: 0.8rem;
+    color: #8494a5;
+}
+
+.usuario-detalle-valor {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #2c3e50;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   ACCIONES
+========================================= */
+
+.usuario-detalle-acciones {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.usuario-detalle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    min-height: 42px;
+
+    padding: 0 18px;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 650;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.usuario-detalle-btn:hover {
+    transform: translateY(-1px);
+}
+
+
+/* VOLVER */
+
+.usuario-detalle-btn.volver {
+    background-color: #f1f5f9;
+    border-color: #dce5ed;
+    color: #52677b;
+}
+
+.usuario-detalle-btn.volver:hover {
+    background-color: #e5edf5;
+}
+
+
+/* EDITAR */
+
+.usuario-detalle-btn.editar {
+    background-color: #dcecfb;
+    border-color: #c4ddf4;
+    color: #24577f;
+}
+
+.usuario-detalle-btn.editar:hover {
+    background-color: #c9e1f7;
+}
+
+
+/* DESBLOQUEAR */
+
+.usuario-detalle-btn.desbloquear {
+    background-color: #e4f5eb;
+    border-color: #c8ead5;
+    color: #247344;
+}
+
+.usuario-detalle-btn.desbloquear:hover {
+    background-color: #d3eedf;
+}
+
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media screen and (max-width: 1024px) {
+
+    .usuario-detalle-container {
+        padding: 10px 10px 25px;
+    }
+
+    .usuario-detalle-card {
+        padding: 25px;
+        gap: 22px;
+    }
+
+}
+
+
+/* =========================================
+   CELULAR
+========================================= */
+
+@media screen and (max-width: 600px) {
+
+    .usuario-detalle-container {
+        padding: 5px 5px 20px;
+    }
+
+    .usuario-detalle-card {
+        padding: 20px 16px;
+        gap: 20px;
+
+        border-radius: 14px;
+    }
+
+    .usuario-detalle-header {
+        align-items: flex-start;
+    }
+
+    .usuario-detalle-identidad {
+        gap: 12px;
+    }
+
+    .usuario-detalle-avatar {
+        width: 52px;
+        height: 52px;
+
+        font-size: 1.2rem;
+    }
+
+    .usuario-detalle-nombre {
+        font-size: 1.05rem;
+    }
+
+    .usuario-detalle-username {
+        font-size: 0.82rem;
+    }
+
+    .usuario-detalle-badge {
+        padding: 6px 9px;
+        font-size: 0.7rem;
+    }
+
+    .usuario-detalle-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .usuario-detalle-acciones {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .usuario-detalle-btn {
+        width: 100%;
+    }
+
+}

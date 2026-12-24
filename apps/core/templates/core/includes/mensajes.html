@@ -1,0 +1,11 @@
+{% if messages %}
+    <div class="mensajes-container">
+
+        {% for message in messages %}
+            <div class="mensaje {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+
+    </div>
+{% endif %}

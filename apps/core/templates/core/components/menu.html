@@ -14,6 +14,31 @@
         <li><a href="#">Tesorería</a></li>
         <li><a href="#">Notificaciones</a></li>
         <li><a href="#">Ayuda</a></li>
+
+        {% if user.is_authenticated %}
+            {% if user.rol == "propietario" or user.rol == "administrador" %}
+                <li>
+                    <a href="{% url 'accounts:lista_usuarios' %}">
+                        Usuarios
+                    </a>
+                </li>
+            {% endif %}
+        {% endif %}
+
+        <li>
+            <a href="{% url 'accounts:cambiar_password' %}">
+                Cambiar mi contraseña
+            </a>
+        </li>
+
+        <li>
+            <form method="post" action="{% url 'core:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="link-cerrar-sesion">
+                    Cerrar sesión
+                </button>
+            </form>
+        </li>
         
     </ul>
 

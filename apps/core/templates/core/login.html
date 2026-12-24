@@ -1,4 +1,3 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -10,6 +9,7 @@
 
     <link rel="icon" href="{% static 'core/img/icono.webp' %}" type="image/webp">
     <link rel="stylesheet" href="{% static 'core/css/login.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/mensajes.css' %}">
 </head>
 
 <body>
@@ -17,6 +17,8 @@
     <main class="login-container">
 
         <section class="login-box">
+
+            {% include 'core/includes/mensajes.html' %}
 
             <header class="login-header">
                 <img
@@ -27,16 +29,8 @@
             </header>
 
             <form class="login-form" method="post">
+
                 {% csrf_token %}
-                {% if messages %}
-                    <div class="login-messages">
-                        {% for message in messages %}
-                            <p class="login-message {{ message.tags }}">
-                                {{ message }}
-                            </p>
-                        {% endfor %}
-                    </div>
-                {% endif %}
 
                 <div class="login-field">
                     <label for="usuario">Usuario</label>

@@ -3,7 +3,7 @@
 ========================= */
 
 .header-container {
-    height: 73px;
+    height: 95px;
     margin: 5px;
     padding: 0 20px;
     border-radius: 5px;
@@ -81,6 +81,17 @@
 .cerrar-notificacion,
 .cerrar-menu {
     color: #ececec;
+}
+
+.link-cerrar-sesion-header {
+    color: #ececec;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+
 }
 
 

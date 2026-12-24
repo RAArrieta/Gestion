@@ -1,0 +1,86 @@
+import time
+
+from django.conf import settings
+from django.contrib.auth import logout
+from django.shortcuts import redirect
+from django.utils.deprecation import MiddlewareMixin
+
+
+class BloqueoUsuarioMiddleware(MiddlewareMixin):
+
+    def process_request(self, request):
+
+        # Los archivos estáticos no cuentan como actividad.
+        if (
+            settings.STATIC_URL
+            and request.path_info.startswith(settings.STATIC_URL)
+        ):
+            return None
+
+        usuario = request.user
+
+        if not usuario.is_authenticated:
+            return None
+
+        # Bloqueo por intentos fallidos.
+        if (
+            usuario.empresa_id is not None
+            and usuario.bloqueado_por_intentos
+        ):
+            logout(request)
+            return redirect("core:login")
+
+        # Control de inactividad.
+        ahora = time.time()
+        ultima_actividad = request.session.get("ultima_actividad")
+
+        tiempo_maximo = settings.SESSION_COOKIE_AGE
+
+        if ultima_actividad is not None:
+            tiempo_inactivo = ahora - ultima_actividad
+
+            if tiempo_inactivo >= tiempo_maximo:
+                es_usuario_central = usuario.empresa_id is None
+
+                logout(request)
+
+                if es_usuario_central:
+                    return redirect("/admin/login/")
+
+                return redirect("core:login")
+
+        # Registrar la actividad actual.
+        request.session["ultima_actividad"] = ahora
+
+        return None
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+
+        usuario = request.user
+
+        if (
+            not usuario.is_authenticated
+            or usuario.empresa_id is None
+            or not usuario.debe_cambiar_password
+        ):
+            return None
+
+        # Permitir archivos estáticos.
+        if (
+            settings.STATIC_URL
+            and request.path_info.startswith(settings.STATIC_URL)
+        ):
+            return None
+
+        # Únicas rutas permitidas mientras el cambio esté pendiente.
+        rutas_permitidas = {
+            "accounts:cambiar_password_inicial",
+            "core:logout",
+        }
+
+        nombre_ruta = getattr(request.resolver_match, "view_name", None)
+
+        if nombre_ruta in rutas_permitidas:
+            return None
+
+        return redirect("accounts:cambiar_password_inicial")

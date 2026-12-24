@@ -1,0 +1,115 @@
+
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Nuevo usuario | Gestia{% endblock title %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'accounts/css/usuario_detalle.css' %}">
+    <link rel="stylesheet" href="{% static 'accounts/css/usuario_editar.css' %}">
+    <link rel="stylesheet" href="{% static 'accounts/css/usuario_crear.css' %}">
+{% endblock css %}
+
+{% block section %}
+
+    <div class="section-titulo-container">
+        <div class="section-titulo-btn-container">
+            <h2 class="section-titulo">Nuevo usuario</h2>
+        </div>
+        <hr class="section-linea">
+    </div>
+
+    <div class="usuario-detalle-container">
+
+        <div class="usuario-detalle-card usuario-editar-card">
+
+            <section class="usuario-detalle-seccion">
+
+                <h3 class="usuario-detalle-titulo">
+                    Datos del usuario
+                </h3>
+
+                <p class="usuario-editar-descripcion">
+                    Completá los datos para crear una nueva cuenta.
+                    El usuario deberá establecer su propia contraseña al ingresar por primera vez.
+                </p>
+
+                <form method="post" class="usuario-editar-form">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="usuario-form-error">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="usuario-form-campo">
+                        <label for="{{ form.username.id_for_label }}">Nombre de usuario</label>
+                        {{ form.username }}
+                        {% for error in form.username.errors %}
+                            <span class="usuario-campo-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="usuario-form-campo">
+                        <label for="{{ form.first_name.id_for_label }}">Nombre</label>
+                        {{ form.first_name }}
+                        {% for error in form.first_name.errors %}
+                            <span class="usuario-campo-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="usuario-form-campo">
+                        <label for="{{ form.last_name.id_for_label }}">Apellido</label>
+                        {{ form.last_name }}
+                        {% for error in form.last_name.errors %}
+                            <span class="usuario-campo-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="usuario-form-campo">
+                        <label for="{{ form.email.id_for_label }}">Correo electrónico</label>
+                        {{ form.email }}
+                        {% for error in form.email.errors %}
+                            <span class="usuario-campo-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="usuario-form-campo">
+                        <label for="{{ form.rol.id_for_label }}">Rol</label>
+                        {{ form.rol }}
+                        {% for error in form.rol.errors %}
+                            <span class="usuario-campo-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="usuario-editar-ayuda">
+                        <strong>Importante:</strong>
+                        se generará una contraseña temporal que se mostrará una sola vez al finalizar.
+                        Entregásela al usuario para que pueda ingresar y cambiarla.
+                    </div>
+
+                    <div class="usuario-detalle-acciones">
+
+                        <a href="{% url 'accounts:lista_usuarios' %}"
+                           class="usuario-detalle-btn volver">
+                            <i class="bi bi-arrow-left"></i>
+                            Cancelar
+                        </a>
+
+                        <button type="submit" class="usuario-detalle-btn editar">
+                            <i class="bi bi-person-plus"></i>
+                            Crear usuario
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        </div>
+
+    </div>
+
+{% endblock section %}
