@@ -5,6 +5,7 @@ from django.db.models import F, Value, Case, When, BooleanField, PositiveSmallIn
 
 from apps.businesses.domain_services import obtener_empresa_por_request, obtener_host
 from .models import Usuario
+from .managers import autorizar_cambios_bloqueo
 
 
 _DUMMY_PASSWORD_HASH = make_password("gestia-dummy-password-not-used")
@@ -33,32 +34,34 @@ class AutenticacionEmpresaBackend(ModelBackend):
             return None
 
         if not password_correcta:
-            Usuario.objects.filter(
+            with autorizar_cambios_bloqueo():
+                Usuario.objects.filter(
+                    pk=usuario.pk,
+                    is_active=True,
+                    bloqueado_por_intentos=False,
+                ).update(
+                    intentos_fallidos=Case(
+                        When(
+                            intentos_fallidos__lt=3,
+                            then=F("intentos_fallidos") + 1,
+                        ),
+                        default=Value(3),
+                        output_field=PositiveSmallIntegerField(),
+                    ),
+                    bloqueado_por_intentos=Case(
+                        When(intentos_fallidos__gte=2, then=Value(True)),
+                        default=F("bloqueado_por_intentos"),
+                        output_field=BooleanField(),
+                    ),
+                )
+            return None
+
+        with autorizar_cambios_bloqueo():
+            actualizado = Usuario.objects.filter(
                 pk=usuario.pk,
                 is_active=True,
                 bloqueado_por_intentos=False,
-            ).update(
-                intentos_fallidos=Case(
-                    When(
-                        intentos_fallidos__lt=3,
-                        then=F("intentos_fallidos") + 1,
-                    ),
-                    default=Value(3),
-                    output_field=PositiveSmallIntegerField(),
-                ),
-                bloqueado_por_intentos=Case(
-                    When(intentos_fallidos__gte=2, then=Value(True)),
-                    default=F("bloqueado_por_intentos"),
-                    output_field=BooleanField(),
-                ),
-            )
-            return None
-
-        actualizado = Usuario.objects.filter(
-            pk=usuario.pk,
-            is_active=True,
-            bloqueado_por_intentos=False,
-        ).update(intentos_fallidos=0)
+            ).update(intentos_fallidos=0)
 
         if actualizado != 1 or not self.user_can_authenticate(usuario):
             return None
