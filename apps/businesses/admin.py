@@ -20,6 +20,32 @@ from .services import (
 
 class ActivacionAdminMixin:
 
+    @staticmethod
+    def es_administrador_central(usuario):
+        return (
+            usuario.is_authenticated
+            and usuario.is_active
+            and usuario.is_staff
+            and usuario.is_superuser
+            and usuario.empresa_id is None
+        )
+
+    def has_module_permission(self, request):
+        return self.es_administrador_central(request.user)
+
+    def has_view_permission(self, request, obj=None):
+        return self.es_administrador_central(request.user)
+
+    def has_add_permission(self, request):
+        # Las altas de empresas y sucursales pasan por servicios controlados.
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return self.es_administrador_central(request.user)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
     def get_readonly_fields(self, request, obj=None):
         readonly = list(super().get_readonly_fields(request, obj))
 
@@ -31,7 +57,7 @@ class ActivacionAdminMixin:
     def get_actions(self, request):
         actions = super().get_actions(request)
 
-        if not request.user.is_superuser:
+        if not self.es_administrador_central(request.user):
             for action_name in (
                 "activar_seleccionados",
                 "desactivar_seleccionados",
@@ -110,7 +136,7 @@ class EmpresaAdmin(ActivacionAdminMixin, admin.ModelAdmin):
 
     @admin.action(description="Activar empresas seleccionadas")
     def activar_seleccionados(self, request, queryset):
-        if not request.user.is_superuser:
+        if not self.es_administrador_central(request.user):
             raise PermissionDenied
 
         for empresa in queryset:
