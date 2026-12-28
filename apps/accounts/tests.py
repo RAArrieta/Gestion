@@ -10,7 +10,10 @@ from apps.businesses.services import (
 
 from django.core.exceptions import PermissionDenied, ValidationError
 
-from apps.accounts.services import desbloquear_usuario
+from apps.accounts.services import (
+    desbloquear_usuario,
+    restablecer_password_usuario,
+)
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
@@ -942,3 +945,58 @@ class ProteccionORMUsuarioTests(TestCase):
                     rol=Usuario.Rol.EMPLEADO,
                 )
             ])
+
+
+class RestablecimientoPasswordTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_reset_password",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa reset",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@ejemplo.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="empresa-reset",
+        )
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+        self.propietario = Usuario.objects.create_user(
+            username="propietario_reset",
+            password="ClavePropietario123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        self.empleado = Usuario.objects.create_user(
+            username="empleado_reset",
+            password="ClaveEmpleado123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+    def test_reset_cambia_password_exige_cambio_y_libera_sesion(self):
+        self.empleado.sesion_activa = "sesion-anterior-activa"
+        self.empleado.save(update_fields=["sesion_activa"])
+
+        usuario, temporal = restablecer_password_usuario(
+            usuario_id=self.empleado.pk,
+            actor=self.propietario,
+        )
+
+        self.assertTrue(usuario.check_password(temporal))
+        self.assertTrue(usuario.debe_cambiar_password)
+        self.assertIsNone(usuario.sesion_activa)
+
+    def test_propietario_no_puede_restablecer_su_propia_password(self):
+        with self.assertRaises(PermissionDenied):
+            restablecer_password_usuario(
+                usuario_id=self.propietario.pk,
+                actor=self.propietario,
+            )
