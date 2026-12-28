@@ -1099,6 +1099,7 @@ class DjangoAdminProteccionTests(TestCase):
                 "action": "activar_seleccionados",
                 "_selected_action": [self.empresa.pk],
             },
+            HTTP_HOST="localhost",
         )
 
         self.assertEqual(response.status_code, 302)
