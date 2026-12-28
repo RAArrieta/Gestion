@@ -2005,3 +2005,71 @@ class RegistroCambioEstadoTests(TestCase):
         self.assertFalse(registro.estado_anterior)
         self.assertTrue(registro.estado_nuevo)
         self.assertEqual(registro.actor, self.admin)
+
+class ValidacionesDeRegistroSeguroTests(TestCase):
+
+    def datos_empresa(self):
+        return {
+            "nombre": "Empresa segura",
+            "nombre_contacto": "Contacto",
+            "email_contacto": "contacto@ejemplo.test",
+            "telefono_contacto": "3510000000",
+        }
+
+    def datos_sucursal(self):
+        return {"nombre": "Principal"}
+
+    def test_registro_no_acepta_estado_activo_en_empresa(self):
+        with self.assertRaises(ValidationError):
+            _registrar_empresa(
+                datos_empresa={**self.datos_empresa(), "activa": True},
+                datos_sucursal=self.datos_sucursal(),
+                datos_dominio="empresa-segura",
+            )
+        self.assertEqual(Empresa.objects.count(), 0)
+
+    def test_registro_no_acepta_estado_activo_en_sucursal(self):
+        with self.assertRaises(ValidationError):
+            _registrar_empresa(
+                datos_empresa=self.datos_empresa(),
+                datos_sucursal={**self.datos_sucursal(), "activa": True},
+                datos_dominio="empresa-segura",
+            )
+        self.assertEqual(Empresa.objects.count(), 0)
+
+    def test_registro_inicial_crea_empresa_y_sucursal_inactivas(self):
+        empresa, sucursal, _ = _registrar_empresa(
+            datos_empresa=self.datos_empresa(),
+            datos_sucursal=self.datos_sucursal(),
+            datos_dominio="empresa-segura",
+        )
+        self.assertFalse(empresa.activa)
+        self.assertFalse(sucursal.activa)
+
+    def test_registrar_sucursal_rechaza_campos_no_permitidos(self):
+        empresa, _, _ = _registrar_empresa(
+            datos_empresa=self.datos_empresa(),
+            datos_sucursal=self.datos_sucursal(),
+            datos_dominio="empresa-segura",
+        )
+        actor = get_user_model().objects.create_user(
+            username="propietario_seguro",
+            password="ClaveSegura123!",
+            empresa=empresa,
+            rol=get_user_model().Rol.PROPIETARIO,
+        )
+        with self.assertRaises(ValidationError):
+            registrar_sucursal(
+                empresa_id=empresa.pk,
+                actor=actor,
+                datos_sucursal={"nombre": "Anexo", "activa": True},
+            )
+
+    def test_queryset_no_permite_actualizar_campos_generales(self):
+        empresa, _, _ = _registrar_empresa(
+            datos_empresa=self.datos_empresa(),
+            datos_sucursal=self.datos_sucursal(),
+            datos_dominio="empresa-segura",
+        )
+        with self.assertRaises(ValidationError):
+            Empresa.objects.filter(pk=empresa.pk).update(nombre="Alterada")
