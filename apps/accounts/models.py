@@ -1,3 +1,6 @@
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.contrib.auth.validators import UnicodeUsernameValidator
@@ -6,6 +9,18 @@ from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from .managers import UsuarioManager
+
+
+_cambios_cuenta_autorizados = ContextVar("cambios_cuenta_autorizados", default=False)
+
+
+@contextmanager
+def autorizar_cambios_cuenta():
+    token = _cambios_cuenta_autorizados.set(True)
+    try:
+        yield
+    finally:
+        _cambios_cuenta_autorizados.reset(token)
 
 
 class Usuario(AbstractUser):
@@ -63,6 +78,11 @@ class Usuario(AbstractUser):
         verbose_name="Puede crear usuarios"
     )
 
+    puede_activar_desactivar_usuarios = models.BooleanField(
+        default=False,
+        verbose_name="Puede activar y desactivar usuarios"
+    )
+
     debe_cambiar_password = models.BooleanField(
         default=False,
         verbose_name="Debe cambiar contraseña"
@@ -106,7 +126,7 @@ class Usuario(AbstractUser):
             original = (
                 type(self)._base_manager
                 .filter(pk=self.pk)
-                .values("username", "empresa_id", "rol", "is_staff", "is_superuser")
+                .values("username", "empresa_id", "rol", "is_staff", "is_superuser", "is_active", "puede_activar_desactivar_usuarios")
                 .first()
             )
             if original is not None:
@@ -121,6 +141,11 @@ class Usuario(AbstractUser):
                     raise ValidationError(
                         "La identidad, empresa, rol y privilegios de una cuenta "
                         "no pueden modificarse directamente."
+                    )
+
+                if (original["is_active"] != self.is_active or original["puede_activar_desactivar_usuarios"] != self.puede_activar_desactivar_usuarios) and not _cambios_cuenta_autorizados.get():
+                    raise ValidationError(
+                        "El estado y los permisos de gestión de cuentas solo pueden modificarse mediante servicios autorizados."
                     )
 
         return super().save(*args, **kwargs)
