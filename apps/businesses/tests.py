@@ -18,7 +18,7 @@ from django.contrib import admin
 from django.urls import reverse
 
 from .services import (
-    registrar_empresa,
+    registrar_empresa as _registrar_empresa,
     registrar_sucursal,
     desactivar_empresa,
     activar_empresa,
@@ -34,6 +34,35 @@ from .guards import (
 )
 from unittest.mock import patch
 
+
+def registrar_empresa(*, datos_empresa, datos_sucursal, datos_dominio):
+    """
+    Ayuda de fixtures: convierte los antiguos flags de estado en
+    llamadas explícitas a los servicios centrales de activación.
+    """
+    datos_empresa = dict(datos_empresa)
+    datos_sucursal = dict(datos_sucursal)
+    activar_empresa_fixture = datos_empresa.pop("activa", False)
+    activar_sucursal_fixture = datos_sucursal.pop("activa", False)
+
+    empresa, sucursal, dominio = _registrar_empresa(
+        datos_empresa=datos_empresa,
+        datos_sucursal=datos_sucursal,
+        datos_dominio=datos_dominio,
+    )
+
+    if activar_empresa_fixture or activar_sucursal_fixture:
+        nombre_admin = f"__fixture_central_{empresa.pk}__"
+        actor = get_user_model().objects.create_superuser(
+            username=nombre_admin,
+            password="FixtureCentral123!Seguro",
+        )
+        activar_empresa(empresa_id=empresa.pk, actor=actor)
+
+        if activar_sucursal_fixture:
+            activar_sucursal(sucursal_id=sucursal.pk, actor=actor)
+
+    return empresa, sucursal, dominio
 
 
 class ValidarCuitTests(SimpleTestCase):
