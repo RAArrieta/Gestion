@@ -405,14 +405,15 @@ class DesbloquearUsuarioTests(TestCase):
 
     def test_no_se_puede_desbloquear_usuario_que_no_esta_bloqueado(self):
 
-        self.usuario.bloqueado_por_intentos = False
-        self.usuario.intentos_fallidos = 0
-        self.usuario.save(
-            update_fields=[
-                "bloqueado_por_intentos",
-                "intentos_fallidos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+            self.usuario.bloqueado_por_intentos = False
+            self.usuario.intentos_fallidos = 0
+            self.usuario.save(
+                update_fields=[
+                    "bloqueado_por_intentos",
+                    "intentos_fallidos",
+                ]
+            )
 
         with self.assertRaises(ValidationError):
             desbloquear_usuario(
@@ -997,6 +998,18 @@ class ProteccionORMUsuarioTests(TestCase):
         self.usuario.empresa = otra_empresa
         with self.assertRaises(ValidationError):
             self.usuario.save()
+
+    def test_queryset_no_puede_desbloquear_directamente(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.usuario.pk).update(
+                intentos_fallidos=0,
+                bloqueado_por_intentos=False,
+            )
+
+    def test_save_no_puede_modificar_bloqueo_directamente(self):
+        self.usuario.bloqueado_por_intentos = True
+        with self.assertRaises(ValidationError):
+            self.usuario.save(update_fields=["bloqueado_por_intentos"])
 
     def test_bulk_create_de_usuarios_no_esta_permitido(self):
         with self.assertRaises(ValidationError):
