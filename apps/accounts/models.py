@@ -126,7 +126,7 @@ class Usuario(AbstractUser):
             original = (
                 type(self)._base_manager
                 .filter(pk=self.pk)
-                .values("username", "empresa_id", "rol", "is_staff", "is_superuser", "is_active", "puede_activar_desactivar_usuarios")
+                .values("username", "empresa_id", "rol", "is_staff", "is_superuser", "is_active", "puede_editar_datos_usuarios", "puede_crear_usuarios", "puede_activar_desactivar_usuarios")
                 .first()
             )
             if original is not None:
@@ -143,7 +143,12 @@ class Usuario(AbstractUser):
                         "no pueden modificarse directamente."
                     )
 
-                if (original["is_active"] != self.is_active or original["puede_activar_desactivar_usuarios"] != self.puede_activar_desactivar_usuarios) and not _cambios_cuenta_autorizados.get():
+                if (
+                    original["is_active"] != self.is_active
+                    or original["puede_editar_datos_usuarios"] != self.puede_editar_datos_usuarios
+                    or original["puede_crear_usuarios"] != self.puede_crear_usuarios
+                    or original["puede_activar_desactivar_usuarios"] != self.puede_activar_desactivar_usuarios
+                ) and not _cambios_cuenta_autorizados.get():
                     raise ValidationError(
                         "El estado y los permisos de gestión de cuentas solo pueden modificarse mediante servicios autorizados."
                     )
