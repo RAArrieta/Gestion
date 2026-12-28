@@ -40,6 +40,7 @@ Si el servidor se publica detrás de un proxy inverso (por ejemplo, Nginx o un b
 - Servir todo el sitio y los subdominios mediante HTTPS.
 - Confirmar `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`.
 - Activar HSTS solo después de verificar HTTPS y el comportamiento de todos los subdominios.
+- La configuración actual usa SQLite para desarrollo; antes de producción, migrar a PostgreSQL u otra base de datos de servidor adecuada para concurrencia y operación multiusuario.
 - Mantener la base de datos y los backups fuera del repositorio.
 - Ejecutar `python manage.py check --deploy` con la configuración real de producción.
 - Ejecutar toda la suite de pruebas y probar restauración de backup.
