@@ -702,3 +702,46 @@ class SesionesExclusivasCentralTests(TestCase):
         self.admin_central.refresh_from_db()
 
         self.assertIsNone(self.admin_central.sesion_activa)
+
+
+class PrivilegiosDeUsuarioTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_privilegios",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa de privilegios",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@ejemplo.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="empresa-privilegios",
+        )
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+
+    def test_usuario_empresarial_no_puede_ser_staff(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.create_user(
+                username="staff_empresa",
+                password="ClaveEmpresa123!",
+                empresa=self.empresa,
+                rol=Usuario.Rol.EMPLEADO,
+                is_staff=True,
+            )
+
+    def test_usuario_empresarial_no_puede_ser_superusuario(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.create_user(
+                username="super_empresa",
+                password="ClaveEmpresa123!",
+                empresa=self.empresa,
+                rol=Usuario.Rol.EMPLEADO,
+                is_superuser=True,
+            )
