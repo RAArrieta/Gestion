@@ -1,7 +1,49 @@
 from django.contrib.auth.base_user import BaseUserManager
+from django.core.exceptions import ValidationError
+from django.db import models
 
 
-class UsuarioManager(BaseUserManager):
+class UsuarioQuerySet(models.QuerySet):
+    """Bloquea atajos ORM que alteren identidad o privilegios de cuentas."""
+
+    CAMPOS_PROTEGIDOS = {
+        "username",
+        "empresa",
+        "empresa_id",
+        "rol",
+        "is_staff",
+        "is_superuser",
+        "password",
+        "groups",
+        "user_permissions",
+        "puede_editar_datos_usuarios",
+        "puede_crear_usuarios",
+        "debe_cambiar_password",
+    }
+
+    def update(self, **kwargs):
+        if self.CAMPOS_PROTEGIDOS.intersection(kwargs):
+            raise ValidationError(
+                "La identidad y los permisos de usuarios deben modificarse "
+                "mediante operaciones autorizadas."
+            )
+        return super().update(**kwargs)
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        if self.CAMPOS_PROTEGIDOS.intersection(fields):
+            raise ValidationError(
+                "La identidad y los permisos de usuarios no admiten "
+                "modificaciones masivas."
+            )
+        return super().bulk_update(objs, fields, batch_size=batch_size)
+
+    def bulk_create(self, objs, *args, **kwargs):
+        raise ValidationError(
+            "Los usuarios deben crearse mediante el administrador de usuarios."
+        )
+
+
+class UsuarioManager(BaseUserManager.from_queryset(UsuarioQuerySet)):
 
     def create_user(self, username, password=None, **extra_fields):
 
