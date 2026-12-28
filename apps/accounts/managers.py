@@ -20,6 +20,10 @@ def autorizar_cambios_bloqueo():
         _cambios_bloqueo_autorizados.reset(token)
 
 
+def cambio_bloqueo_autorizado():
+    return _cambios_bloqueo_autorizados.get()
+
+
 class UsuarioQuerySet(models.QuerySet):
     """Bloquea atajos ORM que alteren identidad o privilegios de cuentas."""
 
