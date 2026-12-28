@@ -171,7 +171,7 @@ class UsuarioAdmin(UserAdmin):
     list_select_related = ("empresa",)
 
     campos_sensibles_solo_lectura = (
-        "username", "empresa", "rol", "is_active", "is_staff",
+        "username", "password", "empresa", "rol", "is_active", "is_staff",
         "is_superuser", "groups", "user_permissions",
         "intentos_fallidos", "bloqueado_por_intentos",
         "puede_editar_datos_usuarios", "puede_crear_usuarios",
