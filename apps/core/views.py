@@ -6,41 +6,16 @@ from django.http import HttpResponseNotFound
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from apps.accounts.models import Usuario
 from apps.accounts.session_services import (
     ErrorInicioSesion,
     iniciar_sesion_exclusiva,
     liberar_sesion_activa,
 )
-from apps.businesses.models import DominioEmpresa
+from apps.businesses.domain_services import obtener_empresa_por_request
 
 
 def obtener_empresa_del_subdominio(request):
-
-    dominio_base = settings.GESTIA_DOMINIO_BASE.lower()
-    host = request.get_host().split(":")[0].lower()
-
-    # El host debe terminar con el dominio base.
-    if not host.endswith(f".{dominio_base}"):
-        return None
-
-    subdominio = host[:-len(f".{dominio_base}")]
-
-    if not subdominio or "." in subdominio:
-        return None
-
-    dominio = DominioEmpresa.objects.select_related(
-        "empresa"
-    ).filter(
-        subdominio=subdominio,
-        vigente=True,
-        empresa__activa=True,
-    ).first()
-
-    if dominio is None:
-        return None
-
-    return dominio.empresa
+    return obtener_empresa_por_request(request)
 
 
 def cerrar_sesion_actual(request):
@@ -138,15 +113,8 @@ def login(request):
 
             return redirect("core:home")
 
-        usuario_empresa = Usuario.objects.filter(
-            username=username,
-            empresa=empresa,
-        ).first()
-
-        if usuario_empresa and usuario_empresa.bloqueado_por_intentos:
-            messages.error(request, "Usuario bloqueado.")
-        else:
-            messages.error(request, "Usuario o contraseña incorrectos.")
+        # No revelamos si el usuario existe o está bloqueado.
+        messages.error(request, "Usuario o contraseña incorrectos.")
 
     return render(request, "core/login.html")
 
