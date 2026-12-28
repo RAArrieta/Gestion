@@ -2,7 +2,7 @@ from django.contrib.auth import authenticate
 from django.test import TestCase, RequestFactory
 from django.urls import reverse
 
-from apps.accounts.models import Usuario
+from apps.accounts.models import Usuario, autorizar_cambios_cuenta
 from apps.businesses.services import (
     registrar_empresa,
     activar_empresa,
@@ -1123,4 +1123,32 @@ class GestionEstadoUsuariosTests(TestCase):
         desactivar_usuario(usuario_id=self.empleado.pk, actor=self.admin_central)
         self.empleado.refresh_from_db()
         self.assertFalse(self.empleado.is_active)
+    def test_superusuario_central_puede_reactivar_propietario_si_no_quedan_activos(self):
+        # Simula una cuenta heredada o una contingencia previa a esta protección.
+        with autorizar_cambios_cuenta():
+            self.propietario.is_active = False
+            self.propietario.save(update_fields=["is_active"])
+
+        self.assertFalse(
+            Usuario.objects.filter(
+                empresa=self.empresa,
+                rol=Usuario.Rol.PROPIETARIO,
+                is_active=True,
+            ).exists()
+        )
+
+        activar_usuario(
+            usuario_id=self.propietario.pk,
+            actor=self.admin_central,
+        )
+
+        self.propietario.refresh_from_db()
+        self.assertTrue(self.propietario.is_active)
+        self.assertTrue(
+            Usuario.objects.filter(
+                empresa=self.empresa,
+                rol=Usuario.Rol.PROPIETARIO,
+                is_active=True,
+            ).exists()
+        )
 
