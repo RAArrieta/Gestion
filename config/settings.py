@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -73,12 +74,47 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+GESTIA_DATABASE_URL = os.environ.get("GESTIA_DATABASE_URL", "").strip()
+
+if GESTIA_DATABASE_URL:
+    parsed_database_url = urlparse(GESTIA_DATABASE_URL)
+    if parsed_database_url.scheme not in {"postgres", "postgresql"}:
+        raise ImproperlyConfigured(
+            "GESTIA_DATABASE_URL debe usar el esquema postgres:// o postgresql://."
+        )
+
+    database_options = parse_qs(parsed_database_url.query)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": unquote(parsed_database_url.path.lstrip("/")),
+            "USER": unquote(parsed_database_url.username or ""),
+            "PASSWORD": unquote(parsed_database_url.password or ""),
+            "HOST": parsed_database_url.hostname or "",
+            "PORT": str(parsed_database_url.port or 5432),
+            "CONN_MAX_AGE": int(os.environ.get("GESTIA_DB_CONN_MAX_AGE", "60")),
+            "OPTIONS": {
+                key: values[-1]
+                for key, values in database_options.items()
+                if key in {"sslmode", "application_name", "connect_timeout"}
+            },
+        }
     }
-}
+    if not DATABASES["default"]["NAME"]:
+        raise ImproperlyConfigured(
+            "GESTIA_DATABASE_URL debe incluir el nombre de la base de datos."
+        )
+elif DEBUG:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
+else:
+    raise ImproperlyConfigured(
+        "En producción definí GESTIA_DATABASE_URL con una conexión PostgreSQL."
+    )
 
 AUTH_USER_MODEL = 'accounts.Usuario'
 
