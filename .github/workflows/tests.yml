@@ -31,6 +31,16 @@ jobs:
           GESTIA_DEBUG: "True"
         run: python manage.py check
 
+      - name: Verificar configuracion de despliegue
+        env:
+          GESTIA_DEBUG: "False"
+          GESTIA_SECRET_KEY: "ci-only-not-a-production-secret-key-with-more-than-fifty-characters"
+          GESTIA_ALLOWED_HOSTS: "gestia.com,.gestia.com"
+          GESTIA_CSRF_TRUSTED_ORIGINS: "https://gestia.com,https://*.gestia.com"
+          GESTIA_DOMINIO_BASE: "gestia.com"
+          GESTIA_HSTS_SECONDS: "0"
+        run: python manage.py check --deploy
+
       - name: Ejecutar pruebas
         env:
           GESTIA_DEBUG: "True"
