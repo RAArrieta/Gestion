@@ -10,6 +10,7 @@ from django.db import IntegrityError, transaction
 from apps.businesses.models import Empresa
 
 from .models import Usuario, autorizar_cambios_cuenta
+from .managers import autorizar_cambios_bloqueo
 
 
 @transaction.atomic
@@ -104,12 +105,13 @@ def desbloquear_usuario(*, usuario_id, actor):
     usuario.intentos_fallidos = 0
     usuario.bloqueado_por_intentos = False
 
-    usuario.save(
-        update_fields=[
-            "intentos_fallidos",
-            "bloqueado_por_intentos",
-        ]
-    )
+    with autorizar_cambios_bloqueo():
+        usuario.save(
+            update_fields=[
+                "intentos_fallidos",
+                "bloqueado_por_intentos",
+            ]
+        )
 
     return usuario
 
