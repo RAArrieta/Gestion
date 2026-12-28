@@ -3,6 +3,7 @@ from django.test import TestCase, RequestFactory
 from django.urls import reverse
 
 from apps.accounts.models import Usuario, autorizar_cambios_cuenta
+from apps.accounts.managers import autorizar_cambios_bloqueo
 from apps.businesses.services import (
     registrar_empresa,
     activar_empresa,
@@ -159,14 +160,31 @@ class AutenticacionEmpresaTests(TestCase):
 
     def test_usuario_bloqueado_no_puede_autenticarse(self):
 
-        self.usuario.intentos_fallidos = 3
-        self.usuario.bloqueado_por_intentos = True
-        self.usuario.save(
-            update_fields=[
-                "intentos_fallidos",
-                "bloqueado_por_intentos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+
+
+            self.usuario.intentos_fallidos = 3
+
+
+            self.usuario.bloqueado_por_intentos = True
+
+
+            self.usuario.save(
+
+
+                update_fields=[
+
+
+                    "intentos_fallidos",
+
+
+                    "bloqueado_por_intentos",
+
+
+                ]
+
+
+            )
 
         usuario = self.autenticar_empresa(
             "ClaveEmpresaPrueba123!"
@@ -194,14 +212,31 @@ class AutenticacionEmpresaTests(TestCase):
             "apps.accounts.backends.AutenticacionEmpresaBackend",
         )
 
-        self.usuario.intentos_fallidos = 3
-        self.usuario.bloqueado_por_intentos = True
-        self.usuario.save(
-            update_fields=[
-                "intentos_fallidos",
-                "bloqueado_por_intentos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+
+
+            self.usuario.intentos_fallidos = 3
+
+
+            self.usuario.bloqueado_por_intentos = True
+
+
+            self.usuario.save(
+
+
+                update_fields=[
+
+
+                    "intentos_fallidos",
+
+
+                    "bloqueado_por_intentos",
+
+
+                ]
+
+
+            )
 
         response = self.client.get(
             reverse("core:home"),
@@ -275,14 +310,31 @@ class DesbloquearUsuarioTests(TestCase):
             rol=Usuario.Rol.EMPLEADO,
         )
 
-        self.usuario.intentos_fallidos = 3
-        self.usuario.bloqueado_por_intentos = True
-        self.usuario.save(
-            update_fields=[
-                "intentos_fallidos",
-                "bloqueado_por_intentos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+
+
+            self.usuario.intentos_fallidos = 3
+
+
+            self.usuario.bloqueado_por_intentos = True
+
+
+            self.usuario.save(
+
+
+                update_fields=[
+
+
+                    "intentos_fallidos",
+
+
+                    "bloqueado_por_intentos",
+
+
+                ]
+
+
+            )
 
         self.propietario = Usuario.objects.create_user(
             username="propietario_prueba",
@@ -466,14 +518,23 @@ class GestionUsuariosVistasTests(TestCase):
             empresa=self.empresa,
             rol=Usuario.Rol.EMPLEADO,
         )
-        self.usuario_bloqueado.intentos_fallidos = 3
-        self.usuario_bloqueado.bloqueado_por_intentos = True
-        self.usuario_bloqueado.save(
-            update_fields=[
-                "intentos_fallidos",
-                "bloqueado_por_intentos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+
+            self.usuario_bloqueado.intentos_fallidos = 3
+
+            self.usuario_bloqueado.bloqueado_por_intentos = True
+
+            self.usuario_bloqueado.save(
+
+                update_fields=[
+
+                    "intentos_fallidos",
+
+                    "bloqueado_por_intentos",
+
+                ]
+
+            )
 
         self.otra_empresa, self.otra_sucursal, self.otro_dominio = (
             registrar_empresa(
