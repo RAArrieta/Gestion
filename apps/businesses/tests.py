@@ -62,6 +62,10 @@ def registrar_empresa(*, datos_empresa, datos_sucursal, datos_dominio):
         if activar_sucursal_fixture:
             activar_sucursal(sucursal_id=sucursal.pk, actor=actor)
 
+        # Los servicios modifican instancias propias; sincronizamos los fixtures.
+        empresa.refresh_from_db()
+        sucursal.refresh_from_db()
+
     return empresa, sucursal, dominio
 
 
@@ -847,6 +851,7 @@ class AuditoriaEstadoTests(TestCase):
         registro = RegistroCambioEstado.objects.get(
             empresa=self.empresa,
             sucursal__isnull=True,
+            estado_nuevo=False,
         )
 
         self.assertTrue(registro.estado_anterior)
