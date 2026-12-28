@@ -47,7 +47,6 @@ def verificar_propietario_o_administrador(actor, empresa):
             pk=getattr(actor, "pk", None),
             is_active=True,
             empresa_id=empresa.pk,
-            empresa__activa=True,
             rol__in=[
                 get_user_model().Rol.PROPIETARIO,
                 get_user_model().Rol.ADMINISTRADOR,
