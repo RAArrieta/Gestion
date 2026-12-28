@@ -1,5 +1,6 @@
 
 import time
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import logout
@@ -11,13 +12,17 @@ from apps.accounts.session_services import liberar_sesion_activa
 
 class BloqueoUsuarioMiddleware(MiddlewareMixin):
 
-    def process_request(self, request):
+    @staticmethod
+    def _es_archivo_estatico(path):
+        static_path = urlsplit(settings.STATIC_URL).path.strip("/")
+        if not static_path:
+            return False
+        prefijo = f"/{static_path}"
+        return path == prefijo or path.startswith(f"{prefijo}/")
 
+    def process_request(self, request):
         # Los archivos estáticos no cuentan como actividad.
-        if (
-            settings.STATIC_URL
-            and request.path_info.startswith(settings.STATIC_URL)
-        ):
+        if self._es_archivo_estatico(request.path_info):
             return None
 
         usuario = request.user
@@ -85,10 +90,7 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
             return None
 
         # Permitir archivos estáticos.
-        if (
-            settings.STATIC_URL
-            and request.path_info.startswith(settings.STATIC_URL)
-        ):
+        if self._es_archivo_estatico(request.path_info):
             return None
 
         # Únicas rutas permitidas mientras el cambio esté pendiente.
