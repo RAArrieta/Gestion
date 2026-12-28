@@ -745,3 +745,133 @@ class PrivilegiosDeUsuarioTests(TestCase):
                 rol=Usuario.Rol.EMPLEADO,
                 is_superuser=True,
             )
+
+
+class SesionesExclusivasEmpresaTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_sesiones_empresa",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa sesiones",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@ejemplo.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="empresa-sesiones",
+        )
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+        self.usuario = Usuario.objects.create_user(
+            username="usuario_sesiones",
+            password="ClaveEmpresa123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+        self.host = "empresa-sesiones.localhost"
+        self.url_login = reverse("core:login")
+        self.url_logout = reverse("core:logout")
+        self.backend = "apps.accounts.backends.AutenticacionEmpresaBackend"
+
+    def iniciar_primera_sesion(self):
+        return iniciar_sesion_cliente(
+            self.client,
+            self.usuario,
+            self.host,
+            self.backend,
+        )
+
+    def test_segundo_dispositivo_no_reemplaza_sesion_empresarial(self):
+        clave_original = self.iniciar_primera_sesion()
+        segundo_cliente = Client()
+
+        respuesta = segundo_cliente.post(
+            self.url_login,
+            {
+                "username": "usuario_sesiones",
+                "password": "ClaveEmpresa123!",
+            },
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Este usuario ya tiene una sesión activa")
+
+        self.usuario.refresh_from_db()
+        self.assertEqual(self.usuario.sesion_activa, clave_original)
+
+    def test_logout_empresarial_libera_sesion(self):
+        self.iniciar_primera_sesion()
+
+        respuesta = self.client.post(
+            self.url_logout,
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.usuario.refresh_from_db()
+        self.assertIsNone(self.usuario.sesion_activa)
+
+    def test_sesion_expirada_permite_nuevo_ingreso(self):
+        clave_anterior = self.iniciar_primera_sesion()
+        Session.objects.filter(session_key=clave_anterior).delete()
+
+        segundo_cliente = Client()
+        respuesta = segundo_cliente.post(
+            self.url_login,
+            {
+                "username": "usuario_sesiones",
+                "password": "ClaveEmpresa123!",
+            },
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.usuario.refresh_from_db()
+        self.assertNotEqual(self.usuario.sesion_activa, clave_anterior)
+        self.assertTrue(
+            Session.objects.filter(
+                session_key=self.usuario.sesion_activa,
+                expire_date__gt=timezone.now(),
+            ).exists()
+        )
+
+    def test_sesion_desfasada_no_libera_la_sesion_registrada(self):
+        self.iniciar_primera_sesion()
+        clave_registrada = "sesion-de-otro-dispositivo"
+
+        Usuario.objects.filter(pk=self.usuario.pk).update(
+            sesion_activa=clave_registrada
+        )
+
+        respuesta = self.client.get(
+            reverse("core:home"),
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.usuario.refresh_from_db()
+        self.assertEqual(self.usuario.sesion_activa, clave_registrada)
+
+    def test_inactividad_de_120_minutos_libera_sesion(self):
+        self.iniciar_primera_sesion()
+        sesion = self.client.session
+        sesion["ultima_actividad"] = (
+            timezone.now().timestamp() - settings.SESSION_COOKIE_AGE - 1
+        )
+        sesion.save()
+
+        respuesta = self.client.get(
+            reverse("core:home"),
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.usuario.refresh_from_db()
+        self.assertIsNone(self.usuario.sesion_activa)
