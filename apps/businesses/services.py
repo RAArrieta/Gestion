@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
@@ -21,49 +22,50 @@ from .guards import (
 
 
 def verificar_administrador_central(actor):
-    """Solo un superusuario autenticado puede gestionar activaciones."""
-
-    if (
-        actor is None
-        or not actor.is_authenticated
-        or not actor.is_active
-        or not actor.is_superuser
-    ):
+    """Reconsulta y valida al administrador central en la base de datos."""
+    administrador = (
+        get_user_model().objects.filter(
+            pk=getattr(actor, "pk", None),
+            is_active=True,
+            is_staff=True,
+            is_superuser=True,
+            empresa__isnull=True,
+        ).first()
+    )
+    if administrador is None:
         raise PermissionDenied(
-            "Solo el administrador central de Gestia puede "
+            "Solo el administrador central activo de Gestia puede "
             "activar o desactivar empresas y sucursales."
         )
+    return administrador
+
 
 def verificar_propietario_o_administrador(actor, empresa):
-    """Solo Propietarios y Administradores de la empresa pueden cambiar su dominio."""
-
-    if (
-        actor is None
-        or not actor.is_authenticated
-        or not actor.is_active
-    ):
+    """Reconsulta al responsable y valida pertenencia y estado."""
+    responsable = (
+        get_user_model().objects.filter(
+            pk=getattr(actor, "pk", None),
+            is_active=True,
+            empresa_id=empresa.pk,
+            empresa__activa=True,
+            rol__in=[
+                get_user_model().Rol.PROPIETARIO,
+                get_user_model().Rol.ADMINISTRADOR,
+            ],
+        ).first()
+    )
+    if responsable is None:
         raise PermissionDenied(
-            "Debés iniciar sesión para cambiar el dominio."
+            "Solo un Propietario o Administrador activo de la empresa "
+            "puede realizar esta operación."
         )
-
-    if actor.empresa_id != empresa.pk:
-        raise PermissionDenied(
-            "No tenés autorización para modificar el dominio de esta empresa."
-        )
-
-    if actor.rol not in (
-        actor.Rol.PROPIETARIO,
-        actor.Rol.ADMINISTRADOR,
-    ):
-        raise PermissionDenied(
-            "Solo Propietarios y Administradores pueden cambiar el dominio."
-        )
+    return responsable
 
 @transaction.atomic
 def cambiar_dominio_empresa(*, empresa_id, actor, nuevo_subdominio):
     empresa = Empresa.objects.select_for_update().get(pk=empresa_id)
 
-    verificar_propietario_o_administrador(actor, empresa)
+    actor = verificar_propietario_o_administrador(actor, empresa)
 
     if not empresa.activa:
         raise ValidationError(
@@ -132,7 +134,7 @@ def _registrar_cambio_estado(
     sucursal=None,
 ):
 
-    verificar_administrador_central(actor)
+    actor = verificar_administrador_central(actor)
 
     with permitir_registro_cambio_estado():
         RegistroCambioEstado.objects.create(
@@ -143,36 +145,50 @@ def _registrar_cambio_estado(
             estado_nuevo=estado_nuevo,
         )
 
+def _validar_datos_registro(datos, campos_permitidos, entidad):
+    if not isinstance(datos, dict):
+        raise ValidationError(f"Los datos de {entidad} no son válidos.")
+    campos_no_permitidos = set(datos) - set(campos_permitidos)
+    if campos_no_permitidos:
+        nombres = ", ".join(sorted(campos_no_permitidos))
+        raise ValidationError(
+            f"No se permite establecer estos campos de {entidad}: {nombres}."
+        )
+
+
 @transaction.atomic
 def registrar_empresa(*, datos_empresa, datos_sucursal, datos_dominio):
+    campos_empresa = {
+        "nombre", "razon_social", "cuit", "nombre_contacto",
+        "email_contacto", "telefono_contacto",
+    }
+    campos_sucursal = {"nombre", "direccion", "telefono", "email"}
+    _validar_datos_registro(datos_empresa, campos_empresa, "empresa")
+    _validar_datos_registro(datos_sucursal, campos_sucursal, "sucursal")
+
+    if not isinstance(datos_dominio, str) or not datos_dominio.strip():
+        raise ValidationError("El subdominio inicial no es válido.")
 
     with permitir_registro_empresa():
-        empresa = Empresa.objects.create(**datos_empresa)
-
+        empresa = Empresa.objects.create(**datos_empresa, activa=False)
     with permitir_registro_sucursal():
         sucursal = Sucursal.objects.create(
-            empresa=empresa,
-            **datos_sucursal
+            empresa=empresa, **datos_sucursal, activa=False
         )
-
     with permitir_registro_dominio():
         dominio = DominioEmpresa.objects.create(
-            empresa=empresa,
-            subdominio=datos_dominio,
-            vigente=True,
+            empresa=empresa, subdominio=datos_dominio, vigente=True,
         )
-
     return empresa, sucursal, dominio
+
 
 @transaction.atomic
 def registrar_sucursal(*, empresa_id, datos_sucursal, actor):
+    campos_sucursal = {"nombre", "direccion", "telefono", "email"}
+    _validar_datos_registro(datos_sucursal, campos_sucursal, "sucursal")
+
     empresa = Empresa.objects.select_for_update().get(pk=empresa_id)
-
-    verificar_propietario_o_administrador(
-        actor,
-        empresa,
-    )
-
+    actor = verificar_propietario_o_administrador(actor, empresa)
     if not empresa.activa:
         raise ValidationError(
             "No se pueden agregar sucursales a una empresa inactiva."
@@ -180,17 +196,15 @@ def registrar_sucursal(*, empresa_id, datos_sucursal, actor):
 
     with permitir_registro_sucursal():
         sucursal = Sucursal.objects.create(
-            empresa=empresa,
-            **datos_sucursal,
+            empresa=empresa, **datos_sucursal, activa=False,
         )
-
     return sucursal
 
 
 
 @transaction.atomic
 def desactivar_empresa(*, empresa_id, actor):
-    verificar_administrador_central(actor)
+    actor = verificar_administrador_central(actor)
 
     empresa = Empresa.objects.select_for_update().get(pk=empresa_id)
 
@@ -235,7 +249,7 @@ def desactivar_empresa(*, empresa_id, actor):
 
 @transaction.atomic
 def activar_empresa(*, empresa_id, actor):
-    verificar_administrador_central(actor)
+    actor = verificar_administrador_central(actor)
 
     empresa = Empresa.objects.select_for_update().get(pk=empresa_id)
 
@@ -260,7 +274,7 @@ def activar_empresa(*, empresa_id, actor):
 
 @transaction.atomic
 def desactivar_sucursal(*, sucursal_id, actor):
-    verificar_administrador_central(actor)
+    actor = verificar_administrador_central(actor)
 
     sucursal = Sucursal.objects.select_for_update().select_related(
         "empresa"
@@ -288,7 +302,7 @@ def desactivar_sucursal(*, sucursal_id, actor):
 
 @transaction.atomic
 def activar_sucursal(*, sucursal_id, actor):
-    verificar_administrador_central(actor)
+    actor = verificar_administrador_central(actor)
 
     sucursal = Sucursal.objects.select_for_update().select_related(
         "empresa"
