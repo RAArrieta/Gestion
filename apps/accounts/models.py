@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.db import models
 from django.db.models import Q
@@ -89,6 +90,19 @@ class Usuario(AbstractUser):
                 name="usuario_nombre_unico_central"
             ),
         ]
+
+    def save(self, *args, **kwargs):
+        if self.empresa_id is not None and (self.is_staff or self.is_superuser):
+            raise ValidationError(
+                "Los usuarios empresariales no pueden tener privilegios de administración central."
+            )
+
+        if self.is_superuser and not self.is_staff:
+            raise ValidationError(
+                "Un superusuario debe tener is_staff=True."
+            )
+
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.username
