@@ -246,6 +246,22 @@
                         nuevos usuarios con rol Empleado.
                     </p>
 
+                    <hr class="usuario-detalle-linea">
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Activación y desactivación de cuentas de Empleados</span>
+                        {% if usuario.puede_activar_desactivar_usuarios %}
+                            <span class="usuario-detalle-badge activo">Permiso concedido</span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">Sin permiso</span>
+                        {% endif %}
+                    </div>
+
+                    <p>
+                        Este permiso permite al Administrador activar y desactivar
+                        únicamente cuentas con rol Empleado.
+                    </p>
+
                 </section>
 
             {% endif %}
@@ -271,6 +287,30 @@
                         <i class="bi bi-pencil"></i>
                         Editar usuario
                     </a>
+                {% endif %}
+
+                {% if puede_cambiar_estado %}
+                    <form
+                        method="post"
+                        action="{% url 'accounts:cambiar_estado_usuario' usuario.id %}"
+                    >
+                        {% csrf_token %}
+                        {% if usuario.is_active %}
+                            <button
+                                type="submit"
+                                class="usuario-detalle-btn desbloquear"
+                                onclick="return confirm('¿Querés desactivar esta cuenta?');"
+                            >
+                                <i class="bi bi-person-x"></i>
+                                Desactivar cuenta
+                            </button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">
+                                <i class="bi bi-person-check"></i>
+                                Activar cuenta
+                            </button>
+                        {% endif %}
+                    </form>
                 {% endif %}
 
                 {% if puede_restablecer_password %}
@@ -321,6 +361,25 @@
                             </button>
                         {% endif %}
 
+                    </form>
+
+                    <!-- PERMISO DE ACTIVACIÓN Y DESACTIVACIÓN -->
+                    <form
+                        method="post"
+                        action="{% url 'accounts:cambiar_permiso_estado' usuario.id %}"
+                    >
+                        {% csrf_token %}
+                        {% if usuario.puede_activar_desactivar_usuarios %}
+                            <button type="submit" class="usuario-detalle-btn desbloquear">
+                                <i class="bi bi-person-x"></i>
+                                Quitar permiso de activación
+                            </button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">
+                                <i class="bi bi-person-check"></i>
+                                Otorgar permiso de activación
+                            </button>
+                        {% endif %}
                     </form>
 
                     <!-- PERMISO DE CREACIÓN -->
