@@ -12,6 +12,20 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: gestia_test
+          POSTGRES_USER: gestia_test
+          POSTGRES_PASSWORD: gestia_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gestia_test -d gestia_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Obtener codigo
         uses: actions/checkout@v4
@@ -35,13 +49,15 @@ jobs:
         env:
           GESTIA_DEBUG: "False"
           GESTIA_SECRET_KEY: "ci-only-not-a-production-secret-key-with-more-than-fifty-characters"
+          GESTIA_DATABASE_URL: "postgresql://gestia_test:gestia_test_password@127.0.0.1:5432/gestia_test"
           GESTIA_ALLOWED_HOSTS: "gestia.com,.gestia.com"
           GESTIA_CSRF_TRUSTED_ORIGINS: "https://gestia.com,https://*.gestia.com"
           GESTIA_DOMINIO_BASE: "gestia.com"
           GESTIA_HSTS_SECONDS: "0"
         run: python manage.py check --deploy
 
-      - name: Ejecutar pruebas
+      - name: Ejecutar pruebas en PostgreSQL
         env:
           GESTIA_DEBUG: "True"
+          GESTIA_DATABASE_URL: "postgresql://gestia_test:gestia_test_password@127.0.0.1:5432/gestia_test"
         run: python manage.py test apps
