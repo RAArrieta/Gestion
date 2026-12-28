@@ -1123,6 +1123,7 @@ class GestionEstadoUsuariosTests(TestCase):
         desactivar_usuario(usuario_id=self.empleado.pk, actor=self.admin_central)
         self.empleado.refresh_from_db()
         self.assertFalse(self.empleado.is_active)
+
     def test_superusuario_central_puede_reactivar_propietario_si_no_quedan_activos(self):
         # Simula una cuenta heredada o una contingencia previa a esta protección.
         with autorizar_cambios_cuenta():
