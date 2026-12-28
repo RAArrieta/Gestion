@@ -102,6 +102,27 @@ class Usuario(AbstractUser):
                 "Un superusuario debe tener is_staff=True."
             )
 
+        if self.pk:
+            original = (
+                type(self)._base_manager
+                .filter(pk=self.pk)
+                .values("username", "empresa_id", "rol", "is_staff", "is_superuser")
+                .first()
+            )
+            if original is not None:
+                campos_inmutables = {
+                    "username": self.username,
+                    "empresa_id": self.empresa_id,
+                    "rol": self.rol,
+                    "is_staff": self.is_staff,
+                    "is_superuser": self.is_superuser,
+                }
+                if any(original[campo] != valor for campo, valor in campos_inmutables.items()):
+                    raise ValidationError(
+                        "La identidad, empresa, rol y privilegios de una cuenta "
+                        "no pueden modificarse directamente."
+                    )
+
         return super().save(*args, **kwargs)
 
     def __str__(self):
