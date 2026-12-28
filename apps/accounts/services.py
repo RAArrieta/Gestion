@@ -177,23 +177,32 @@ def cambiar_permiso_edicion_usuarios(
 @transaction.atomic
 def cambiar_permiso_creacion_usuarios(*, administrador_id, actor, permitir):
 
-    # Solo puede modificar este permiso un Propietario activo.
-    if (
-        not actor.is_active
-        or actor.empresa_id is None
-        or actor.rol != Usuario.Rol.PROPIETARIO
-        or not actor.empresa.activa
-    ):
+    if not isinstance(permitir, bool):
+        raise ValidationError("El permiso debe ser verdadero o falso.")
+
+    propietario = (
+        Usuario.objects.select_for_update()
+        .filter(
+            pk=getattr(actor, "pk", None),
+            is_active=True,
+            empresa__isnull=False,
+            empresa__activa=True,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        .first()
+    )
+    if propietario is None:
         raise PermissionDenied(
             "Solo un Propietario activo puede administrar este permiso."
         )
 
-    # El destinatario debe ser un Administrador de la misma empresa.
     administrador = (
         Usuario.objects.select_for_update()
         .filter(
-            id=administrador_id,
-            empresa=actor.empresa,
+            pk=administrador_id,
+            empresa_id=propietario.empresa_id,
+            empresa__activa=True,
+            is_active=True,
             rol=Usuario.Rol.ADMINISTRADOR,
         )
         .first()
@@ -581,11 +590,14 @@ def restablecer_password_usuario(*, usuario_id, actor):
 
     usuario.set_password(contrasena_temporal)
     usuario.debe_cambiar_password = True
+    # El restablecimiento invalida la sesión anterior y exige nuevo ingreso.
+    usuario.sesion_activa = None
 
     usuario.save(
         update_fields=[
             "password",
             "debe_cambiar_password",
+            "sesion_activa",
         ]
     )
 
