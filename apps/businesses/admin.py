@@ -153,7 +153,7 @@ class EmpresaAdmin(ActivacionAdminMixin, admin.ModelAdmin):
 
     @admin.action(description="Desactivar empresas seleccionadas")
     def desactivar_seleccionados(self, request, queryset):
-        if not request.user.is_superuser:
+        if not self.es_administrador_central(request.user):
             raise PermissionDenied
 
         for empresa in queryset:
@@ -201,7 +201,7 @@ class SucursalAdmin(ActivacionAdminMixin, admin.ModelAdmin):
 
     @admin.action(description="Activar sucursales seleccionadas")
     def activar_seleccionados(self, request, queryset):
-        if not request.user.is_superuser:
+        if not self.es_administrador_central(request.user):
             raise PermissionDenied
 
         activadas = 0
@@ -229,7 +229,7 @@ class SucursalAdmin(ActivacionAdminMixin, admin.ModelAdmin):
 
     @admin.action(description="Desactivar sucursales seleccionadas")
     def desactivar_seleccionados(self, request, queryset):
-        if not request.user.is_superuser:
+        if not self.es_administrador_central(request.user):
             raise PermissionDenied
 
         for sucursal in queryset:
@@ -248,7 +248,7 @@ class SucursalAdmin(ActivacionAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(RegistroCambioEstado)
-class RegistroCambioEstadoAdmin(admin.ModelAdmin):
+class RegistroCambioEstadoAdmin(ActivacionAdminMixin, admin.ModelAdmin):
 
     list_display = (
         "fecha_hora",
@@ -294,7 +294,7 @@ class RegistroCambioEstadoAdmin(admin.ModelAdmin):
 
 
 @admin.register(DominioEmpresa)
-class DominioEmpresaAdmin(admin.ModelAdmin):
+class DominioEmpresaAdmin(ActivacionAdminMixin, admin.ModelAdmin):
 
     list_display = (
         "subdominio",
@@ -330,7 +330,7 @@ class DominioEmpresaAdmin(admin.ModelAdmin):
         return False
 
 @admin.register(RegistroCambioDominio)
-class RegistroCambioDominioAdmin(admin.ModelAdmin):
+class RegistroCambioDominioAdmin(ActivacionAdminMixin, admin.ModelAdmin):
 
     list_display = (
         "fecha_hora",
