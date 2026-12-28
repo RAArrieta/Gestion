@@ -42,6 +42,20 @@ urlpatterns = [
         name="cambiar_permiso_creacion",
     ),
 
+    # Activar o desactivar una cuenta
+    path(
+        "usuarios/<int:usuario_id>/estado/",
+        views.cambiar_estado_usuario_vista,
+        name="cambiar_estado_usuario",
+    ),
+
+    # Administrar permiso de activación y desactivación
+    path(
+        "usuarios/<int:usuario_id>/permiso-estado/",
+        views.cambiar_permiso_activar_desactivar_usuarios_vista,
+        name="cambiar_permiso_estado",
+    ),
+
     # Desbloqueo de usuario
     path(
         "usuarios/<int:usuario_id>/desbloquear/",
