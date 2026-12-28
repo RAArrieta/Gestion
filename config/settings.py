@@ -1,36 +1,43 @@
+import os
 from pathlib import Path
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+DEBUG = os.environ.get("GESTIA_DEBUG", "True").strip().lower() in {
+    "1", "true", "yes", "on",
+}
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-2!ta2yy^_06w6sqgk3u6%tam5-ss!tpmy=tvtdhjq6+9_80%4p'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SECRET_KEY = os.environ.get("GESTIA_SECRET_KEY")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            "Definí GESTIA_SECRET_KEY en el entorno antes de iniciar Gestia."
+        )
+    SECRET_KEY = "gestia-local-development-only-not-for-production"
 
 ALLOWED_HOSTS = [
-    ".localhost",
-    "127.0.0.1",
+    host.strip()
+    for host in os.environ.get(
+        "GESTIA_ALLOWED_HOSTS", ".localhost,127.0.0.1"
+    ).split(",")
+    if host.strip()
 ]
 
-
-# Application definition
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("GESTIA_CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
 
 INSTALLED_APPS = [
-    # Django
     'apps.core.admin_config.GestiaAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-
-    # Gestia
     'apps.accounts.apps.AccountsConfig',
     'apps.businesses.apps.BusinessesConfig',
     'apps.core.apps.CoreConfig',
@@ -66,10 +73,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-
-# Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
@@ -84,11 +87,9 @@ AUTHENTICATION_BACKENDS = [
     'apps.accounts.backends.AutenticacionEmpresaBackend',
 ]
 
-# Configuración de dominios de Gestia
-GESTIA_DOMINIO_BASE = "localhost"
-
-# Password validation
-# https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
+GESTIA_DOMINIO_BASE = os.environ.get(
+    "GESTIA_DOMINIO_BASE", "localhost"
+).strip().lower().strip(".")
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -105,40 +106,26 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
-# Internationalization
-# https://docs.djangoproject.com/en/6.1/topics/i18n/
-
 LANGUAGE_CODE = 'es-ar'
-
 TIME_ZONE = 'America/Argentina/Cordoba'
-
 USE_I18N = True
-
 USE_TZ = True
 
+STATIC_URL = '/static/'
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.1/howto/static-files/
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
-STATIC_URL = 'static/'
-
-
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
-
-# =========================
-# CONFIGURACIÓN DE SESIONES
-# =========================
-
-SESSION_COOKIE_AGE = 60 * 60 * 2  # 120 minutos
-
+SESSION_COOKIE_AGE = 60 * 60 * 2
 SESSION_SAVE_EVERY_REQUEST = True
-
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+SESSION_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_SSL_REDIRECT = not DEBUG
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+SECURE_HSTS_SECONDS = int(os.environ.get("GESTIA_HSTS_SECONDS", "0"))
