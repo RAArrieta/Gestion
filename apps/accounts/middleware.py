@@ -4,10 +4,12 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import logout
+from django.http import HttpResponseForbidden
 from django.shortcuts import redirect
 from django.utils.deprecation import MiddlewareMixin
 
 from apps.accounts.session_services import liberar_sesion_activa
+from apps.businesses.domain_services import obtener_empresa_por_request, obtener_host
 
 
 class BloqueoUsuarioMiddleware(MiddlewareMixin):
@@ -31,6 +33,30 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
             return None
 
         es_usuario_central = usuario.empresa_id is None
+
+        # Una sesión solo puede utilizarse en el dominio al que pertenece.
+        # No cerramos la sesión válida al detectar una petición desde otro host:
+        # así evitamos que la reutilización de una cookie provoque un cierre
+        # de sesión remoto por denegación de servicio.
+        host = obtener_host(request)
+        if es_usuario_central:
+            dominio_base = getattr(
+                settings, "GESTIA_DOMINIO_BASE", "gestia.com"
+            ).strip().lower().strip(".")
+            if host not in {dominio_base, "localhost", "127.0.0.1"}:
+                return HttpResponseForbidden(
+                    "La sesión central no puede utilizarse en este dominio."
+                )
+        else:
+            empresa_request = obtener_empresa_por_request(request)
+            if (
+                empresa_request is None
+                or empresa_request.pk != usuario.empresa_id
+            ):
+                return HttpResponseForbidden(
+                    "La sesión no pertenece a esta empresa."
+                )
+
         clave_sesion = request.session.session_key
 
         # Verificar que esta sea la sesión registrada del usuario.
