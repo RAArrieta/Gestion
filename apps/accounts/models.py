@@ -67,6 +67,13 @@ class Usuario(AbstractUser):
         verbose_name="Debe cambiar contraseña"
     )
 
+    sesion_activa = models.CharField(
+        max_length=40,
+        null=True,
+        blank=True,
+        verbose_name="Clave de sesión activa"
+    )
+
     class Meta:
         verbose_name = "Usuario"
         verbose_name_plural = "Usuarios"

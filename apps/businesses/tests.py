@@ -34,6 +34,8 @@ from .guards import (
 )
 from unittest.mock import patch
 
+
+
 class ValidarCuitTests(SimpleTestCase):
 
     def test_cuit_valido(self):
@@ -991,7 +993,16 @@ class DjangoAdminProteccionTests(TestCase):
             datos_dominio="empresa-admin",
         )
 
-        self.client.force_login(self.admin_central)
+        respuesta = self.client.post(
+            reverse("admin_login_central"),
+            {
+                "username": "admin_pruebas",
+                "password": "ClaveSegura123!",
+            },
+            HTTP_HOST="localhost",
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
 
     def test_activa_es_readonly_en_empresa(self):
         model_admin = admin.site._registry[Empresa]

@@ -1,9 +1,12 @@
+
 import time
 
 from django.conf import settings
 from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.utils.deprecation import MiddlewareMixin
+
+from apps.accounts.session_services import liberar_sesion_activa
 
 
 class BloqueoUsuarioMiddleware(MiddlewareMixin):
@@ -22,11 +25,27 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
         if not usuario.is_authenticated:
             return None
 
+        es_usuario_central = usuario.empresa_id is None
+        clave_sesion = request.session.session_key
+
+        # Verificar que esta sea la sesión registrada del usuario.
+        if (
+            not clave_sesion
+            or usuario.sesion_activa != clave_sesion
+        ):
+            logout(request)
+
+            if es_usuario_central:
+                return redirect("/admin/login/")
+
+            return redirect("core:login")
+
         # Bloqueo por intentos fallidos.
         if (
             usuario.empresa_id is not None
             and usuario.bloqueado_por_intentos
         ):
+            liberar_sesion_activa(usuario, clave_sesion)
             logout(request)
             return redirect("core:login")
 
@@ -40,8 +59,8 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
             tiempo_inactivo = ahora - ultima_actividad
 
             if tiempo_inactivo >= tiempo_maximo:
-                es_usuario_central = usuario.empresa_id is None
 
+                liberar_sesion_activa(usuario, clave_sesion)
                 logout(request)
 
                 if es_usuario_central:

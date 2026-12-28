@@ -12,6 +12,49 @@ from django.core.exceptions import PermissionDenied, ValidationError
 
 from apps.accounts.services import desbloquear_usuario
 
+from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
+from django.contrib.sessions.middleware import SessionMiddleware
+
+from apps.accounts.session_services import iniciar_sesion_exclusiva
+
+from datetime import timedelta
+
+from django.contrib.sessions.models import Session
+from django.utils import timezone
+
+from django.test import Client
+
+
+def iniciar_sesion_cliente(client, usuario, host, backend):
+    """
+    Inicia una sesión exclusiva y entrega su cookie
+    al cliente de pruebas.
+    """
+
+    request = RequestFactory().post(
+        "/",
+        HTTP_HOST=host,
+    )
+
+    middleware = SessionMiddleware(lambda request: None)
+    middleware.process_request(request)
+
+    request.user = AnonymousUser()
+    usuario.backend = backend
+
+    iniciada = iniciar_sesion_exclusiva(request, usuario)
+
+    if not iniciada:
+        raise AssertionError(
+            "No se pudo iniciar la sesión exclusiva de prueba."
+        )
+
+    client.cookies[settings.SESSION_COOKIE_NAME] = (
+        request.session.session_key
+    )
+
+    return request.session.session_key
 
 class AutenticacionEmpresaTests(TestCase):
 
@@ -139,9 +182,11 @@ class AutenticacionEmpresaTests(TestCase):
 
     def test_sesion_existente_se_cierra_al_bloquear_usuario(self):
 
-        self.client.force_login(
+        iniciar_sesion_cliente(
+            self.client,
             self.usuario,
-            backend="apps.accounts.backends.AutenticacionEmpresaBackend",
+            "pruebas.localhost",
+            "apps.accounts.backends.AutenticacionEmpresaBackend",
         )
 
         self.usuario.intentos_fallidos = 3
@@ -458,10 +503,13 @@ class GestionUsuariosVistasTests(TestCase):
         )
 
     def ingresar_como(self, usuario, host="pruebas.localhost"):
-        self.client.force_login(
+        iniciar_sesion_cliente(
+            self.client,
             usuario,
-            backend=self.backend,
+            host,
+            self.backend,
         )
+
         return self.client.get(
             reverse("accounts:lista_usuarios"),
             HTTP_HOST=host,
@@ -493,9 +541,11 @@ class GestionUsuariosVistasTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_no_puede_ver_usuario_de_otra_empresa(self):
-        self.client.force_login(
+        iniciar_sesion_cliente(
+            self.client,
             self.propietario,
-            backend=self.backend,
+            "pruebas.localhost",
+            self.backend,
         )
 
         response = self.client.get(
@@ -509,9 +559,11 @@ class GestionUsuariosVistasTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_propietario_puede_desbloquear_usuario(self):
-        self.client.force_login(
+        iniciar_sesion_cliente(
+            self.client,
             self.propietario,
-            backend=self.backend,
+            "pruebas.localhost",
+            self.backend,
         )
 
         response = self.client.post(
@@ -532,9 +584,11 @@ class GestionUsuariosVistasTests(TestCase):
         )
 
     def test_desbloqueo_no_acepta_get(self):
-        self.client.force_login(
+        iniciar_sesion_cliente(
+            self.client,
             self.propietario,
-            backend=self.backend,
+            "pruebas.localhost",
+            self.backend,
         )
 
         response = self.client.get(
@@ -546,3 +600,105 @@ class GestionUsuariosVistasTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 405)
+
+
+class SesionesExclusivasCentralTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_sesiones",
+            password="ClaveSegura123!",
+        )
+
+        self.datos_login = {
+            "username": "admin_sesiones",
+            "password": "ClaveSegura123!",
+        }
+
+        self.url_login = reverse("admin_login_central")
+        self.url_logout = reverse("admin_logout_central")
+
+    def test_administrador_central_puede_iniciar_sesion(self):
+        respuesta = self.client.post(
+            self.url_login,
+            self.datos_login,
+            HTTP_HOST="localhost",
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+
+        self.admin_central.refresh_from_db()
+
+        clave_sesion = self.client.cookies[
+            settings.SESSION_COOKIE_NAME
+        ].value
+
+        self.assertEqual(
+            self.admin_central.sesion_activa,
+            clave_sesion,
+        )
+
+        self.assertTrue(
+            Session.objects.filter(
+                session_key=clave_sesion,
+                expire_date__gt=timezone.now(),
+            ).exists()
+        )
+
+    def test_segundo_dispositivo_no_puede_iniciar_sesion(self):
+        respuesta_primer_login = self.client.post(
+            self.url_login,
+            self.datos_login,
+            HTTP_HOST="localhost",
+        )
+
+        self.assertEqual(respuesta_primer_login.status_code, 302)
+
+        self.admin_central.refresh_from_db()
+        clave_sesion_original = self.admin_central.sesion_activa
+
+        segundo_cliente = Client()
+
+        respuesta_segundo_login = segundo_cliente.post(
+            self.url_login,
+            self.datos_login,
+            HTTP_HOST="localhost",
+        )
+
+        self.assertEqual(respuesta_segundo_login.status_code, 200)
+
+        self.assertContains(
+            respuesta_segundo_login,
+            "Este usuario ya tiene una sesión activa",
+        )
+
+        self.admin_central.refresh_from_db()
+
+        self.assertEqual(
+            self.admin_central.sesion_activa,
+            clave_sesion_original,
+        )
+
+    def test_cerrar_sesion_central_libera_registro(self):
+        respuesta_login = self.client.post(
+            self.url_login,
+            self.datos_login,
+            HTTP_HOST="localhost",
+        )
+
+        self.assertEqual(respuesta_login.status_code, 302)
+
+        self.admin_central.refresh_from_db()
+
+        self.assertTrue(self.admin_central.sesion_activa)
+
+        respuesta_logout = self.client.post(
+            self.url_logout,
+            HTTP_HOST="localhost",
+        )
+
+        self.assertEqual(respuesta_logout.status_code, 302)
+
+        self.admin_central.refresh_from_db()
+
+        self.assertIsNone(self.admin_central.sesion_activa)
