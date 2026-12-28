@@ -454,6 +454,8 @@ def cambiar_estado_usuario_vista(request, usuario_id):
             messages.success(request, "La cuenta del usuario fue activada.")
     except ValidationError as error:
         messages.error(request, error.messages[0])
+    except PermissionDenied as error:
+        messages.error(request, str(error))
     return redirect("accounts:detalle_usuario", usuario_id=usuario.pk)
 
 
