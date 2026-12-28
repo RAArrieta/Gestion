@@ -5,7 +5,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DEBUG = os.environ.get("GESTIA_DEBUG", "True").strip().lower() in {
+DEBUG = os.environ.get("GESTIA_DEBUG", "False").strip().lower() in {
     "1", "true", "yes", "on",
 }
 
@@ -125,6 +125,12 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_SSL_REDIRECT = not DEBUG
+SECURE_PROXY_SSL_HEADER = (
+    ("HTTP_X_FORWARDED_PROTO", "https")
+    if os.environ.get("GESTIA_TRUST_PROXY_SSL_HEADER", "False").strip().lower()
+    in {"1", "true", "yes", "on"}
+    else None
+)
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
