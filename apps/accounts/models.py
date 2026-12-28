@@ -8,7 +8,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
-from .managers import UsuarioManager, autorizar_cambios_bloqueo
+from .managers import UsuarioManager, cambio_bloqueo_autorizado
 
 
 _cambios_cuenta_autorizados = ContextVar("cambios_cuenta_autorizados", default=False)
@@ -156,7 +156,7 @@ class Usuario(AbstractUser):
                 if (
                     original["intentos_fallidos"] != self.intentos_fallidos
                     or original["bloqueado_por_intentos"] != self.bloqueado_por_intentos
-                ) and not _cambios_bloqueo_autorizados.get():
+                ) and not cambio_bloqueo_autorizado():
                     raise ValidationError(
                         "Los intentos fallidos y el estado de bloqueo solo pueden "
                         "modificarse mediante operaciones autorizadas."
