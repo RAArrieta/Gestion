@@ -862,7 +862,9 @@ class AuditoriaEstadoTests(TestCase):
         self.assertEqual(registro.actor, self.admin_central)
 
     def test_desactivar_empresa_registra_sus_sucursales(self):
-        cantidad_anterior = RegistroCambioEstado.objects.count()
+        ids_anteriores = set(
+            RegistroCambioEstado.objects.values_list("pk", flat=True)
+        )
 
         desactivar_empresa(
             empresa_id=self.empresa.pk,
@@ -872,8 +874,7 @@ class AuditoriaEstadoTests(TestCase):
         registros_sucursales = RegistroCambioEstado.objects.filter(
             empresa=self.empresa,
             sucursal__isnull=False,
-            id__gt=cantidad_anterior,
-        )
+        ).exclude(pk__in=ids_anteriores)
 
         self.assertEqual(registros_sucursales.count(), 2)
 
