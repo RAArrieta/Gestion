@@ -123,6 +123,10 @@ class UsuarioAdmin(UserAdmin):
 
             return response
 
+        if request.method != "GET":
+            from django.http import HttpResponseNotAllowed
+            return HttpResponseNotAllowed(["GET", "POST"])
+
         # Pantalla de confirmación.
         return render(
             request,
@@ -165,6 +169,43 @@ class UsuarioAdmin(UserAdmin):
         )
 
     list_select_related = ("empresa",)
+
+    campos_sensibles_solo_lectura = (
+        "username", "empresa", "rol", "is_active", "is_staff",
+        "is_superuser", "groups", "user_permissions",
+        "intentos_fallidos", "bloqueado_por_intentos",
+        "puede_editar_datos_usuarios", "puede_crear_usuarios",
+        "debe_cambiar_password", "sesion_activa",
+    )
+
+    def _es_administrador_central(self, request):
+        usuario = request.user
+        return (
+            usuario.is_authenticated and usuario.is_active
+            and usuario.is_staff and usuario.is_superuser
+            and usuario.empresa_id is None
+        )
+
+    def has_module_permission(self, request):
+        return self._es_administrador_central(request)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return self._es_administrador_central(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        return queryset if self._es_administrador_central(request) else queryset.none()
+
+    def get_readonly_fields(self, request, obj=None):
+        campos = list(super().get_readonly_fields(request, obj))
+        campos.extend(self.campos_sensibles_solo_lectura)
+        return tuple(dict.fromkeys(campos))
 
     fieldsets = UserAdmin.fieldsets + (
         ("Información de Gestia", {
