@@ -875,3 +875,70 @@ class SesionesExclusivasEmpresaTests(TestCase):
         self.assertEqual(respuesta.status_code, 302)
         self.usuario.refresh_from_db()
         self.assertIsNone(self.usuario.sesion_activa)
+
+
+class ProteccionORMUsuarioTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_orm_usuario",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa ORM",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@ejemplo.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="empresa-orm",
+        )
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+        self.usuario = Usuario.objects.create_user(
+            username="usuario_orm",
+            password="ClaveEmpresa123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+    def test_queryset_no_puede_otorgar_superusuario(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.usuario.pk).update(
+                is_superuser=True,
+                is_staff=True,
+            )
+
+    def test_queryset_no_puede_cambiar_rol(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.usuario.pk).update(
+                rol=Usuario.Rol.PROPIETARIO,
+            )
+
+    def test_no_se_puede_cambiar_empresa_directamente(self):
+        otra_empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Otra empresa ORM",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "otro@ejemplo.test",
+                "telefono_contacto": "3510000001",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="otra-empresa-orm",
+        )
+        self.usuario.empresa = otra_empresa
+        with self.assertRaises(ValidationError):
+            self.usuario.save()
+
+    def test_bulk_create_de_usuarios_no_esta_permitido(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.bulk_create([
+                Usuario(
+                    username="usuario_masivo",
+                    empresa=self.empresa,
+                    rol=Usuario.Rol.EMPLEADO,
+                )
+            ])
