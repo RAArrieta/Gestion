@@ -8,7 +8,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
-from .managers import UsuarioManager
+from .managers import UsuarioManager, autorizar_cambios_bloqueo
 
 
 _cambios_cuenta_autorizados = ContextVar("cambios_cuenta_autorizados", default=False)
@@ -126,7 +126,7 @@ class Usuario(AbstractUser):
             original = (
                 type(self)._base_manager
                 .filter(pk=self.pk)
-                .values("username", "empresa_id", "rol", "is_staff", "is_superuser", "is_active", "puede_editar_datos_usuarios", "puede_crear_usuarios", "puede_activar_desactivar_usuarios")
+                .values("username", "empresa_id", "rol", "is_staff", "is_superuser", "is_active", "puede_editar_datos_usuarios", "puede_crear_usuarios", "puede_activar_desactivar_usuarios", "intentos_fallidos", "bloqueado_por_intentos")
                 .first()
             )
             if original is not None:
@@ -151,6 +151,15 @@ class Usuario(AbstractUser):
                 ) and not _cambios_cuenta_autorizados.get():
                     raise ValidationError(
                         "El estado y los permisos de gestión de cuentas solo pueden modificarse mediante servicios autorizados."
+                    )
+
+                if (
+                    original["intentos_fallidos"] != self.intentos_fallidos
+                    or original["bloqueado_por_intentos"] != self.bloqueado_por_intentos
+                ) and not _cambios_bloqueo_autorizados.get():
+                    raise ValidationError(
+                        "Los intentos fallidos y el estado de bloqueo solo pueden "
+                        "modificarse mediante operaciones autorizadas."
                     )
 
         return super().save(*args, **kwargs)
