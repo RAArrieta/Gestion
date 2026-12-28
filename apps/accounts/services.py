@@ -169,9 +169,10 @@ def cambiar_permiso_edicion_usuarios(
 
     administrador.puede_editar_datos_usuarios = permitir
 
-    administrador.save(
-        update_fields=["puede_editar_datos_usuarios"]
-    )
+    with autorizar_cambios_cuenta():
+        administrador.save(
+            update_fields=["puede_editar_datos_usuarios"]
+        )
 
     return administrador
 
@@ -217,7 +218,8 @@ def cambiar_permiso_creacion_usuarios(*, administrador_id, actor, permitir):
 
     # Actualizamos exclusivamente el permiso de creación.
     administrador.puede_crear_usuarios = permitir
-    administrador.save(update_fields=["puede_crear_usuarios"])
+    with autorizar_cambios_cuenta():
+        administrador.save(update_fields=["puede_crear_usuarios"])
 
     return administrador
 
