@@ -1,6 +1,23 @@
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from django.contrib.auth.base_user import BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models
+
+
+_cambios_bloqueo_autorizados = ContextVar(
+    "cambios_bloqueo_autorizados", default=False
+)
+
+
+@contextmanager
+def autorizar_cambios_bloqueo():
+    token = _cambios_bloqueo_autorizados.set(True)
+    try:
+        yield
+    finally:
+        _cambios_bloqueo_autorizados.reset(token)
 
 
 class UsuarioQuerySet(models.QuerySet):
@@ -21,20 +38,28 @@ class UsuarioQuerySet(models.QuerySet):
         "debe_cambiar_password",
         "is_active",
         "puede_activar_desactivar_usuarios",
+        "intentos_fallidos",
+        "bloqueado_por_intentos",
     }
 
     def update(self, **kwargs):
-        if self.CAMPOS_PROTEGIDOS.intersection(kwargs):
+        campos_protegidos = self.CAMPOS_PROTEGIDOS.intersection(kwargs)
+        campos_bloqueo = {"intentos_fallidos", "bloqueado_por_intentos"}
+
+        if campos_protegidos and not (
+            campos_protegidos.issubset(campos_bloqueo)
+            and _cambios_bloqueo_autorizados.get()
+        ):
             raise ValidationError(
-                "La identidad y los permisos de usuarios deben modificarse "
-                "mediante operaciones autorizadas."
+                "La identidad, los permisos y el bloqueo de usuarios deben "
+                "modificarse mediante operaciones autorizadas."
             )
         return super().update(**kwargs)
 
     def bulk_update(self, objs, fields, batch_size=None):
         if self.CAMPOS_PROTEGIDOS.intersection(fields):
             raise ValidationError(
-                "La identidad y los permisos de usuarios no admiten "
+                "La identidad, los permisos y el bloqueo de usuarios no admiten "
                 "modificaciones masivas."
             )
         return super().bulk_update(objs, fields, batch_size=batch_size)
