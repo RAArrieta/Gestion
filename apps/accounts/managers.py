@@ -19,6 +19,8 @@ class UsuarioQuerySet(models.QuerySet):
         "puede_editar_datos_usuarios",
         "puede_crear_usuarios",
         "debe_cambiar_password",
+        "is_active",
+        "puede_activar_desactivar_usuarios",
     }
 
     def update(self, **kwargs):
