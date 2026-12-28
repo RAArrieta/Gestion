@@ -57,23 +57,13 @@ class NoEliminarQuerySet(models.QuerySet):
         )
 
     def update(self, **kwargs):
-        if "activa" in kwargs:
-            raise ValidationError(
-                "El estado debe modificarse mediante los servicios autorizados."
-            )
-
-        return super().update(**kwargs)
+        raise ValidationError(
+            "Las empresas y sucursales deben modificarse mediante sus servicios autorizados."
+        )
 
     def bulk_update(self, objs, fields, batch_size=None):
-        if "activa" in fields:
-            raise ValidationError(
-                "El estado debe modificarse mediante los servicios autorizados."
-            )
-
-        return super().bulk_update(
-            objs,
-            fields,
-            batch_size=batch_size,
+        raise ValidationError(
+            "Las empresas y sucursales deben modificarse mediante sus servicios autorizados."
         )
 
     def bulk_create(self, objs, *args, **kwargs):
@@ -110,10 +100,12 @@ class Empresa(models.Model):
         ordering = ["nombre"]
 
     def save(self, *args, **kwargs):
-        if self.pk is None and not registro_empresa_autorizado():
-            raise ValidationError(
-                "Las empresas deben registrarse mediante el servicio autorizado."
-            )
+        if self.pk is None:
+            if not registro_empresa_autorizado():
+                raise ValidationError(
+                    "Las empresas deben registrarse mediante el servicio autorizado."
+                )
+            self.activa = False
 
         if self.pk:
             estado_original = (
@@ -291,10 +283,12 @@ class Sucursal(models.Model):
                 )
 
     def save(self, *args, **kwargs):
-        if self.pk is None and not registro_sucursal_autorizado():
-            raise ValidationError(
-                "Las sucursales deben crearse mediante los servicios autorizados."
-            )
+        if self.pk is None:
+            if not registro_sucursal_autorizado():
+                raise ValidationError(
+                    "Las sucursales deben crearse mediante los servicios autorizados."
+                )
+            self.activa = False
 
         if self.pk:
             empresa_original = (
@@ -445,7 +439,9 @@ class RegistroCambioEstado(models.Model):
             actor_valido = get_user_model().objects.filter(
                 pk=self.actor_id,
                 is_active=True,
+                is_staff=True,
                 is_superuser=True,
+                empresa__isnull=True,
             ).exists()
 
             if not actor_valido:
