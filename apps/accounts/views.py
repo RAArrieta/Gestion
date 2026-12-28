@@ -159,15 +159,22 @@ def detalle_usuario(request, usuario_id):
         and usuario.rol == Usuario.Rol.ADMINISTRADOR
     )
 
+    cantidad_propietarios_activos = Usuario.objects.filter(
+        empresa_id=empresa.pk,
+        rol=Usuario.Rol.PROPIETARIO,
+        is_active=True,
+    ).count()
+
     puede_cambiar_estado = (
         request.user.rol == Usuario.Rol.PROPIETARIO
         and (
+            usuario.rol != Usuario.Rol.PROPIETARIO
+            or not usuario.is_active
+            or cantidad_propietarios_activos > 1
+        )
+        and (
             usuario.pk != request.user.pk
-            or Usuario.objects.filter(
-                empresa_id=empresa.pk,
-                rol=Usuario.Rol.PROPIETARIO,
-                is_active=True,
-            ).count() > 1
+            or cantidad_propietarios_activos > 1
         )
     ) or (
         request.user.rol == Usuario.Rol.ADMINISTRADOR
