@@ -711,6 +711,26 @@ class SesionesExclusivasCentralTests(TestCase):
             ).exists()
         )
 
+    def test_sesion_central_no_puede_reutilizarse_en_subdominio_empresarial(self):
+        respuesta_login = self.client.post(
+            self.url_login,
+            self.datos_login,
+            HTTP_HOST="localhost",
+        )
+        self.assertEqual(respuesta_login.status_code, 302)
+
+        self.admin_central.refresh_from_db()
+        clave_sesion = self.admin_central.sesion_activa
+
+        respuesta = self.client.get(
+            reverse("admin:index"),
+            HTTP_HOST="empresa-prueba.localhost",
+        )
+
+        self.assertEqual(respuesta.status_code, 403)
+        self.admin_central.refresh_from_db()
+        self.assertEqual(self.admin_central.sesion_activa, clave_sesion)
+
     def test_segundo_dispositivo_no_puede_iniciar_sesion(self):
         respuesta_primer_login = self.client.post(
             self.url_login,
