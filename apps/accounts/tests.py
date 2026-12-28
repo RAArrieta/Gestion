@@ -1102,12 +1102,22 @@ class GestionEstadoUsuariosTests(TestCase):
         self.empleado.refresh_from_db()
         self.assertIsNone(self.empleado.sesion_activa)
 
-    def test_orm_directo_no_puede_cambiar_is_active(self):
+    def test_orm_directo_no_puede_cambiar_estado_ni_permiso(self):
         with self.assertRaises(ValidationError):
             Usuario.objects.filter(pk=self.empleado.pk).update(is_active=False)
         self.empleado.is_active = False
         with self.assertRaises(ValidationError):
             self.empleado.save(update_fields=["is_active"])
+
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.administrador.pk).update(
+                puede_activar_desactivar_usuarios=True
+            )
+        self.administrador.puede_activar_desactivar_usuarios = True
+        with self.assertRaises(ValidationError):
+            self.administrador.save(
+                update_fields=["puede_activar_desactivar_usuarios"]
+            )
 
     def test_administrador_central_puede_gestionar_cuenta_empresarial(self):
         desactivar_usuario(usuario_id=self.empleado.pk, actor=self.admin_central)
