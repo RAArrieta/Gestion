@@ -2,6 +2,9 @@ from django.core.exceptions import ValidationError, PermissionDenied
 from django.test import SimpleTestCase, TestCase, RequestFactory
 from django.contrib.auth import get_user_model
 
+from apps.accounts.models import autorizar_cambios_cuenta
+from apps.accounts.services import desactivar_usuario
+
 from .models import (
     validar_cuit,
     Empresa,
@@ -1600,8 +1603,16 @@ class CambiarDominioEmpresaTests(TestCase):
             )
 
     def test_rechazar_usuario_inactivo(self):
-        self.actor.is_active = False
-        self.actor.save(update_fields=["is_active"])
+        segundo_propietario = get_user_model().objects.create_user(
+            username="segundo_propietario",
+            password="ClaveSegura123",
+            empresa=self.empresa,
+            rol=get_user_model().Rol.PROPIETARIO,
+        )
+        desactivar_usuario(
+            usuario_id=self.actor.pk,
+            actor=segundo_propietario,
+        )
 
         with self.assertRaises(PermissionDenied):
             cambiar_dominio_empresa(
@@ -1948,8 +1959,9 @@ class PermisosAdministradorCentralTests(TestCase):
             password="ClaveSegura123",
         )
 
-        self.admin.is_active = False
-        self.admin.save(update_fields=["is_active"])
+        with autorizar_cambios_cuenta():
+            self.admin.is_active = False
+            self.admin.save(update_fields=["is_active"])
 
     def test_superusuario_inactivo_no_puede_activar_empresa(self):
         with self.assertRaises(PermissionDenied):
