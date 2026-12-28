@@ -12,6 +12,9 @@ from django.core.exceptions import PermissionDenied, ValidationError
 
 from apps.accounts.services import (
     desbloquear_usuario,
+    activar_usuario,
+    desactivar_usuario,
+    cambiar_permiso_activar_desactivar_usuarios,
     restablecer_password_usuario,
 )
 
@@ -173,8 +176,7 @@ class AutenticacionEmpresaTests(TestCase):
 
     def test_usuario_inactivo_no_puede_autenticarse(self):
 
-        self.usuario.is_active = False
-        self.usuario.save(update_fields=["is_active"])
+        desactivar_usuario(usuario_id=self.usuario.pk, actor=self.admin)
 
         usuario = self.autenticar_empresa("incorrecta")
 
@@ -368,8 +370,7 @@ class DesbloquearUsuarioTests(TestCase):
 
     def test_desbloquear_no_reactiva_usuario_inactivo(self):
 
-        self.usuario.is_active = False
-        self.usuario.save(update_fields=["is_active"])
+        desactivar_usuario(usuario_id=self.usuario.pk, actor=self.admin)
 
         usuario = desbloquear_usuario(
             usuario_id=self.usuario.pk,
@@ -398,8 +399,8 @@ class DesbloquearUsuarioTests(TestCase):
         self.assertTrue(self.usuario.bloqueado_por_intentos)
 
     def test_propietario_inactivo_no_puede_desbloquear(self):
-        self.propietario.is_active = False
-        self.propietario.save(update_fields=["is_active"])
+        Usuario.objects.create_user(username="segundo_propietario_prueba", password="ClavePropietario123!", empresa=self.empresa, rol=Usuario.Rol.PROPIETARIO)
+        desactivar_usuario(usuario_id=self.propietario.pk, actor=self.admin)
 
         with self.assertRaises(PermissionDenied):
             desbloquear_usuario(
@@ -1000,3 +1001,116 @@ class RestablecimientoPasswordTests(TestCase):
                 usuario_id=self.propietario.pk,
                 actor=self.propietario,
             )
+
+
+class GestionEstadoUsuariosTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_estado",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa estado",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "estado@example.com",
+                "telefono_contacto": "3511234567",
+            },
+            datos_sucursal={"nombre": "Sucursal principal"},
+            datos_dominio="estado",
+        )
+        activar_empresa(empresa_id=self.empresa.pk, actor=self.admin_central)
+        self.propietario = Usuario.objects.create_user(
+            username="propietario_estado",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        self.administrador = Usuario.objects.create_user(
+            username="admin_estado_empresa",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.ADMINISTRADOR,
+        )
+        self.empleado = Usuario.objects.create_user(
+            username="empleado_estado",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+    def test_propietario_puede_desactivar_y_activar_empleado(self):
+        desactivar_usuario(usuario_id=self.empleado.pk, actor=self.propietario)
+        self.empleado.refresh_from_db()
+        self.assertFalse(self.empleado.is_active)
+        activar_usuario(usuario_id=self.empleado.pk, actor=self.propietario)
+        self.empleado.refresh_from_db()
+        self.assertTrue(self.empleado.is_active)
+
+    def test_admin_sin_permiso_no_puede_cambiar_estado(self):
+        with self.assertRaises(PermissionDenied):
+            desactivar_usuario(usuario_id=self.empleado.pk, actor=self.administrador)
+
+    def test_propietario_puede_otorgar_permiso_y_admin_gestiona_empleados(self):
+        cambiar_permiso_activar_desactivar_usuarios(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        self.administrador.refresh_from_db()
+        self.assertTrue(self.administrador.puede_activar_desactivar_usuarios)
+        desactivar_usuario(usuario_id=self.empleado.pk, actor=self.administrador)
+        self.empleado.refresh_from_db()
+        self.assertFalse(self.empleado.is_active)
+
+    def test_admin_con_permiso_no_puede_desactivar_propietario(self):
+        cambiar_permiso_activar_desactivar_usuarios(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        with self.assertRaises(PermissionDenied):
+            desactivar_usuario(usuario_id=self.propietario.pk, actor=self.administrador)
+
+    def test_no_se_puede_desactivar_al_ultimo_propietario(self):
+        with self.assertRaises(PermissionDenied):
+            desactivar_usuario(usuario_id=self.propietario.pk, actor=self.propietario)
+        self.propietario.refresh_from_db()
+        self.assertTrue(self.propietario.is_active)
+
+    def test_se_puede_desactivar_un_propietario_si_queda_otro_activo(self):
+        segundo = Usuario.objects.create_user(
+            username="segundo_propietario_estado",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        desactivar_usuario(usuario_id=self.propietario.pk, actor=segundo)
+        self.propietario.refresh_from_db()
+        self.assertFalse(self.propietario.is_active)
+        self.assertTrue(Usuario.objects.filter(
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+            is_active=True,
+        ).exists())
+
+    def test_desactivar_invalida_sesion_activa(self):
+        self.empleado.sesion_activa = "clave-de-sesion"
+        self.empleado.save(update_fields=["sesion_activa"])
+        desactivar_usuario(usuario_id=self.empleado.pk, actor=self.propietario)
+        self.empleado.refresh_from_db()
+        self.assertIsNone(self.empleado.sesion_activa)
+
+    def test_orm_directo_no_puede_cambiar_is_active(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.empleado.pk).update(is_active=False)
+        self.empleado.is_active = False
+        with self.assertRaises(ValidationError):
+            self.empleado.save(update_fields=["is_active"])
+
+    def test_administrador_central_puede_gestionar_cuenta_empresarial(self):
+        desactivar_usuario(usuario_id=self.empleado.pk, actor=self.admin_central)
+        self.empleado.refresh_from_db()
+        self.assertFalse(self.empleado.is_active)
+
