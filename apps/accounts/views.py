@@ -16,6 +16,9 @@ from .models import Usuario
 from .services import (
     cambiar_permiso_creacion_usuarios,
     cambiar_permiso_edicion_usuarios,
+    cambiar_permiso_activar_desactivar_usuarios,
+    activar_usuario,
+    desactivar_usuario,
     crear_usuario,
     desbloquear_usuario,
     editar_datos_usuario,
@@ -156,6 +159,22 @@ def detalle_usuario(request, usuario_id):
         and usuario.rol == Usuario.Rol.ADMINISTRADOR
     )
 
+    puede_cambiar_estado = (
+        request.user.rol == Usuario.Rol.PROPIETARIO
+        and (
+            usuario.pk != request.user.pk
+            or Usuario.objects.filter(
+                empresa_id=empresa.pk,
+                rol=Usuario.Rol.PROPIETARIO,
+                is_active=True,
+            ).count() > 1
+        )
+    ) or (
+        request.user.rol == Usuario.Rol.ADMINISTRADOR
+        and request.user.puede_activar_desactivar_usuarios
+        and usuario.rol == Usuario.Rol.EMPLEADO
+    )
+
     puede_restablecer_password = (
         usuario.pk != request.user.pk
         and (
@@ -175,6 +194,7 @@ def detalle_usuario(request, usuario_id):
             "puede_editar": puede_editar,
             "puede_administrar_permiso": puede_administrar_permiso,
             "puede_restablecer_password": puede_restablecer_password,
+            "puede_cambiar_estado": puede_cambiar_estado,
         },
     )
 
@@ -384,6 +404,50 @@ def cambiar_permiso_creacion_usuarios_vista(request, usuario_id):
         "accounts:detalle_usuario",
         usuario_id=administrador.pk,
     )
+
+
+@login_required(login_url="core:login")
+@require_POST
+def cambiar_permiso_activar_desactivar_usuarios_vista(request, usuario_id):
+    empresa = verificar_acceso_gestion_usuarios(request)
+    administrador = get_object_or_404(
+        Usuario,
+        pk=usuario_id,
+        empresa_id=empresa.pk,
+        rol=Usuario.Rol.ADMINISTRADOR,
+    )
+    permitir = not administrador.puede_activar_desactivar_usuarios
+    try:
+        cambiar_permiso_activar_desactivar_usuarios(
+            administrador_id=administrador.pk,
+            actor=request.user,
+            permitir=permitir,
+        )
+        messages.success(
+            request,
+            "Se otorgó el permiso para activar y desactivar Empleados."
+            if permitir else "Se quitó el permiso para activar y desactivar Empleados.",
+        )
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    return redirect("accounts:detalle_usuario", usuario_id=administrador.pk)
+
+
+@login_required(login_url="core:login")
+@require_POST
+def cambiar_estado_usuario_vista(request, usuario_id):
+    verificar_acceso_gestion_usuarios(request)
+    usuario = get_object_or_404(Usuario, pk=usuario_id, empresa_id=request.user.empresa_id)
+    try:
+        if usuario.is_active:
+            desactivar_usuario(usuario_id=usuario.pk, actor=request.user)
+            messages.success(request, "La cuenta del usuario fue desactivada.")
+        else:
+            activar_usuario(usuario_id=usuario.pk, actor=request.user)
+            messages.success(request, "La cuenta del usuario fue activada.")
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    return redirect("accounts:detalle_usuario", usuario_id=usuario.pk)
 
 
 @login_required(login_url="core:login")
