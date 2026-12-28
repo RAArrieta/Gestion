@@ -1175,6 +1175,16 @@ class DjangoAdminProteccionTests(TestCase):
         self.sucursal.refresh_from_db()
         self.assertFalse(self.sucursal.activa)
 
+    def test_staff_no_superusuario_no_puede_ver_dominio_ni_auditoria(self):
+        request = RequestFactory().get("/admin/")
+        request.user = self.usuario_staff
+
+        for modelo in (DominioEmpresa, RegistroCambioEstado, RegistroCambioDominio):
+            model_admin = admin.site._registry[modelo]
+            self.assertFalse(model_admin.has_module_permission(request))
+            self.assertFalse(model_admin.has_view_permission(request))
+
+
 class DominioEmpresaTests(TestCase):
 
     def setUp(self):
