@@ -8,6 +8,8 @@ from .models import (
     RegistroCambioEstado,
     DominioEmpresa,
     RegistroCambioDominio,
+    AsignacionSucursal,
+    RegistroCambioAsignacionSucursal,
 )
 
 from .services import (
@@ -372,6 +374,41 @@ class RegistroCambioDominioAdmin(ActivacionAdminMixin, admin.ModelAdmin):
         "actor",
         "fecha_hora",
     )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+@admin.register(AsignacionSucursal)
+class AsignacionSucursalAdmin(ActivacionAdminMixin, admin.ModelAdmin):
+    list_display = ("usuario", "sucursal", "activa", "creado_por", "fecha_creacion")
+    list_filter = ("activa", "sucursal__empresa")
+    search_fields = ("usuario__username", "sucursal__nombre", "sucursal__empresa__nombre")
+    list_select_related = ("usuario", "sucursal", "creado_por")
+    readonly_fields = ("usuario", "sucursal", "activa", "creado_por", "fecha_creacion")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return ActivacionAdminMixin.has_view_permission(self, request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(RegistroCambioAsignacionSucursal)
+class RegistroCambioAsignacionSucursalAdmin(ActivacionAdminMixin, admin.ModelAdmin):
+    list_display = ("fecha_hora", "empresa", "usuario", "sucursal", "actor", "estado_anterior", "estado_nuevo")
+    list_filter = ("estado_nuevo", "fecha_hora", "empresa")
+    search_fields = ("empresa__nombre", "usuario__username", "sucursal__nombre", "actor__username")
+    list_select_related = ("empresa", "usuario", "sucursal", "actor")
+    readonly_fields = ("empresa", "asignacion", "usuario", "sucursal", "actor", "estado_anterior", "estado_nuevo", "fecha_hora")
 
     def has_add_permission(self, request):
         return False
