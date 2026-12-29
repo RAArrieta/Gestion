@@ -1,0 +1,48 @@
+{% extends 'core/base.html' %}
+{% block title %}Cambiar dominio | Gestia{% endblock title %}
+{% block section %}
+<div class="section-titulo-container">
+    <div class="section-titulo-btn-container">
+        <h2 class="section-titulo">Dominio de la empresa</h2>
+    </div>
+    <hr class="section-linea">
+</div>
+
+<section>
+    <h3>Dominio vigente</h3>
+    <p><strong>{{ dominio_actual.subdominio }}.gestia.com</strong></p>
+    <p>El cambio reserva el dominio anterior para que no pueda ser utilizado por otra empresa. Una vez confirmado, el acceso se realizará con el nuevo subdominio.</p>
+
+    <h3>Solicitar cambio</h3>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <label for="{{ form.subdominio.id_for_label }}">{{ form.subdominio.label }}</label>
+        {{ form.subdominio }}
+        {% for error in form.subdominio.errors %}<p role="alert">{{ error }}</p>{% endfor %}
+        <p>.gestia.com</p>
+        <button type="submit">Cambiar dominio</button>
+    </form>
+</section>
+
+<section>
+    <h3>Historial de cambios</h3>
+    {% if historial %}
+        <table>
+            <thead><tr><th>Fecha</th><th>Dominio anterior</th><th>Dominio nuevo</th><th>Responsable</th></tr></thead>
+            <tbody>
+            {% for cambio in historial %}
+                <tr>
+                    <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
+                    <td>{{ cambio.subdominio_anterior }}.gestia.com</td>
+                    <td>{{ cambio.subdominio_nuevo }}.gestia.com</td>
+                    <td>{{ cambio.actor.username }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Todavía no hay cambios registrados.</p>
+    {% endif %}
+</section>
+{% endblock section %}
