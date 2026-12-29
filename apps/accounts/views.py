@@ -24,6 +24,7 @@ from .services import (
     desactivar_usuario,
     crear_usuario,
     desbloquear_usuario,
+    desbloquear_selector_sucursales,
     editar_datos_usuario,
     restablecer_password_usuario,
 )
@@ -519,6 +520,20 @@ def cambiar_estado_usuario_vista(request, usuario_id):
     except PermissionDenied as error:
         messages.error(request, str(error))
     return redirect("accounts:detalle_usuario", usuario_id=usuario.pk)
+
+
+@login_required(login_url="core:login")
+@require_POST
+def desbloquear_selector_sucursales_vista(request, usuario_id):
+    verificar_acceso_gestion_usuarios(request)
+    try:
+        usuario = desbloquear_selector_sucursales(
+            usuario_id=usuario_id, actor=request.user,
+        )
+        messages.success(request, "El selector de sucursales fue reactivado.")
+    except (ValidationError, PermissionDenied) as error:
+        messages.error(request, error.messages[0] if isinstance(error, ValidationError) else str(error))
+    return redirect("accounts:detalle_usuario", usuario_id=usuario_id)
 
 
 @login_required(login_url="core:login")
