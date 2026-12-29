@@ -79,6 +79,8 @@ class ActivacionAdminMixin:
 @admin.register(Empresa)
 class EmpresaAdmin(ActivacionAdminMixin, admin.ModelAdmin):
 
+    change_list_template = "admin/businesses/empresa/change_list.html"
+
     list_display = (
         "nombre",
         "razon_social",
