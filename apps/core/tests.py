@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
 
@@ -96,6 +97,12 @@ class BloqueoSelectorSucursalTests(TestCase):
         self.empleado.refresh_from_db()
         self.assertTrue(self.empleado.selector_bloqueado)
         self.assertEqual(self.empleado.intentos_cambio_sucursal, 0)
+
+    def test_orm_directo_no_puede_modificar_el_bloqueo_del_selector(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.empleado.pk).update(
+                selector_bloqueado=True,
+            )
 
     def test_un_selector_bloqueado_no_acumula_mas_intentos(self):
         with autorizar_cambios_bloqueo():
