@@ -4,7 +4,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("accounts", "0008_usuario_sucursal_actual_y_bloqueo_selector"),
+        ("accounts", "0008_usuario_control_selector_sucursales"),
     ]
 
     operations = [
