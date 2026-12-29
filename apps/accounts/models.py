@@ -83,6 +83,11 @@ class Usuario(AbstractUser):
         verbose_name="Puede activar y desactivar usuarios"
     )
 
+    puede_asignar_sucursales = models.BooleanField(
+        default=False,
+        verbose_name="Puede asignar sucursales a usuarios"
+    )
+
     debe_cambiar_password = models.BooleanField(
         default=False,
         verbose_name="Debe cambiar contraseña"
@@ -136,6 +141,7 @@ class Usuario(AbstractUser):
                     "puede_editar_datos_usuarios",
                     "puede_crear_usuarios",
                     "puede_activar_desactivar_usuarios",
+                    "puede_asignar_sucursales",
                     "intentos_fallidos",
                     "bloqueado_por_intentos",
                 )
@@ -179,6 +185,7 @@ class Usuario(AbstractUser):
                     "puede_activar_desactivar_usuarios": (
                         self.puede_activar_desactivar_usuarios
                     ),
+                    "puede_asignar_sucursales": self.puede_asignar_sucursales,
                 }
 
                 if (
