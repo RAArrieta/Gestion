@@ -51,7 +51,7 @@ class CambiarDominioVistaTests(TestCase):
     def test_propietario_cambia_dominio_y_se_redirige_al_nuevo_acceso(self):
         response = self._post(self.propietario, "Nuevo-Nombre")
         self.assertIsInstance(response, HttpResponseRedirect)
-        self.assertEqual(response["Location"], "http://nuevo-nombre.localhost/login/")
+        self.assertEqual(response["Location"], "http://nuevo-nombre.localhost/login/?dominio_actualizado=1")
         self.dominio.refresh_from_db()
         self.assertFalse(self.dominio.vigente)
         self.assertTrue(
