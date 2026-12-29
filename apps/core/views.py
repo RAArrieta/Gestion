@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.contrib import messages
 from django.contrib.auth import authenticate, logout
+from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseNotFound
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
