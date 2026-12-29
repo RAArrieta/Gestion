@@ -21,7 +21,8 @@ from apps.accounts.session_services import (
 from apps.businesses.domain_services import obtener_empresa_por_request
 from apps.accounts.models import Usuario, autorizar_cambios_cuenta
 from apps.accounts.managers import autorizar_cambios_bloqueo
-from apps.businesses.models import Sucursal, AsignacionSucursal
+from apps.businesses.models import Sucursal, AsignacionSucursal, RegistroCambioSucursal
+from apps.businesses.assignment_guards import permitir_cambio_selector_sucursal
 
 
 def obtener_empresa_del_subdominio(request):
@@ -246,7 +247,16 @@ def seleccionar_sucursal(request):
                     "intentos_cambio_sucursal", "nivel_bloqueo_selector",
                     "bloqueo_selector_hasta", "selector_bloqueado_permanente",
                 ])
-            _guardar_sucursal_actual(usuario, sucursal)
+            sucursal_anterior = usuario.sucursal_actual
+            with transaction.atomic():
+                _guardar_sucursal_actual(usuario, sucursal)
+                with permitir_cambio_selector_sucursal():
+                    RegistroCambioSucursal.objects.create(
+                        empresa_id=usuario.empresa_id,
+                        usuario=usuario,
+                        sucursal_anterior=sucursal_anterior,
+                        sucursal_nueva=sucursal,
+                    )
             messages.success(request, f"Ahora estás trabajando en {sucursal.nombre}.")
             return redirect("core:home")
 
