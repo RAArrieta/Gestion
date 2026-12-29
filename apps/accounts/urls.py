@@ -67,6 +67,12 @@ urlpatterns = [
         name="gestionar_sucursales_usuario",
     ),
 
+    path(
+        "usuarios/<int:usuario_id>/desbloquear-selector-sucursales/",
+        views.desbloquear_selector_sucursales_vista,
+        name="desbloquear_selector_sucursales",
+    ),
+
     # Desbloqueo de usuario
     path(
         "usuarios/<int:usuario_id>/desbloquear/",
