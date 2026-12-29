@@ -12,8 +12,12 @@ from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
 
 from .models import Usuario
-from apps.businesses.models import Sucursal, AsignacionSucursal
-from apps.businesses.assignment_services import asignar_usuario_sucursal, desasignar_usuario_sucursal
+from apps.businesses.models import Sucursal, AsignacionSucursal, PermisoProductosSucursal
+from apps.businesses.assignment_services import (
+    asignar_usuario_sucursal,
+    desasignar_usuario_sucursal,
+    configurar_permisos_productos_sucursal,
+)
 
 from .services import (
     cambiar_permiso_creacion_usuarios,
@@ -488,6 +492,7 @@ def gestionar_sucursales_usuario(request, usuario_id):
         return render(request, "accounts/usuario_sucursales.html", {
             "usuario": usuario, "acceso_automatico": True, "sucursales": [],
         })
+
     if request.method == "POST":
         try:
             sucursal_id = int(request.POST.get("sucursal_id", ""))
@@ -498,21 +503,51 @@ def gestionar_sucursales_usuario(request, usuario_id):
             elif accion == "desasignar":
                 desasignar_usuario_sucursal(usuario_id=usuario.pk, sucursal_id=sucursal_id, actor=actor)
                 messages.success(request, "Asignación desactivada correctamente.")
+            elif accion == "permisos_productos":
+                permisos = {
+                    "puede_consultar": request.POST.get("puede_consultar") == "on",
+                    "puede_crear": request.POST.get("puede_crear") == "on",
+                    "puede_modificar": request.POST.get("puede_modificar") == "on",
+                    "puede_activar": request.POST.get("puede_activar") == "on",
+                    "puede_desactivar": request.POST.get("puede_desactivar") == "on",
+                }
+                configurar_permisos_productos_sucursal(
+                    usuario_id=usuario.pk,
+                    sucursal_id=sucursal_id,
+                    actor=actor,
+                    permisos=permisos,
+                )
+                messages.success(request, "Permisos de Productos actualizados.")
             else:
                 raise ValidationError("La operación solicitada no es válida.")
         except (ValueError, ValidationError, PermissionDenied) as error:
             messages.error(request, error.messages[0] if isinstance(error, ValidationError) else str(error))
         return redirect("accounts:gestionar_sucursales_usuario", usuario_id=usuario.pk)
 
-    asignaciones = {a.sucursal_id: a for a in AsignacionSucursal.objects.filter(usuario=usuario)}
+    asignaciones = {
+        asignacion.sucursal_id: asignacion
+        for asignacion in AsignacionSucursal.objects.filter(usuario=usuario)
+    }
+    permisos_productos = {
+        permiso.asignacion_id: permiso
+        for permiso in PermisoProductosSucursal.objects.filter(
+            asignacion__usuario=usuario,
+        )
+    }
     sucursales = [
-        {"sucursal": sucursal, "asignacion": asignaciones.get(sucursal.pk)}
+        {
+            "sucursal": sucursal,
+            "asignacion": asignaciones.get(sucursal.pk),
+            "permisos_productos": (
+                permisos_productos.get(asignaciones[sucursal.pk].pk)
+                if sucursal.pk in asignaciones else None
+            ),
+        }
         for sucursal in Sucursal.objects.filter(empresa_id=empresa.pk).order_by("nombre")
     ]
     return render(request, "accounts/usuario_sucursales.html", {
         "usuario": usuario, "acceso_automatico": False, "sucursales": sucursales,
     })
-
 
 @login_required(login_url="core:login")
 @require_POST
