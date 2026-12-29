@@ -342,7 +342,7 @@
                     </form>
                 {% endif %}
 
-                {% if usuario.selector_bloqueado_permanente and (request.user.rol == "propietario" or request.user.rol == "administrador" and request.user.puede_asignar_sucursales) and usuario.pk != request.user.pk %}
+                {% if puede_reactivar_selector %}
                     <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' usuario.id %}">
                         {% csrf_token %}
                         <button type="submit" class="usuario-detalle-btn editar">
