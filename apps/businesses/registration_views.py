@@ -91,8 +91,10 @@ def registro_empresa(request):
 @require_http_methods(["GET", "POST"])
 def crear_sucursal(request):
     actor = request.user
-    if not actor.is_active or actor.empresa_id is None or actor.rol != Usuario.Rol.PROPIETARIO:
-        raise PermissionDenied("La creación de sucursales está reservada al Propietario.")
+    if not actor.is_active or actor.empresa_id is None or actor.rol not in (
+        Usuario.Rol.PROPIETARIO, Usuario.Rol.ADMINISTRADOR,
+    ):
+        raise PermissionDenied("No tenés autorización para crear sucursales.")
     empresa = Empresa.objects.get(pk=actor.empresa_id)
     form = CrearSucursalForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
