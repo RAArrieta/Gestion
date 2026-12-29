@@ -11,6 +11,8 @@ from .models import (
     AsignacionSucursal,
     RegistroCambioAsignacionSucursal,
     RegistroCambioSucursal,
+    PermisoProductosSucursal,
+    RegistroCambioPermisoProductosSucursal,
 )
 
 from .services import (
@@ -428,6 +430,48 @@ class RegistroCambioSucursalAdmin(ActivacionAdminMixin, admin.ModelAdmin):
     search_fields = ("empresa__nombre", "usuario__username", "sucursal_anterior__nombre", "sucursal_nueva__nombre")
     list_select_related = ("empresa", "usuario", "sucursal_anterior", "sucursal_nueva")
     readonly_fields = ("empresa", "usuario", "sucursal_anterior", "sucursal_nueva", "fecha_hora")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(PermisoProductosSucursal)
+class PermisoProductosSucursalAdmin(ActivacionAdminMixin, admin.ModelAdmin):
+    list_display = (
+        "asignacion", "puede_consultar", "puede_crear",
+        "puede_modificar", "puede_activar", "puede_desactivar",
+        "fecha_modificacion",
+    )
+    list_filter = ("puede_consultar", "puede_crear", "puede_modificar", "puede_activar", "puede_desactivar")
+    search_fields = ("asignacion__usuario__username", "asignacion__sucursal__nombre")
+    list_select_related = ("asignacion", "asignacion__usuario", "asignacion__sucursal")
+    readonly_fields = (
+        "asignacion", "puede_consultar", "puede_crear", "puede_modificar",
+        "puede_activar", "puede_desactivar", "fecha_modificacion",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return ActivacionAdminMixin.has_view_permission(self, request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(RegistroCambioPermisoProductosSucursal)
+class RegistroCambioPermisoProductosSucursalAdmin(ActivacionAdminMixin, admin.ModelAdmin):
+    list_display = ("fecha_hora", "asignacion", "actor")
+    list_filter = ("fecha_hora",)
+    search_fields = ("asignacion__usuario__username", "asignacion__sucursal__nombre", "actor__username")
+    list_select_related = ("asignacion", "actor")
 
     def has_add_permission(self, request):
         return False
