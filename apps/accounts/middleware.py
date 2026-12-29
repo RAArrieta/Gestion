@@ -137,6 +137,11 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
         if nombre_ruta in rutas_sin_contexto:
             return None
 
+        # Las pantallas de administración de cuentas y asignaciones no son
+        # módulos operativos: conservan sus propios controles de autorización.
+        if nombre_ruta and nombre_ruta.startswith("accounts:"):
+            return None
+
         from apps.accounts.models import Usuario
         from apps.businesses.models import Sucursal, AsignacionSucursal
 
