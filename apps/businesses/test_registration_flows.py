@@ -76,12 +76,27 @@ class AltaSucursalDesdeEmpresaTests(TestCase):
         )
 
     def test_propietario_puede_registrar_sucursal_adicional(self):
-        self.client.force_login(self.propietario)
+        host = "empresa-sucursales.localhost"
+        login_response = self.client.post(
+            reverse("core:login"),
+            {"username": "propietario_sucursal_test", "password": "Propietario123!Seguro"},
+            HTTP_HOST=host,
+        )
+        self.assertEqual(login_response.status_code, 302)
+        self.assertEqual(
+            self.client.session.get("_auth_user_id"),
+            str(self.propietario.pk),
+        )
+
         response = self.client.post(
             reverse("businesses:crear_sucursal"),
             {"nombre": "Sucursal Norte", "direccion": "Av. Norte 123", "telefono": "", "email": ""},
-            HTTP_HOST="empresa-sucursales.localhost",
+            HTTP_HOST=host,
         )
-        self.assertEqual(response.status_code, 302)
+        self.assertRedirects(
+            response,
+            reverse("businesses:crear_sucursal"),
+            fetch_redirect_response=False,
+        )
         nueva = self.empresa.sucursales.get(nombre="Sucursal Norte")
         self.assertFalse(nueva.activa)
