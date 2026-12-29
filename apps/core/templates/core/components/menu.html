@@ -17,7 +17,7 @@
                 <li><a href="{% url 'accounts:lista_usuarios' %}">Usuarios</a></li>
                 <li><a href="{% url 'businesses:cambiar_dominio' %}">Cambiar dominio</a></li>
             {% endif %}
-            {% if user.rol == "propietario" %}
+            {% if user.rol == "propietario" or user.rol == "administrador" %}
                 <li><a href="{% url 'businesses:crear_sucursal' %}">Administrar sucursales</a></li>
             {% endif %}
         {% endif %}
