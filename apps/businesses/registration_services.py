@@ -1,7 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import transaction, IntegrityError
+from django.contrib.auth.validators import UnicodeUsernameValidator
 from .services import registrar_empresa
 
 @transaction.atomic
@@ -13,6 +14,7 @@ def registrar_empresa_con_propietario(*, datos_empresa, datos_sucursal, datos_do
     username = datos_propietario.get("username", "").strip()
     if not username:
         raise ValidationError({"username": "El nombre de usuario es obligatorio."})
+    UnicodeUsernameValidator()(username)
     if not isinstance(password, str) or not password:
         raise ValidationError({"password": "La contraseña es obligatoria."})
     empresa, sucursal, dominio = registrar_empresa(datos_empresa=datos_empresa, datos_sucursal=datos_sucursal, datos_dominio=datos_dominio)
@@ -26,5 +28,8 @@ def registrar_empresa_con_propietario(*, datos_empresa, datos_sucursal, datos_do
     )
     validate_password(password, user=propietario)
     propietario.set_password(password)
-    propietario.save()
+    try:
+        propietario.save()
+    except IntegrityError:
+        raise ValidationError({"username": "Ese nombre de usuario ya está registrado en esta empresa."})
     return empresa, sucursal, dominio, propietario
