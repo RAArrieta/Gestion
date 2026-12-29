@@ -88,6 +88,20 @@ class Usuario(AbstractUser):
         verbose_name="Puede asignar sucursales a usuarios"
     )
 
+    sucursal_actual = models.ForeignKey(
+        "businesses.Sucursal",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="usuarios_con_sucursal_actual",
+        verbose_name="Última sucursal utilizada",
+    )
+
+    intentos_cambio_sucursal = models.PositiveSmallIntegerField(default=0)
+    nivel_bloqueo_selector = models.PositiveSmallIntegerField(default=0)
+    bloqueo_selector_hasta = models.DateTimeField(null=True, blank=True)
+    selector_bloqueado_permanente = models.BooleanField(default=False)
+
     debe_cambiar_password = models.BooleanField(
         default=False,
         verbose_name="Debe cambiar contraseña"
@@ -142,6 +156,11 @@ class Usuario(AbstractUser):
                     "puede_crear_usuarios",
                     "puede_activar_desactivar_usuarios",
                     "puede_asignar_sucursales",
+                    "sucursal_actual_id",
+                    "intentos_cambio_sucursal",
+                    "nivel_bloqueo_selector",
+                    "bloqueo_selector_hasta",
+                    "selector_bloqueado_permanente",
                     "intentos_fallidos",
                     "bloqueado_por_intentos",
                 )
@@ -186,6 +205,7 @@ class Usuario(AbstractUser):
                         self.puede_activar_desactivar_usuarios
                     ),
                     "puede_asignar_sucursales": self.puede_asignar_sucursales,
+                    "sucursal_actual_id": self.sucursal_actual_id,
                 }
 
                 if (
@@ -204,6 +224,10 @@ class Usuario(AbstractUser):
                 campos_bloqueo = {
                     "intentos_fallidos": self.intentos_fallidos,
                     "bloqueado_por_intentos": self.bloqueado_por_intentos,
+                    "intentos_cambio_sucursal": self.intentos_cambio_sucursal,
+                    "nivel_bloqueo_selector": self.nivel_bloqueo_selector,
+                    "bloqueo_selector_hasta": self.bloqueo_selector_hasta,
+                    "selector_bloqueado_permanente": self.selector_bloqueado_permanente,
                 }
 
                 if (
