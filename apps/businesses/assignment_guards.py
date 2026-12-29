@@ -26,3 +26,16 @@ def permitir_registro_asignacion_sucursal():
     token = _registro.set(True)
     try: yield
     finally: _registro.reset(token)
+
+_cambio_selector = ContextVar("cambio_selector_sucursal_autorizado", default=False)
+
+def cambio_selector_sucursal_autorizado():
+    return _cambio_selector.get()
+
+@contextmanager
+def permitir_cambio_selector_sucursal():
+    token = _cambio_selector.set(True)
+    try:
+        yield
+    finally:
+        _cambio_selector.reset(token)
