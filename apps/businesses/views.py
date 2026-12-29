@@ -1,4 +1,6 @@
 from django import forms
+from django.conf import settings
+from django.http import HttpResponseRedirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -10,15 +12,20 @@ from .services import cambiar_dominio_empresa
 
 
 class CambiarDominioForm(forms.Form):
-    subdominio = forms.RegexField(
+    subdominio = forms.CharField(
         label="Nuevo subdominio",
         max_length=63,
-        regex=r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
-        error_messages={
-            "invalid": "Usá letras minúsculas, números y guiones. No puede comenzar ni terminar con guion.",
-        },
         widget=forms.TextInput(attrs={"autocomplete": "off", "placeholder": "miempresa"}),
     )
+
+    def clean_subdominio(self):
+        valor = self.cleaned_data["subdominio"].strip().lower()
+        import re
+        if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", valor):
+            raise forms.ValidationError(
+                "Usá letras, números y guiones. No puede comenzar ni terminar con guion."
+            )
+        return valor
 
 
 @login_required(login_url="core:login")
@@ -56,7 +63,14 @@ def cambiar_dominio(request):
                     request,
                     f"El dominio cambió correctamente. El nuevo acceso es {nuevo.subdominio}.gestia.com.",
                 )
-                return redirect("businesses:cambiar_dominio")
+                dominio_base = getattr(settings, "GESTIA_DOMINIO_BASE", "gestia.com").strip().lower().strip(".")
+                nuevo_host = f"{nuevo.subdominio}.{dominio_base}"
+                puerto = request.get_port()
+                puerto_default = (request.scheme == "https" and puerto == "443") or (request.scheme == "http" and puerto == "80")
+                sufijo_puerto = "" if puerto_default else f":{puerto}"
+                return HttpResponseRedirect(
+                    f"{request.scheme}://{nuevo_host}{sufijo_puerto}/login/"
+                )
     else:
         form = CambiarDominioForm()
 
