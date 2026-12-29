@@ -10,6 +10,7 @@ from .models import (
     RegistroCambioDominio,
     AsignacionSucursal,
     RegistroCambioAsignacionSucursal,
+    RegistroCambioSucursal,
 )
 
 from .services import (
@@ -409,6 +410,24 @@ class RegistroCambioAsignacionSucursalAdmin(ActivacionAdminMixin, admin.ModelAdm
     search_fields = ("empresa__nombre", "usuario__username", "sucursal__nombre", "actor__username")
     list_select_related = ("empresa", "usuario", "sucursal", "actor")
     readonly_fields = ("empresa", "asignacion", "usuario", "sucursal", "actor", "estado_anterior", "estado_nuevo", "fecha_hora")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(RegistroCambioSucursal)
+class RegistroCambioSucursalAdmin(ActivacionAdminMixin, admin.ModelAdmin):
+    list_display = ("fecha_hora", "empresa", "usuario", "sucursal_anterior", "sucursal_nueva")
+    list_filter = ("empresa", "fecha_hora")
+    search_fields = ("empresa__nombre", "usuario__username", "sucursal_anterior__nombre", "sucursal_nueva__nombre")
+    list_select_related = ("empresa", "usuario", "sucursal_anterior", "sucursal_nueva")
+    readonly_fields = ("empresa", "usuario", "sucursal_anterior", "sucursal_nueva", "fecha_hora")
 
     def has_add_permission(self, request):
         return False
