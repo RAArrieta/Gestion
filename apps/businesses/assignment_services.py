@@ -1,8 +1,16 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from apps.accounts.models import Usuario
-from .models import Sucursal, AsignacionSucursal, RegistroCambioAsignacionSucursal
-from .assignment_guards import permitir_asignacion_sucursal, permitir_cambio_asignacion_sucursal, permitir_registro_asignacion_sucursal
+from .models import (
+    Sucursal, AsignacionSucursal, RegistroCambioAsignacionSucursal,
+    PermisoProductosSucursal, RegistroCambioPermisoProductosSucursal,
+)
+from .assignment_guards import (
+    permitir_asignacion_sucursal, permitir_cambio_asignacion_sucursal,
+    permitir_registro_asignacion_sucursal,
+    permitir_permisos_productos_sucursal,
+    permitir_registro_permisos_productos_sucursal,
+)
 
 def _verificar_actor(actor):
     responsable = Usuario.objects.filter(
@@ -71,3 +79,69 @@ def desasignar_usuario_sucursal(*, usuario_id, sucursal_id, actor):
         asignacion.save(update_fields=["activa"])
     _auditar(asignacion, responsable, True)
     return asignacion
+
+
+CAMPOS_PERMISOS_PRODUCTOS = (
+    "puede_consultar",
+    "puede_crear",
+    "puede_modificar",
+    "puede_activar",
+    "puede_desactivar",
+)
+
+
+@transaction.atomic
+def configurar_permisos_productos_sucursal(
+    *, usuario_id, sucursal_id, actor, permisos,
+):
+    """Configura permisos del módulo Productos para una asignación concreta."""
+    responsable = _verificar_actor(actor)
+    if not isinstance(permisos, dict) or set(permisos) != set(CAMPOS_PERMISOS_PRODUCTOS):
+        raise ValidationError("La configuración de permisos de Productos no es válida.")
+    if any(not isinstance(permisos[campo], bool) for campo in CAMPOS_PERMISOS_PRODUCTOS):
+        raise ValidationError("Cada permiso debe ser verdadero o falso.")
+
+    asignacion = AsignacionSucursal.objects.select_for_update().select_related(
+        "usuario", "sucursal",
+    ).filter(
+        usuario_id=usuario_id,
+        sucursal_id=sucursal_id,
+        activa=True,
+        usuario__empresa_id=responsable.empresa_id,
+        sucursal__empresa_id=responsable.empresa_id,
+        sucursal__activa=True,
+        sucursal__empresa__activa=True,
+    ).first()
+    if asignacion is None:
+        raise ValidationError("Solo podés configurar permisos para una asignación activa de una sucursal activa.")
+    if asignacion.usuario.rol == Usuario.Rol.PROPIETARIO:
+        raise ValidationError("Los Propietarios tienen acceso completo automático.")
+
+    permiso = PermisoProductosSucursal.objects.select_for_update().filter(
+        asignacion=asignacion,
+    ).first()
+    anterior = None if permiso is None else {
+        campo: getattr(permiso, campo) for campo in CAMPOS_PERMISOS_PRODUCTOS
+    }
+    nuevo = dict(permisos)
+    if anterior == nuevo:
+        return permiso
+
+    with permitir_permisos_productos_sucursal():
+        if permiso is None:
+            permiso = PermisoProductosSucursal.objects.create(
+                asignacion=asignacion, **nuevo,
+            )
+        else:
+            for campo, valor in nuevo.items():
+                setattr(permiso, campo, valor)
+            permiso.save(update_fields=[*CAMPOS_PERMISOS_PRODUCTOS, "fecha_modificacion"])
+
+    with permitir_registro_permisos_productos_sucursal():
+        RegistroCambioPermisoProductosSucursal.objects.create(
+            asignacion=asignacion,
+            actor=responsable,
+            permisos_anteriores=anterior,
+            permisos_nuevos=nuevo,
+        )
+    return permiso
