@@ -100,6 +100,12 @@ def login(request):
     if empresa is None:
         return HttpResponseNotFound("Empresa no encontrada.")
 
+    if request.GET.get("dominio_actualizado") == "1":
+        messages.success(
+            request,
+            "El dominio de tu empresa fue actualizado. Iniciá sesión con tus credenciales.",
+        )
+
     if request.user.is_authenticated:
 
         if (
