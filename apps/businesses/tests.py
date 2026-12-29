@@ -2259,10 +2259,9 @@ class AsignacionSucursalSeguridadTests(TestCase):
             permitir=True,
         )
         with autorizar_cambios_bloqueo():
-            self.empleado.selector_bloqueado_permanente = True
-            self.empleado.nivel_bloqueo_selector = 3
+            self.empleado.selector_bloqueado = True
             self.empleado.save(update_fields=[
-                "selector_bloqueado_permanente", "nivel_bloqueo_selector",
+                "selector_bloqueado_permanente",
             ])
         desbloquear_selector_sucursales(
             usuario_id=self.empleado.pk,
@@ -2274,9 +2273,8 @@ class AsignacionSucursalSeguridadTests(TestCase):
     def test_administrador_sin_permiso_no_puede_desbloquear_selector(self):
         with autorizar_cambios_bloqueo():
             self.empleado.selector_bloqueado_permanente = True
-            self.empleado.nivel_bloqueo_selector = 3
             self.empleado.save(update_fields=[
-                "selector_bloqueado_permanente", "nivel_bloqueo_selector",
+                "selector_bloqueado_permanente",
             ])
         with self.assertRaises(PermissionDenied):
             desbloquear_selector_sucursales(
