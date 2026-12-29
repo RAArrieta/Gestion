@@ -156,7 +156,14 @@
                     </div>
                     <div class="usuario-detalle-dato">
                         <span class="usuario-detalle-label">Seguridad</span>
-                        {% if usuario.bloqueado_por_intentos %}
+                        {% if puede_reactivar_selector %}
+                    <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' usuario.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="usuario-detalle-btn desbloquear">Desbloquear selector de sucursales</button>
+                    </form>
+                {% endif %}
+
+                {% if usuario.bloqueado_por_intentos %}
                             <span class="usuario-detalle-badge bloqueado">
                                 Bloqueado
                             </span>
