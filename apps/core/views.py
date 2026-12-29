@@ -184,9 +184,6 @@ def cerrar_sesion(request):
 def seleccionar_sucursal(request):
     usuario = request.user
     sucursales = sucursales_disponibles(usuario)
-    if not sucursales.exists():
-        return render(request, "core/sin_sucursales.html", status=403)
-
     ahora = timezone.now()
     if usuario.selector_bloqueado_permanente:
         messages.error(request, "El selector está bloqueado. Contactá al Propietario o a un Administrador autorizado.")
@@ -197,6 +194,9 @@ def seleccionar_sucursal(request):
                 or (usuario.rol == Usuario.Rol.ADMINISTRADOR and usuario.puede_asignar_sucursales)
             ),
         })
+
+    if not sucursales.exists():
+        return render(request, "core/sin_sucursales.html", status=403)
 
     if usuario.bloqueo_selector_hasta and usuario.bloqueo_selector_hasta > ahora:
         restante = usuario.bloqueo_selector_hasta
