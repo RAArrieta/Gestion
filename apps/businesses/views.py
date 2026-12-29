@@ -7,6 +7,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
+from apps.accounts.models import Usuario
+
 from .models import DominioEmpresa, RegistroCambioDominio
 from .services import cambiar_dominio_empresa
 
@@ -36,7 +38,7 @@ def cambiar_dominio(request):
         not actor.is_active
         or actor.empresa_id is None
         or not actor.empresa.activa
-        or actor.rol not in (actor.Rol.PROPIETARIO, actor.Rol.ADMINISTRADOR)
+        or actor.rol not in (Usuario.Rol.PROPIETARIO, Usuario.Rol.ADMINISTRADOR)
     ):
         raise PermissionDenied
 
