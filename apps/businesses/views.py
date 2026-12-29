@@ -37,7 +37,6 @@ def cambiar_dominio(request):
     if (
         not actor.is_active
         or actor.empresa_id is None
-        or not actor.empresa.activa
         or actor.rol not in (Usuario.Rol.PROPIETARIO, Usuario.Rol.ADMINISTRADOR)
     ):
         raise PermissionDenied
