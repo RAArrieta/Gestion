@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 from apps.accounts.models import Usuario
+from apps.core.views import obtener_empresa_del_subdominio
 from .models import Empresa, Sucursal
 from .registration_services import registrar_empresa_con_propietario
 from .services import registrar_sucursal
@@ -96,6 +97,9 @@ def crear_sucursal(request):
     ):
         raise PermissionDenied("No tenés autorización para crear sucursales.")
     empresa = Empresa.objects.get(pk=actor.empresa_id)
+    empresa_host = obtener_empresa_del_subdominio(request)
+    if empresa_host is None or empresa_host.pk != empresa.pk:
+        raise PermissionDenied("La empresa del dominio no coincide con tu cuenta.")
     form = CrearSucursalForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
