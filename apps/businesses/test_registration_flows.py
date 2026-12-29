@@ -1,0 +1,87 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from apps.businesses.services import activar_empresa, registrar_empresa
+
+
+@override_settings(GESTIA_DOMINIO_BASE="localhost")
+class RegistroInicialEmpresaTests(TestCase):
+    def datos(self, subdominio="alta-nueva"):
+        return {
+            "nombre": "Empresa Nueva",
+            "razon_social": "Empresa Nueva SRL",
+            "cuit": "",
+            "nombre_contacto": "Ana Contacto",
+            "email_contacto": "contacto@example.test",
+            "telefono_contacto": "3511234567",
+            "nombre_sucursal": "Casa Central",
+            "direccion": "Córdoba",
+            "telefono_sucursal": "3511234567",
+            "email_sucursal": "sucursal@example.test",
+            "subdominio": subdominio,
+            "username": "ana.propietaria",
+            "first_name": "Ana",
+            "last_name": "Propietaria",
+            "email": "ana@example.test",
+            "password": "R8!pL4#zQ2@vN6",
+            "password_confirm": "R8!pL4#zQ2@vN6",
+        }
+
+    def test_registro_crea_empresa_sucursal_dominio_y_propietario(self):
+        response = self.client.post(reverse("businesses:registro_empresa"), self.datos())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "pendientes de activación")
+        User = get_user_model()
+        empresa = User.objects.get(username="ana.propietaria").empresa
+        self.assertFalse(empresa.activa)
+        self.assertEqual(empresa.sucursales.count(), 1)
+        self.assertFalse(empresa.sucursales.get().activa)
+        self.assertTrue(empresa.dominios.filter(subdominio="alta-nueva", vigente=True).exists())
+        propietario = User.objects.get(username="ana.propietaria")
+        self.assertEqual(propietario.rol, User.Rol.PROPIETARIO)
+        self.assertTrue(propietario.check_password("R8!pL4#zQ2@vN6"))
+
+    def test_registro_rechaza_confirmacion_de_password_distinta(self):
+        data = self.datos()
+        data["password_confirm"] = "OtraClave123!"
+        response = self.client.post(reverse("businesses:registro_empresa"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Las contraseñas no coinciden")
+        self.assertEqual(get_user_model().objects.filter(username="ana.propietaria").count(), 0)
+
+
+@override_settings(GESTIA_DOMINIO_BASE="localhost")
+class AltaSucursalDesdeEmpresaTests(TestCase):
+    def setUp(self):
+        self.central = get_user_model().objects.create_superuser(
+            username="central_sucursal_test", password="Central123!Seguro",
+        )
+        self.empresa, self.sucursal, self.dominio = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa Sucursales",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@sucursales.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="empresa-sucursales",
+        )
+        activar_empresa(empresa_id=self.empresa.pk, actor=self.central)
+        self.propietario = get_user_model().objects.create_user(
+            username="propietario_sucursal_test",
+            password="Propietario123!Seguro",
+            empresa=self.empresa,
+            rol=get_user_model().Rol.PROPIETARIO,
+        )
+
+    def test_propietario_puede_registrar_sucursal_adicional(self):
+        self.client.force_login(self.propietario)
+        response = self.client.post(
+            reverse("businesses:crear_sucursal"),
+            {"nombre": "Sucursal Norte", "direccion": "Av. Norte 123", "telefono": "", "email": ""},
+            HTTP_HOST="empresa-sucursales.localhost",
+        )
+        self.assertEqual(response.status_code, 302)
+        nueva = self.empresa.sucursales.get(nombre="Sucursal Norte")
+        self.assertFalse(nueva.activa)
