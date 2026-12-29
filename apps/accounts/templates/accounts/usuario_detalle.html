@@ -298,7 +298,7 @@
 
             <!-- ACCIONES -->
             <div class="usuario-detalle-acciones">
-                {% if usuario.selector_bloqueado and usuario.pk != request.user.pk and request.user.rol == 'propietario' or usuario.selector_bloqueado and usuario.pk != request.user.pk and request.user.rol == 'administrador' and request.user.puede_asignar_sucursales %}
+                {% if puede_reactivar_selector %}
                     <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' usuario.id %}">
                         {% csrf_token %}
                         <button type="submit" class="usuario-detalle-btn desbloquear">Desbloquear selector de sucursales</button>
