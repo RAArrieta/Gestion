@@ -42,13 +42,24 @@ class UsuarioQuerySet(models.QuerySet):
         "debe_cambiar_password",
         "is_active",
         "puede_activar_desactivar_usuarios",
+        "puede_asignar_sucursales",
+        "sucursal_actual",
+        "sucursal_actual_id",
+        "intentos_cambio_sucursal",
+        "nivel_bloqueo_selector",
+        "bloqueo_selector_hasta",
+        "selector_bloqueado_permanente",
         "intentos_fallidos",
         "bloqueado_por_intentos",
     }
 
     def update(self, **kwargs):
         campos_protegidos = self.CAMPOS_PROTEGIDOS.intersection(kwargs)
-        campos_bloqueo = {"intentos_fallidos", "bloqueado_por_intentos"}
+        campos_bloqueo = {
+            "intentos_fallidos", "bloqueado_por_intentos",
+            "intentos_cambio_sucursal", "nivel_bloqueo_selector",
+            "bloqueo_selector_hasta", "selector_bloqueado_permanente",
+        }
 
         if campos_protegidos and not (
             campos_protegidos.issubset(campos_bloqueo)
