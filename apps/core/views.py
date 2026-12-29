@@ -12,6 +12,7 @@ from apps.accounts.session_services import (
     liberar_sesion_activa,
 )
 from apps.businesses.domain_services import obtener_empresa_por_request
+from apps.accounts.models import Usuario
 
 
 def obtener_empresa_del_subdominio(request):
@@ -51,6 +52,7 @@ def home(request):
         return redirect("core:login")
 
     return render(request, "core/index.html")
+
 
 
 def login(request):
@@ -113,15 +115,27 @@ def login(request):
 
             return redirect("core:home")
 
-        # No revelamos si el usuario existe o está bloqueado.
-        messages.error(request, "Usuario o contraseña incorrectos.")
+        usuario_bloqueado = Usuario.objects.filter(
+            username=username,
+            empresa=empresa,
+            bloqueado_por_intentos=True,
+        ).exists()
+
+        if usuario_bloqueado:
+            messages.error(
+                request,
+                "Usuario bloqueado. Contactá al Propietario "
+                "o Administrador de tu empresa."
+            )
+        else:
+            messages.error(
+                request,
+                "Usuario o contraseña incorrectos."
+            )
 
     return render(request, "core/login.html")
 
-
 @require_POST
 def cerrar_sesion(request):
-
     cerrar_sesion_actual(request)
-
     return redirect("core:login")

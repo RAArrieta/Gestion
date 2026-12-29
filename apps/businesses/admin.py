@@ -49,8 +49,12 @@ class ActivacionAdminMixin:
     def get_readonly_fields(self, request, obj=None):
         readonly = list(super().get_readonly_fields(request, obj))
 
-        if "activa" not in readonly:
-            readonly.append("activa")
+        if any(
+            field.name == "activa"
+            for field in self.model._meta.get_fields()
+        ):
+            if "activa" not in readonly:
+                readonly.append("activa")
 
         return readonly
 
