@@ -134,6 +134,7 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
             "accounts:cambiar_password_inicial",
             "accounts:desbloquear_selector_sucursales",
             "businesses:cambiar_dominio",
+            "businesses:crear_sucursal",
         }
         if nombre_ruta in rutas_sin_contexto:
             return None
