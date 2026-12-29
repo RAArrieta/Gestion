@@ -682,12 +682,19 @@ class AsignacionSucursal(models.Model):
             raise ValidationError("Las asignaciones solo pueden crearse mediante servicios autorizados.")
         if self.pk:
             original = type(self)._base_manager.filter(pk=self.pk).values(
-                "usuario_id", "sucursal_id", "creado_por_id", "activa"
+                "usuario_id", "sucursal_id", "creado_por_id", "activa", "fecha_creacion"
             ).first()
-            if original:
-                if (original["usuario_id"] != self.usuario_id or original["sucursal_id"] != self.sucursal_id
-                    or original["creado_por_id"] != self.creado_por_id):
-                    raise ValidationError("No se puede cambiar el usuario, sucursal ni responsable de una asignación.")
+            if original is None:
+                if not asignacion_sucursal_autorizada():
+                    raise ValidationError("Las asignaciones solo pueden crearse mediante servicios autorizados.")
+            else:
+                if (
+                    original["usuario_id"] != self.usuario_id
+                    or original["sucursal_id"] != self.sucursal_id
+                    or original["creado_por_id"] != self.creado_por_id
+                    or original["fecha_creacion"] != self.fecha_creacion
+                ):
+                    raise ValidationError("No se puede modificar la identidad ni la fecha de creación de una asignación.")
                 if original["activa"] != self.activa and not cambio_asignacion_sucursal_autorizado():
                     raise ValidationError("El estado de una asignación solo puede cambiarse mediante servicios autorizados.")
         self.full_clean()
