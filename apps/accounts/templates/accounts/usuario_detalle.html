@@ -289,13 +289,6 @@
 
             <!-- ACCIONES -->
             <div class="usuario-detalle-acciones">
-                {% if puede_reactivar_selector %}
-                    <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' usuario.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="usuario-detalle-btn desbloquear">Desbloquear selector de sucursales</button>
-                    </form>
-                {% endif %}
-
                 <a
                     href="{% url 'accounts:lista_usuarios' %}"
                     class="usuario-detalle-btn volver"
