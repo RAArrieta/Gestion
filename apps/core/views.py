@@ -181,8 +181,9 @@ def cerrar_sesion(request):
     return redirect("core:login")
 
 @login_required(login_url="core:login")
+@transaction.atomic
 def seleccionar_sucursal(request):
-    usuario = request.user
+    usuario = Usuario.objects.select_for_update().get(pk=request.user.pk)
     sucursales = sucursales_disponibles(usuario)
     ahora = timezone.now()
     if usuario.selector_bloqueado_permanente:
