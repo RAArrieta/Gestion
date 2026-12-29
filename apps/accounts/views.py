@@ -206,6 +206,17 @@ def detalle_usuario(request, usuario_id):
             "puede_administrar_permiso": puede_administrar_permiso,
             "puede_restablecer_password": puede_restablecer_password,
             "puede_cambiar_estado": puede_cambiar_estado,
+            "puede_reactivar_selector": (
+                usuario.selector_bloqueado_permanente
+                and usuario.pk != request.user.pk
+                and (
+                    request.user.rol == Usuario.Rol.PROPIETARIO
+                    or (
+                        request.user.rol == Usuario.Rol.ADMINISTRADOR
+                        and request.user.puede_asignar_sucursales
+                    )
+                )
+            ),
         },
     )
 
