@@ -6,13 +6,8 @@
     <hr class="section-linea">
 </div>
 {% if bloqueado %}
-    <p>El selector no está disponible temporalmente o requiere reactivación por un responsable autorizado.</p>
-    {% if puede_reactivar_propio_selector %}
-        <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' request.user.id %}">
-            {% csrf_token %}
-            <button type="submit">Reactivar mi selector</button>
-        </form>
-    {% endif %}
+    <p>El selector quedó bloqueado después de tres intentos fallidos. Podés seguir trabajando en tu sucursal actual. Para volver a cambiar de sucursal, solicitá el desbloqueo al Propietario o a un Administrador autorizado.</p>
+
 {% else %}
     <p>Por seguridad, confirmá tu contraseña para cambiar el contexto de trabajo.</p>
     <form method="post">
