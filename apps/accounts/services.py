@@ -760,3 +760,34 @@ def cambiar_permiso_asignar_sucursales(*, administrador_id, actor, permitir):
     with autorizar_cambios_cuenta():
         administrador.save(update_fields=["puede_asignar_sucursales"])
     return administrador
+
+
+@transaction.atomic
+def desbloquear_selector_sucursales(*, usuario_id, actor):
+    """Restablece el selector solo para Propietarios o Administradores delegados."""
+    responsable = Usuario.objects.select_for_update().filter(
+        pk=getattr(actor, "pk", None), is_active=True,
+        empresa__isnull=False, empresa__activa=True,
+        rol__in=[Usuario.Rol.PROPIETARIO, Usuario.Rol.ADMINISTRADOR],
+    ).first()
+    if responsable is None:
+        raise PermissionDenied("No tenés autorización para reactivar selectores de sucursales.")
+    if responsable.rol == Usuario.Rol.ADMINISTRADOR and not responsable.puede_asignar_sucursales:
+        raise PermissionDenied("Necesitás el permiso para asignar sucursales para reactivar este selector.")
+    usuario = Usuario.objects.select_for_update().filter(
+        pk=usuario_id, empresa_id=responsable.empresa_id, empresa__activa=True,
+    ).first()
+    if usuario is None:
+        raise PermissionDenied("El usuario indicado no pertenece a tu empresa.")
+    if not usuario.selector_bloqueado_permanente:
+        raise ValidationError("El selector de este usuario no tiene un bloqueo permanente.")
+    usuario.intentos_cambio_sucursal = 0
+    usuario.nivel_bloqueo_selector = 0
+    usuario.bloqueo_selector_hasta = None
+    usuario.selector_bloqueado_permanente = False
+    with autorizar_cambios_bloqueo():
+        usuario.save(update_fields=[
+            "intentos_cambio_sucursal", "nivel_bloqueo_selector",
+            "bloqueo_selector_hasta", "selector_bloqueado_permanente",
+        ])
+    return usuario
