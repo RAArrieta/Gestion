@@ -51,7 +51,7 @@ class RegistroInicialEmpresaTests(TestCase):
         self.assertEqual(get_user_model().objects.filter(username="ana.propietaria").count(), 0)
 
 
-@override_settings(GESTIA_DOMINIO_BASE="localhost")
+@override_settings(GESTIA_DOMINIO_BASE="localhost", SESSION_COOKIE_DOMAIN=".localhost")
 class AltaSucursalDesdeEmpresaTests(TestCase):
     def setUp(self):
         self.central = get_user_model().objects.create_superuser(
