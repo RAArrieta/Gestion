@@ -39,3 +39,32 @@ def permitir_cambio_selector_sucursal():
         yield
     finally:
         _cambio_selector.reset(token)
+
+_permisos_productos = ContextVar("permisos_productos_sucursal_autorizados", default=False)
+_registro_permisos_productos = ContextVar("registro_permisos_productos_sucursal_autorizado", default=False)
+
+
+def permisos_productos_sucursal_autorizados():
+    return _permisos_productos.get()
+
+
+@contextmanager
+def permitir_permisos_productos_sucursal():
+    token = _permisos_productos.set(True)
+    try:
+        yield
+    finally:
+        _permisos_productos.reset(token)
+
+
+def registro_permisos_productos_sucursal_autorizado():
+    return _registro_permisos_productos.get()
+
+
+@contextmanager
+def permitir_registro_permisos_productos_sucursal():
+    token = _registro_permisos_productos.set(True)
+    try:
+        yield
+    finally:
+        _registro_permisos_productos.reset(token)
