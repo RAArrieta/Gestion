@@ -105,56 +105,60 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
         return None
 
     def process_view(self, request, view_func, view_args, view_kwargs):
-
         usuario = request.user
-
-        if (
-            not usuario.is_authenticated
-            or usuario.empresa_id is None
-            or not usuario.debe_cambiar_password
-        ):
+        if not usuario.is_authenticated or usuario.empresa_id is None:
             return None
-
-        # Permitir archivos estáticos.
         if self._es_archivo_estatico(request.path_info):
             return None
 
-        # Únicas rutas permitidas mientras el cambio esté pendiente.
-        rutas_permitidas = {
-            "accounts:cambiar_password_inicial",
-            "core:logout",
-        }
-
         nombre_ruta = getattr(request.resolver_match, "view_name", None)
 
-        if nombre_ruta in rutas_permitidas:
+        # Mientras el cambio obligatorio de contraseña esté pendiente,
+        # solo se permite cambiarla o cerrar sesión.
+        if usuario.debe_cambiar_password:
+            rutas_permitidas = {
+                "accounts:cambiar_password_inicial",
+                "core:logout",
+            }
+            if nombre_ruta not in rutas_permitidas:
+                return redirect("accounts:cambiar_password_inicial")
             return None
 
-        return redirect("accounts:cambiar_password_inicial")
+        # El selector y las rutas de cambio de contraseña no requieren
+        # tener una sucursal seleccionada.
+        rutas_sin_contexto = {
+            "core:login",
+            "core:logout",
+            "core:seleccionar_sucursal",
+            "accounts:cambiar_password",
+            "accounts:cambiar_password_inicial",
+        }
+        if nombre_ruta in rutas_sin_contexto:
+            return None
 
-        # No permitir operar en el escritorio ni en módulos empresariales
-        # sin una sucursal activa autorizada.
-        if usuario.empresa_id is not None:
-            from apps.accounts.models import Usuario
-            from apps.businesses.models import Sucursal, AsignacionSucursal
+        from apps.accounts.models import Usuario
+        from apps.businesses.models import Sucursal, AsignacionSucursal
 
-            rutas_sin_contexto = {
-                "core:login", "core:logout", "core:seleccionar_sucursal",
-                "accounts:cambiar_password_inicial", "accounts:cambiar_password",
-            }
-            if nombre_ruta not in rutas_sin_contexto:
-                sucursales = Sucursal.objects.filter(
-                    empresa_id=usuario.empresa_id, activa=True, empresa__activa=True,
-                )
-                if usuario.rol == Usuario.Rol.PROPIETARIO:
-                    permitido = sucursales.filter(pk=usuario.sucursal_actual_id).exists()
-                else:
-                    permitido = AsignacionSucursal.objects.filter(
-                        usuario_id=usuario.pk, activa=True,
-                        sucursal_id=usuario.sucursal_actual_id,
-                        sucursal__activa=True, sucursal__empresa_id=usuario.empresa_id,
-                        sucursal__empresa__activa=True,
-                    ).exists()
-                if not permitido:
-                    return redirect("core:seleccionar_sucursal")
+        sucursales_activas = Sucursal.objects.filter(
+            empresa_id=usuario.empresa_id,
+            empresa__activa=True,
+            activa=True,
+        )
+        if usuario.rol == Usuario.Rol.PROPIETARIO:
+            permitido = sucursales_activas.filter(
+                pk=usuario.sucursal_actual_id
+            ).exists()
+        else:
+            permitido = AsignacionSucursal.objects.filter(
+                usuario_id=usuario.pk,
+                activa=True,
+                sucursal_id=usuario.sucursal_actual_id,
+                sucursal__activa=True,
+                sucursal__empresa_id=usuario.empresa_id,
+                sucursal__empresa__activa=True,
+            ).exists()
 
+        if not permitido:
+            return redirect("core:seleccionar_sucursal")
+
+        return None
