@@ -46,9 +46,7 @@ class UsuarioQuerySet(models.QuerySet):
         "sucursal_actual",
         "sucursal_actual_id",
         "intentos_cambio_sucursal",
-        "nivel_bloqueo_selector",
-        "bloqueo_selector_hasta",
-        "selector_bloqueado_permanente",
+        "selector_bloqueado",
         "intentos_fallidos",
         "bloqueado_por_intentos",
     }
@@ -57,8 +55,7 @@ class UsuarioQuerySet(models.QuerySet):
         campos_protegidos = self.CAMPOS_PROTEGIDOS.intersection(kwargs)
         campos_bloqueo = {
             "intentos_fallidos", "bloqueado_por_intentos",
-            "intentos_cambio_sucursal", "nivel_bloqueo_selector",
-            "bloqueo_selector_hasta", "selector_bloqueado_permanente",
+            "intentos_cambio_sucursal", "selector_bloqueado",
         }
 
         if campos_protegidos and not (
