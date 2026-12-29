@@ -62,17 +62,13 @@ def cambiar_dominio(request):
                 mensaje = error.messages[0] if isinstance(error, ValidationError) else str(error)
                 messages.error(request, mensaje)
             else:
-                messages.success(
-                    request,
-                    f"El dominio cambió correctamente. El nuevo acceso es {nuevo.subdominio}.{dominio_base}.",
-                )
                 dominio_base = getattr(settings, "GESTIA_DOMINIO_BASE", "gestia.com").strip().lower().strip(".")
                 nuevo_host = f"{nuevo.subdominio}.{dominio_base}"
                 puerto = request.get_port()
                 puerto_default = (request.scheme == "https" and puerto == "443") or (request.scheme == "http" and puerto == "80")
                 sufijo_puerto = "" if puerto_default else f":{puerto}"
                 return HttpResponseRedirect(
-                    f"{request.scheme}://{nuevo_host}{sufijo_puerto}/login/"
+                    f"{request.scheme}://{nuevo_host}{sufijo_puerto}/login/?dominio_actualizado=1"
                 )
     else:
         form = CambiarDominioForm()
