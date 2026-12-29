@@ -642,3 +642,116 @@ class RegistroCambioDominio(models.Model):
             f"{self.subdominio_nuevo} - "
             f"{self.fecha_hora}"
         )
+
+class AsignacionSucursalQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Las asignaciones deben modificarse mediante servicios autorizados.")
+    def delete(self):
+        raise ValidationError("Las asignaciones no pueden eliminarse permanentemente.")
+    def bulk_create(self, objs, *args, **kwargs):
+        raise ValidationError("Las asignaciones deben crearse mediante servicios autorizados.")
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValidationError("Las asignaciones deben modificarse mediante servicios autorizados.")
+
+
+class AsignacionSucursal(models.Model):
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="asignaciones_sucursal")
+    sucursal = models.ForeignKey(Sucursal, on_delete=models.PROTECT, related_name="asignaciones_usuario")
+    activa = models.BooleanField(default=True)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="asignaciones_sucursal_creadas")
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+    objects = AsignacionSucursalQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "asignación de sucursal"
+        verbose_name_plural = "asignaciones de sucursales"
+        constraints = [models.UniqueConstraint(fields=["usuario", "sucursal"], name="usuario_sucursal_unica")]
+        ordering = ["sucursal__nombre"]
+
+    def clean(self):
+        super().clean()
+        if self.usuario_id and self.sucursal_id:
+            if self.usuario.empresa_id is None or self.usuario.empresa_id != self.sucursal.empresa_id:
+                raise ValidationError("El usuario y la sucursal deben pertenecer a la misma empresa.")
+        if self.creado_por_id and self.usuario_id and self.creado_por.empresa_id != self.usuario.empresa_id:
+            raise ValidationError("Quien registra la asignación debe pertenecer a la misma empresa.")
+
+    def save(self, *args, **kwargs):
+        from .assignment_guards import asignacion_sucursal_autorizada, cambio_asignacion_sucursal_autorizado
+        if self.pk is None and not asignacion_sucursal_autorizada():
+            raise ValidationError("Las asignaciones solo pueden crearse mediante servicios autorizados.")
+        if self.pk:
+            original = type(self)._base_manager.filter(pk=self.pk).values(
+                "usuario_id", "sucursal_id", "creado_por_id", "activa"
+            ).first()
+            if original:
+                if (original["usuario_id"] != self.usuario_id or original["sucursal_id"] != self.sucursal_id
+                    or original["creado_por_id"] != self.creado_por_id):
+                    raise ValidationError("No se puede cambiar el usuario, sucursal ni responsable de una asignación.")
+                if original["activa"] != self.activa and not cambio_asignacion_sucursal_autorizado():
+                    raise ValidationError("El estado de una asignación solo puede cambiarse mediante servicios autorizados.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Las asignaciones no pueden eliminarse permanentemente.")
+
+    def __str__(self):
+        return f"{self.usuario} - {self.sucursal}"
+
+
+class RegistroCambioAsignacionSucursalQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("El historial de asignaciones no puede modificarse.")
+    def delete(self):
+        raise ValidationError("El historial de asignaciones no puede eliminarse.")
+    def bulk_create(self, objs, *args, **kwargs):
+        raise ValidationError("El historial solo puede crearse mediante servicios autorizados.")
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValidationError("El historial de asignaciones no puede modificarse.")
+
+
+class RegistroCambioAsignacionSucursal(models.Model):
+    empresa = models.ForeignKey(Empresa, on_delete=models.PROTECT, related_name="cambios_asignacion_sucursal")
+    asignacion = models.ForeignKey(AsignacionSucursal, on_delete=models.PROTECT, related_name="historial")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cambios_asignacion_recibidos")
+    sucursal = models.ForeignKey(Sucursal, on_delete=models.PROTECT, related_name="cambios_asignacion")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cambios_asignacion_realizados")
+    estado_anterior = models.BooleanField(null=True, blank=True)
+    estado_nuevo = models.BooleanField()
+    fecha_hora = models.DateTimeField(auto_now_add=True)
+    objects = RegistroCambioAsignacionSucursalQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "registro de cambio de asignación"
+        verbose_name_plural = "registros de cambios de asignaciones"
+        ordering = ["-fecha_hora"]
+
+    def clean(self):
+        super().clean()
+        if self.asignacion_id and (
+            self.asignacion.usuario_id != self.usuario_id or self.asignacion.sucursal_id != self.sucursal_id
+        ):
+            raise ValidationError("El historial no coincide con la asignación indicada.")
+        if self.usuario_id and self.sucursal_id:
+            if self.usuario.empresa_id != self.empresa_id or self.sucursal.empresa_id != self.empresa_id:
+                raise ValidationError("Todos los elementos deben pertenecer a la misma empresa.")
+        if self.actor_id:
+            actor_valido = get_user_model().objects.filter(
+                pk=self.actor_id, empresa_id=self.empresa_id, is_active=True,
+                rol__in=[get_user_model().Rol.PROPIETARIO, get_user_model().Rol.ADMINISTRADOR],
+            ).exists()
+            if not actor_valido:
+                raise ValidationError("El responsable debe ser un Propietario o Administrador activo de la empresa.")
+
+    def save(self, *args, **kwargs):
+        from .assignment_guards import registro_asignacion_sucursal_autorizado
+        if not registro_asignacion_sucursal_autorizado():
+            raise ValidationError("El historial solo puede crearse mediante servicios autorizados.")
+        if self.pk and type(self)._base_manager.filter(pk=self.pk).exists():
+            raise ValidationError("El historial de asignaciones es inmutable.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("El historial de asignaciones no puede eliminarse.")
