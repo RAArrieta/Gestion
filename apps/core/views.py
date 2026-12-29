@@ -1,6 +1,4 @@
 
-from datetime import timedelta
-
 from django.conf import settings
 from django.contrib.auth.hashers import check_password
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -185,27 +183,27 @@ def cerrar_sesion(request):
 def seleccionar_sucursal(request):
     usuario = Usuario.objects.select_for_update().get(pk=request.user.pk)
     sucursales = sucursales_disponibles(usuario)
-    ahora = timezone.now()
-    if usuario.selector_bloqueado_permanente:
-        messages.error(request, "El selector está bloqueado. Contactá al Propietario o a un Administrador autorizado.")
+
+    if usuario.selector_bloqueado:
+        messages.error(
+            request,
+            "El selector está bloqueado por tres intentos fallidos. "
+            "Solicitá al Propietario o a un Administrador autorizado que lo desbloquee.",
+        )
         return render(request, "core/seleccionar_sucursal.html", {
-            "sucursales": sucursales, "bloqueado": True,
+            "sucursales": sucursales,
+            "bloqueado": True,
             "puede_reactivar_propio_selector": (
                 usuario.rol == Usuario.Rol.PROPIETARIO
-                or (usuario.rol == Usuario.Rol.ADMINISTRADOR and usuario.puede_asignar_sucursales)
+                or (
+                    usuario.rol == Usuario.Rol.ADMINISTRADOR
+                    and usuario.puede_asignar_sucursales
+                )
             ),
         })
 
     if not sucursales.exists():
         return render(request, "core/sin_sucursales.html", status=403)
-
-    if usuario.bloqueo_selector_hasta and usuario.bloqueo_selector_hasta > ahora:
-        restante = usuario.bloqueo_selector_hasta
-        messages.error(request, f"El selector estará bloqueado hasta {timezone.localtime(restante):%d/%m/%Y %H:%M}.")
-        return render(request, "core/seleccionar_sucursal.html", {
-            "sucursales": sucursales, "bloqueado": True,
-            "puede_reactivar_propio_selector": False,
-        })
 
     if request.method == "POST":
         sucursal = sucursales.filter(pk=request.POST.get("sucursal_id")).first()
@@ -217,47 +215,34 @@ def seleccionar_sucursal(request):
             campos = ["intentos_cambio_sucursal"]
             if usuario.intentos_cambio_sucursal >= 3:
                 usuario.intentos_cambio_sucursal = 0
-                if usuario.nivel_bloqueo_selector == 0:
-                    usuario.nivel_bloqueo_selector = 1
-                    usuario.bloqueo_selector_hasta = ahora + timedelta(minutes=15)
-                    campos += ["nivel_bloqueo_selector", "bloqueo_selector_hasta"]
-                elif usuario.nivel_bloqueo_selector == 1:
-                    usuario.nivel_bloqueo_selector = 2
-                    usuario.bloqueo_selector_hasta = ahora + timedelta(hours=4)
-                    campos += ["nivel_bloqueo_selector", "bloqueo_selector_hasta"]
-                else:
-                    usuario.nivel_bloqueo_selector = 3
-                    usuario.selector_bloqueado_permanente = True
-                    usuario.bloqueo_selector_hasta = None
-                    campos += ["nivel_bloqueo_selector", "selector_bloqueado_permanente", "bloqueo_selector_hasta"]
+                usuario.selector_bloqueado = True
+                campos.append("selector_bloqueado")
             with autorizar_cambios_bloqueo():
                 usuario.save(update_fields=campos)
-            if usuario.selector_bloqueado_permanente:
-                messages.error(request, "El selector quedó bloqueado permanentemente. Contactá al Propietario o a un Administrador autorizado.")
-            elif usuario.bloqueo_selector_hasta:
-                messages.error(request, "Se agotaron los intentos. El selector quedó bloqueado temporalmente.")
+            if usuario.selector_bloqueado:
+                messages.error(
+                    request,
+                    "Alcanzaste los tres intentos fallidos. El selector quedó bloqueado. "
+                    "Solicitá el desbloqueo a un responsable autorizado.",
+                )
             else:
-                messages.error(request, f"Contraseña incorrecta. Te quedan {3 - usuario.intentos_cambio_sucursal} intento(s).")
+                messages.error(
+                    request,
+                    f"Contraseña incorrecta. Te quedan {3 - usuario.intentos_cambio_sucursal} intento(s).",
+                )
         else:
             usuario.intentos_cambio_sucursal = 0
-            usuario.nivel_bloqueo_selector = 0
-            usuario.bloqueo_selector_hasta = None
-            usuario.selector_bloqueado_permanente = False
             with autorizar_cambios_bloqueo():
-                usuario.save(update_fields=[
-                    "intentos_cambio_sucursal", "nivel_bloqueo_selector",
-                    "bloqueo_selector_hasta", "selector_bloqueado_permanente",
-                ])
+                usuario.save(update_fields=["intentos_cambio_sucursal"])
             sucursal_anterior = usuario.sucursal_actual
-            with transaction.atomic():
-                _guardar_sucursal_actual(usuario, sucursal)
-                with permitir_cambio_selector_sucursal():
-                    RegistroCambioSucursal.objects.create(
-                        empresa_id=usuario.empresa_id,
-                        usuario=usuario,
-                        sucursal_anterior=sucursal_anterior,
-                        sucursal_nueva=sucursal,
-                    )
+            _guardar_sucursal_actual(usuario, sucursal)
+            with permitir_cambio_selector_sucursal():
+                RegistroCambioSucursal.objects.create(
+                    empresa_id=usuario.empresa_id,
+                    usuario=usuario,
+                    sucursal_anterior=sucursal_anterior,
+                    sucursal_nueva=sucursal,
+                )
             messages.success(request, f"Ahora estás trabajando en {sucursal.nombre}.")
             return redirect("core:home")
 
