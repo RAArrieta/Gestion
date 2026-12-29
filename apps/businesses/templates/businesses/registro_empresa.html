@@ -1,0 +1,18 @@
+{% extends 'core/base.html' %}
+{% block title %}Registro de empresa | Gestia{% endblock %}
+{% block section %}
+<div class="section-titulo-container"><div class="section-titulo-btn-container"><h2 class="section-titulo">Registrar empresa</h2></div><hr class="section-linea"></div>
+<p>La empresa y su primera sucursal quedarán inactivas hasta que Gestia complete la activación.</p>
+<form method="post">{% csrf_token %}
+{% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+<h3>Datos de la empresa</h3>
+{% for field in form %}
+{% if field.name == "nombre_sucursal" %}<h3>Primera sucursal</h3>{% endif %}
+{% if field.name == "subdominio" %}<h3>Dominio</h3>{% endif %}
+{% if field.name == "username" %}<h3>Cuenta del primer Propietario</h3>{% endif %}
+<p><label for="{{ field.id_for_label }}">{{ field.label }}</label><br>{{ field }}{% for error in field.errors %}<span role="alert">{{ error }}</span>{% endfor %}</p>
+{% if field.name == "subdominio" %}<p>.{{ dominio_base }}</p>{% endif %}
+{% endfor %}
+<button type="submit">Registrar empresa</button>
+</form>
+{% endblock %}
