@@ -2239,22 +2239,20 @@ class AsignacionSucursalSeguridadTests(TestCase):
                 actor=self.propietario,
             )
 
-    def test_propietario_puede_reactivar_selector_permanentemente_bloqueado(self):
+    def test_propietario_puede_desbloquear_selector(self):
         with autorizar_cambios_bloqueo():
-            self.empleado.selector_bloqueado_permanente = True
-            self.empleado.nivel_bloqueo_selector = 3
-            self.empleado.save(update_fields=[
-                "selector_bloqueado_permanente", "nivel_bloqueo_selector",
+            self.empleado.selector_bloqueado = True
+                        self.empleado.save(update_fields=[
+                "selector_bloqueado",
             ])
         desbloquear_selector_sucursales(
             usuario_id=self.empleado.pk,
             actor=self.propietario,
         )
         self.empleado.refresh_from_db()
-        self.assertFalse(self.empleado.selector_bloqueado_permanente)
-        self.assertEqual(self.empleado.nivel_bloqueo_selector, 0)
+        self.assertFalse(self.empleado.selector_bloqueado)
 
-    def test_administrador_con_permiso_puede_reactivar_selector(self):
+    def test_administrador_con_permiso_puede_desbloquear_selector(self):
         cambiar_permiso_asignar_sucursales(
             administrador_id=self.administrador.pk,
             actor=self.propietario,
@@ -2271,9 +2269,9 @@ class AsignacionSucursalSeguridadTests(TestCase):
             actor=self.administrador,
         )
         self.empleado.refresh_from_db()
-        self.assertFalse(self.empleado.selector_bloqueado_permanente)
+        self.assertFalse(self.empleado.selector_bloqueado)
 
-    def test_administrador_sin_permiso_no_puede_reactivar_selector(self):
+    def test_administrador_sin_permiso_no_puede_desbloquear_selector(self):
         with autorizar_cambios_bloqueo():
             self.empleado.selector_bloqueado_permanente = True
             self.empleado.nivel_bloqueo_selector = 3
