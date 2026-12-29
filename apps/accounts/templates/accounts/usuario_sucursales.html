@@ -24,18 +24,6 @@
                         <input type="hidden" name="accion" value="desasignar">
                         <button type="submit" class="usuario-detalle-btn desbloquear">Desasignar</button>
                     </form>
-                    <form method="post" class="permisos-productos-sucursal">
-                        {% csrf_token %}
-                        <input type="hidden" name="sucursal_id" value="{{ item.sucursal.id }}">
-                        <input type="hidden" name="accion" value="permisos_productos">
-                        <h4>Permisos del módulo Productos</h4>
-                        <label><input type="checkbox" name="puede_consultar" {% if item.permisos_productos.puede_consultar %}checked{% endif %}> Consultar</label>
-                        <label><input type="checkbox" name="puede_crear" {% if item.permisos_productos.puede_crear %}checked{% endif %}> Crear</label>
-                        <label><input type="checkbox" name="puede_modificar" {% if item.permisos_productos.puede_modificar %}checked{% endif %}> Modificar</label>
-                        <label><input type="checkbox" name="puede_activar" {% if item.permisos_productos.puede_activar %}checked{% endif %}> Activar</label>
-                        <label><input type="checkbox" name="puede_desactivar" {% if item.permisos_productos.puede_desactivar %}checked{% endif %}> Desactivar</label>
-                        <button type="submit" class="usuario-detalle-btn editar">Guardar permisos</button>
-                    </form>
                 {% else %}
                     <span class="usuario-detalle-badge inactivo">Asignación inactiva</span>
                     <form method="post">{% csrf_token %}
