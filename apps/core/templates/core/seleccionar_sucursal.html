@@ -7,6 +7,12 @@
 </div>
 {% if bloqueado %}
     <p>El selector no está disponible temporalmente o requiere reactivación por un responsable autorizado.</p>
+    {% if puede_reactivar_propio_selector %}
+        <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' request.user.id %}">
+            {% csrf_token %}
+            <button type="submit">Reactivar mi selector</button>
+        </form>
+    {% endif %}
 {% else %}
     <p>Por seguridad, confirmá tu contraseña para cambiar el contexto de trabajo.</p>
     <form method="post">
