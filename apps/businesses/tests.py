@@ -2242,8 +2242,9 @@ class AsignacionSucursalSeguridadTests(TestCase):
     def test_propietario_puede_desbloquear_selector(self):
         with autorizar_cambios_bloqueo():
             self.empleado.selector_bloqueado = True
-                        self.empleado.save(update_fields=[
-                "selector_bloqueado",
+            self.empleado.intentos_cambio_sucursal = 0
+            self.empleado.save(update_fields=[
+                "selector_bloqueado", "intentos_cambio_sucursal",
             ])
         desbloquear_selector_sucursales(
             usuario_id=self.empleado.pk,
@@ -2251,6 +2252,7 @@ class AsignacionSucursalSeguridadTests(TestCase):
         )
         self.empleado.refresh_from_db()
         self.assertFalse(self.empleado.selector_bloqueado)
+        self.assertEqual(self.empleado.intentos_cambio_sucursal, 0)
 
     def test_administrador_con_permiso_puede_desbloquear_selector(self):
         cambiar_permiso_asignar_sucursales(
@@ -2260,9 +2262,7 @@ class AsignacionSucursalSeguridadTests(TestCase):
         )
         with autorizar_cambios_bloqueo():
             self.empleado.selector_bloqueado = True
-            self.empleado.save(update_fields=[
-                "selector_bloqueado",
-            ])
+            self.empleado.save(update_fields=["selector_bloqueado"])
         desbloquear_selector_sucursales(
             usuario_id=self.empleado.pk,
             actor=self.administrador,
@@ -2272,10 +2272,8 @@ class AsignacionSucursalSeguridadTests(TestCase):
 
     def test_administrador_sin_permiso_no_puede_desbloquear_selector(self):
         with autorizar_cambios_bloqueo():
-            self.empleado.selector_bloqueado_permanente = True
-            self.empleado.save(update_fields=[
-                "selector_bloqueado_permanente",
-            ])
+            self.empleado.selector_bloqueado = True
+            self.empleado.save(update_fields=["selector_bloqueado"])
         with self.assertRaises(PermissionDenied):
             desbloquear_selector_sucursales(
                 usuario_id=self.empleado.pk,
