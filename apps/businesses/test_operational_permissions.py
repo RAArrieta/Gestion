@@ -104,7 +104,7 @@ class PermisosProductosSucursalTests(TestCase):
         )
         registros = RegistroCambioPermisoProductosSucursal.objects.filter(
             asignacion=self.asignacion,
-        ).order_by("fecha_hora")
+        ).order_by("fecha_hora", "pk")
         self.assertEqual(registros.count(), 2)
         self.assertIsNone(registros[0].permisos_anteriores)
         self.assertEqual(registros[1].permisos_anteriores, self.permisos)
