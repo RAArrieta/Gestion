@@ -755,3 +755,49 @@ class RegistroCambioAsignacionSucursal(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("El historial de asignaciones no puede eliminarse.")
+
+
+class RegistroCambioSucursalQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("El historial de cambios de sucursal no puede modificarse.")
+    def delete(self):
+        raise ValidationError("El historial de cambios de sucursal no puede eliminarse.")
+    def bulk_create(self, objs, *args, **kwargs):
+        raise ValidationError("El historial solo puede registrarse mediante servicios autorizados.")
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValidationError("El historial de cambios de sucursal no puede modificarse.")
+
+
+class RegistroCambioSucursal(models.Model):
+    empresa = models.ForeignKey(Empresa, on_delete=models.PROTECT, related_name="cambios_sucursal_usuario")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cambios_sucursal_usuario")
+    sucursal_anterior = models.ForeignKey(Sucursal, on_delete=models.PROTECT, null=True, blank=True, related_name="cambios_como_sucursal_anterior")
+    sucursal_nueva = models.ForeignKey(Sucursal, on_delete=models.PROTECT, related_name="cambios_como_sucursal_nueva")
+    fecha_hora = models.DateTimeField(auto_now_add=True)
+    objects = RegistroCambioSucursalQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "registro de cambio de sucursal"
+        verbose_name_plural = "registros de cambios de sucursal"
+        ordering = ["-fecha_hora"]
+
+    def clean(self):
+        super().clean()
+        if self.usuario_id and self.usuario.empresa_id != self.empresa_id:
+            raise ValidationError("El usuario debe pertenecer a la empresa registrada.")
+        if self.sucursal_nueva_id and self.sucursal_nueva.empresa_id != self.empresa_id:
+            raise ValidationError("La sucursal nueva debe pertenecer a la empresa registrada.")
+        if self.sucursal_anterior_id and self.sucursal_anterior.empresa_id != self.empresa_id:
+            raise ValidationError("La sucursal anterior debe pertenecer a la empresa registrada.")
+
+    def save(self, *args, **kwargs):
+        from .assignment_guards import cambio_selector_sucursal_autorizado
+        if not cambio_selector_sucursal_autorizado():
+            raise ValidationError("El historial solo puede registrarse mediante servicios autorizados.")
+        if self.pk and type(self)._base_manager.filter(pk=self.pk).exists():
+            raise ValidationError("El historial de cambios de sucursal es inmutable.")
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("El historial de cambios de sucursal no puede eliminarse.")
