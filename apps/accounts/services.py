@@ -764,30 +764,25 @@ def cambiar_permiso_asignar_sucursales(*, administrador_id, actor, permitir):
 
 @transaction.atomic
 def desbloquear_selector_sucursales(*, usuario_id, actor):
-    """Restablece el selector solo para Propietarios o Administradores delegados."""
+    """Desbloquea el selector tras la intervención de un responsable autorizado."""
     responsable = Usuario.objects.select_for_update().filter(
         pk=getattr(actor, "pk", None), is_active=True,
         empresa__isnull=False, empresa__activa=True,
         rol__in=[Usuario.Rol.PROPIETARIO, Usuario.Rol.ADMINISTRADOR],
     ).first()
     if responsable is None:
-        raise PermissionDenied("No tenés autorización para reactivar selectores de sucursales.")
+        raise PermissionDenied("No tenés autorización para desbloquear selectores de sucursales.")
     if responsable.rol == Usuario.Rol.ADMINISTRADOR and not responsable.puede_asignar_sucursales:
-        raise PermissionDenied("Necesitás el permiso para asignar sucursales para reactivar este selector.")
+        raise PermissionDenied("Necesitás el permiso para asignar sucursales para desbloquear este selector.")
     usuario = Usuario.objects.select_for_update().filter(
         pk=usuario_id, empresa_id=responsable.empresa_id, empresa__activa=True,
     ).first()
     if usuario is None:
         raise PermissionDenied("El usuario indicado no pertenece a tu empresa.")
-    if not usuario.selector_bloqueado_permanente:
-        raise ValidationError("El selector de este usuario no tiene un bloqueo permanente.")
+    if not usuario.selector_bloqueado:
+        raise ValidationError("El selector de este usuario no está bloqueado.")
     usuario.intentos_cambio_sucursal = 0
-    usuario.nivel_bloqueo_selector = 0
-    usuario.bloqueo_selector_hasta = None
-    usuario.selector_bloqueado_permanente = False
+    usuario.selector_bloqueado = False
     with autorizar_cambios_bloqueo():
-        usuario.save(update_fields=[
-            "intentos_cambio_sucursal", "nivel_bloqueo_selector",
-            "bloqueo_selector_hasta", "selector_bloqueado_permanente",
-        ])
+        usuario.save(update_fields=["intentos_cambio_sucursal", "selector_bloqueado"])
     return usuario
