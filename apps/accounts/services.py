@@ -736,3 +736,27 @@ def restablecer_password_usuario(*, usuario_id, actor):
     )
 
     return usuario, contrasena_temporal
+
+
+@transaction.atomic
+def cambiar_permiso_asignar_sucursales(*, administrador_id, actor, permitir):
+    """Solo el Propietario activo puede conceder o retirar este permiso."""
+    if not isinstance(permitir, bool):
+        raise ValidationError("El permiso debe ser verdadero o falso.")
+    propietario = Usuario.objects.select_for_update().filter(
+        pk=getattr(actor, "pk", None), is_active=True,
+        empresa__isnull=False, empresa__activa=True,
+        rol=Usuario.Rol.PROPIETARIO,
+    ).first()
+    if propietario is None:
+        raise PermissionDenied("Solo un Propietario activo puede administrar este permiso.")
+    administrador = Usuario.objects.select_for_update().filter(
+        pk=administrador_id, empresa_id=propietario.empresa_id,
+        empresa__activa=True, is_active=True, rol=Usuario.Rol.ADMINISTRADOR,
+    ).first()
+    if administrador is None:
+        raise PermissionDenied("El usuario seleccionado no es un Administrador activo de tu empresa.")
+    administrador.puede_asignar_sucursales = permitir
+    with autorizar_cambios_cuenta():
+        administrador.save(update_fields=["puede_asignar_sucursales"])
+    return administrador
