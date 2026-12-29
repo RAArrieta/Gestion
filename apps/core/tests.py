@@ -1,0 +1,118 @@
+from unittest.mock import patch
+
+from django.http import HttpResponse
+from django.test import RequestFactory, TestCase
+
+from apps.accounts.models import Usuario, autorizar_cambios_cuenta
+from apps.businesses.assignment_services import asignar_usuario_sucursal
+from apps.businesses.models import RegistroCambioSucursal
+from apps.businesses.services import (
+    activar_empresa,
+    activar_sucursal,
+    registrar_empresa,
+    registrar_sucursal,
+)
+from apps.accounts.managers import autorizar_cambios_bloqueo
+from .views import seleccionar_sucursal
+
+
+class BloqueoSelectorSucursalTests(TestCase):
+    def setUp(self):
+        self.central = Usuario.objects.create_superuser(
+            username="central_selector",
+            password="ClaveCentral123!",
+        )
+        self.empresa, self.sucursal_actual, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa selector",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "selector@example.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="selector-test",
+        )
+        activar_empresa(empresa_id=self.empresa.pk, actor=self.central)
+        activar_sucursal(sucursal_id=self.sucursal_actual.pk, actor=self.central)
+        self.sucursal_nueva = registrar_sucursal(
+            empresa_id=self.empresa.pk,
+            datos_sucursal={"nombre": "Sucursal dos"},
+            actor=self._crear_propietario(),
+        )
+        activar_sucursal(sucursal_id=self.sucursal_nueva.pk, actor=self.central)
+        self.empleado = Usuario.objects.create_user(
+            username="empleado_selector",
+            password="ClaveEmpleado123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+        asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal_actual.pk,
+            actor=self.propietario,
+        )
+        asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal_nueva.pk,
+            actor=self.propietario,
+        )
+        self.empleado.sucursal_actual = self.sucursal_actual
+        with autorizar_cambios_cuenta():
+            self.empleado.save(update_fields=["sucursal_actual"])
+        self.factory = RequestFactory()
+
+    def _crear_propietario(self):
+        self.propietario = Usuario.objects.create_user(
+            username="propietario_selector",
+            password="ClavePropietario123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        return self.propietario
+
+    def _post_selector(self, password):
+        request = self.factory.post(
+            "/sucursal/cambiar/",
+            {
+                "sucursal_id": str(self.sucursal_nueva.pk),
+                "password": password,
+            },
+        )
+        request.user = self.empleado
+        request.session = {}
+        with patch("apps.core.views.messages.error"), patch(
+            "apps.core.views.messages.success"
+        ), patch("apps.core.views.render", return_value=HttpResponse()):
+            return seleccionar_sucursal(request)
+
+    def test_selector_se_bloquea_exactamente_al_tercer_intento(self):
+        for intento in (1, 2):
+            self._post_selector("ContraseñaIncorrecta123!")
+            self.empleado.refresh_from_db()
+            self.assertFalse(self.empleado.selector_bloqueado)
+            self.assertEqual(self.empleado.intentos_cambio_sucursal, intento)
+
+        self._post_selector("ContraseñaIncorrecta123!")
+        self.empleado.refresh_from_db()
+        self.assertTrue(self.empleado.selector_bloqueado)
+        self.assertEqual(self.empleado.intentos_cambio_sucursal, 0)
+
+    def test_un_selector_bloqueado_no_acumula_mas_intentos(self):
+        with autorizar_cambios_bloqueo():
+            self.empleado.selector_bloqueado = True
+            self.empleado.save(update_fields=["selector_bloqueado"])
+
+        self._post_selector("ContraseñaIncorrecta123!")
+        self.empleado.refresh_from_db()
+        self.assertTrue(self.empleado.selector_bloqueado)
+        self.assertEqual(self.empleado.intentos_cambio_sucursal, 0)
+
+    def test_contrasena_correcta_cambia_sucursal_y_registra_auditoria(self):
+        response = self._post_selector("ClaveEmpleado123!")
+        self.empleado.refresh_from_db()
+        self.assertEqual(self.empleado.sucursal_actual_id, self.sucursal_nueva.pk)
+        self.assertEqual(
+            RegistroCambioSucursal.objects.filter(usuario=self.empleado).count(),
+            1,
+        )
+        self.assertEqual(response.status_code, 302)
