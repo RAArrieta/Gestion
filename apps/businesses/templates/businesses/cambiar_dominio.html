@@ -10,7 +10,7 @@
 
 <section>
     <h3>Dominio vigente</h3>
-    <p><strong>{{ dominio_actual.subdominio }} .{{ dominio_base }}</strong></p>
+    <p><strong>{{ dominio_actual.subdominio }}.{{ dominio_base }}</strong></p>
     <p>El cambio reserva el dominio anterior para que no pueda ser utilizado por otra empresa. Una vez confirmado, el acceso se realizará con el nuevo subdominio.</p>
 
     <h3>Solicitar cambio</h3>
@@ -20,7 +20,7 @@
         <label for="{{ form.subdominio.id_for_label }}">{{ form.subdominio.label }}</label>
         {{ form.subdominio }}
         {% for error in form.subdominio.errors %}<p role="alert">{{ error }}</p>{% endfor %}
-        <p> .{{ dominio_base }}</p>
+        <p>.{{ dominio_base }}</p>
         <button type="submit">Cambiar dominio</button>
     </form>
 </section>
@@ -34,8 +34,8 @@
             {% for cambio in historial %}
                 <tr>
                     <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
-                    <td>{{ cambio.subdominio_anterior }} .{{ dominio_base }}</td>
-                    <td>{{ cambio.subdominio_nuevo }} .{{ dominio_base }}</td>
+                    <td>{{ cambio.subdominio_anterior }}.{{ dominio_base }}</td>
+                    <td>{{ cambio.subdominio_nuevo }}.{{ dominio_base }}</td>
                     <td>{{ cambio.actor.username }}</td>
                 </tr>
             {% endfor %}
