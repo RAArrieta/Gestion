@@ -56,6 +56,17 @@ urlpatterns = [
         name="cambiar_permiso_estado",
     ),
 
+    path(
+        "usuarios/<int:usuario_id>/permiso-sucursales/",
+        views.cambiar_permiso_asignar_sucursales_vista,
+        name="cambiar_permiso_sucursales",
+    ),
+    path(
+        "usuarios/<int:usuario_id>/sucursales/",
+        views.gestionar_sucursales_usuario,
+        name="gestionar_sucursales_usuario",
+    ),
+
     # Desbloqueo de usuario
     path(
         "usuarios/<int:usuario_id>/desbloquear/",
