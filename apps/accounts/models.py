@@ -132,10 +132,11 @@ class Usuario(AbstractUser):
 
     def save(self, *args, **kwargs):
         if self.sucursal_actual_id:
-            sucursal_valida = (
-                self.empresa_id is not None
-                and self.sucursal_actual.empresa_id == self.empresa_id
-            )
+            from apps.businesses.models import Sucursal
+            sucursal_valida = Sucursal.objects.filter(
+                pk=self.sucursal_actual_id,
+                empresa_id=self.empresa_id,
+            ).exists()
             if not sucursal_valida:
                 raise ValidationError(
                     "La última sucursal utilizada debe pertenecer a la empresa del usuario."
