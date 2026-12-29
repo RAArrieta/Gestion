@@ -1,0 +1,26 @@
+{% extends 'core/base.html' %}
+{% block title %}Seleccionar sucursal | Gestia{% endblock title %}
+{% block section %}
+<div class="section-titulo-container">
+    <div class="section-titulo-btn-container"><h2 class="section-titulo">Cambiar sucursal</h2></div>
+    <hr class="section-linea">
+</div>
+{% if bloqueado %}
+    <p>El selector no está disponible temporalmente o requiere reactivación por un responsable autorizado.</p>
+{% else %}
+    <p>Por seguridad, confirmá tu contraseña para cambiar el contexto de trabajo.</p>
+    <form method="post">
+        {% csrf_token %}
+        <label for="sucursal_id">Sucursal</label>
+        <select id="sucursal_id" name="sucursal_id" required>
+            {% for sucursal in sucursales %}
+                <option value="{{ sucursal.pk }}" {% if sucursal.pk == sucursal_actual.pk %}selected{% endif %}>{{ sucursal.nombre }}</option>
+            {% endfor %}
+        </select>
+        <label for="password">Contraseña actual</label>
+        <input id="password" type="password" name="password" autocomplete="current-password" required>
+        <button type="submit">Cambiar sucursal</button>
+    </form>
+{% endif %}
+<a href="{% url 'core:home' %}">Volver al escritorio</a>
+{% endblock section %}
