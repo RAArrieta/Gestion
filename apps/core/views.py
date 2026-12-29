@@ -189,12 +189,21 @@ def seleccionar_sucursal(request):
     ahora = timezone.now()
     if usuario.selector_bloqueado_permanente:
         messages.error(request, "El selector está bloqueado. Contactá al Propietario o a un Administrador autorizado.")
-        return render(request, "core/seleccionar_sucursal.html", {"sucursales": sucursales, "bloqueado": True})
+        return render(request, "core/seleccionar_sucursal.html", {
+            "sucursales": sucursales, "bloqueado": True,
+            "puede_reactivar_propio_selector": (
+                usuario.rol == Usuario.Rol.PROPIETARIO
+                or (usuario.rol == Usuario.Rol.ADMINISTRADOR and usuario.puede_asignar_sucursales)
+            ),
+        })
 
     if usuario.bloqueo_selector_hasta and usuario.bloqueo_selector_hasta > ahora:
         restante = usuario.bloqueo_selector_hasta
         messages.error(request, f"El selector estará bloqueado hasta {timezone.localtime(restante):%d/%m/%Y %H:%M}.")
-        return render(request, "core/seleccionar_sucursal.html", {"sucursales": sucursales, "bloqueado": True})
+        return render(request, "core/seleccionar_sucursal.html", {
+            "sucursales": sucursales, "bloqueado": True,
+            "puede_reactivar_propio_selector": False,
+        })
 
     if request.method == "POST":
         sucursal = sucursales.filter(pk=request.POST.get("sucursal_id")).first()
