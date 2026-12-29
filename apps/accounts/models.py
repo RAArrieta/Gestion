@@ -98,9 +98,10 @@ class Usuario(AbstractUser):
     )
 
     intentos_cambio_sucursal = models.PositiveSmallIntegerField(default=0)
-    nivel_bloqueo_selector = models.PositiveSmallIntegerField(default=0)
-    bloqueo_selector_hasta = models.DateTimeField(null=True, blank=True)
-    selector_bloqueado_permanente = models.BooleanField(default=False)
+    selector_bloqueado = models.BooleanField(
+        default=False,
+        verbose_name="Selector de sucursales bloqueado",
+    )
 
     debe_cambiar_password = models.BooleanField(
         default=False,
@@ -169,9 +170,7 @@ class Usuario(AbstractUser):
                     "puede_asignar_sucursales",
                     "sucursal_actual_id",
                     "intentos_cambio_sucursal",
-                    "nivel_bloqueo_selector",
-                    "bloqueo_selector_hasta",
-                    "selector_bloqueado_permanente",
+                    "selector_bloqueado",
                     "intentos_fallidos",
                     "bloqueado_por_intentos",
                 )
@@ -238,9 +237,7 @@ class Usuario(AbstractUser):
                     "intentos_fallidos": self.intentos_fallidos,
                     "bloqueado_por_intentos": self.bloqueado_por_intentos,
                     "intentos_cambio_sucursal": self.intentos_cambio_sucursal,
-                    "nivel_bloqueo_selector": self.nivel_bloqueo_selector,
-                    "bloqueo_selector_hasta": self.bloqueo_selector_hasta,
-                    "selector_bloqueado_permanente": self.selector_bloqueado_permanente,
+                    "selector_bloqueado": self.selector_bloqueado,
                 }
 
                 if (
