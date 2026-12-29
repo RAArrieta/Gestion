@@ -182,6 +182,8 @@ class Usuario(AbstractUser):
                 campos_actualizados = (
                     set(update_fields) if update_fields is not None else None
                 )
+                if campos_actualizados is not None and "sucursal_actual" in campos_actualizados:
+                    campos_actualizados.add("sucursal_actual_id")
 
                 def debe_verificarse(campo):
                     return (
