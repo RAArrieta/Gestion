@@ -12,21 +12,33 @@ ACCIONES_PRODUCTOS = {
 
 
 def tiene_permiso_producto(*, usuario, sucursal, accion):
-    """Comprueba el permiso efectivo de Productos en la sucursal activa."""
+    """Comprueba el permiso efectivo consultando estados actuales en la base."""
     campo = ACCIONES_PRODUCTOS.get(accion)
     if campo is None:
         return False
-    if (
-        not getattr(usuario, "is_authenticated", False)
-        or not usuario.is_active
-        or usuario.empresa_id is None
-        or usuario.empresa_id != sucursal.empresa_id
-        or not sucursal.activa
-        or not sucursal.empresa.activa
-    ):
+    if not getattr(usuario, "is_authenticated", False) or not getattr(usuario, "pk", None):
         return False
-    if usuario.rol == Usuario.Rol.PROPIETARIO:
+
+    usuario_actual = Usuario.objects.filter(
+        pk=usuario.pk,
+        is_active=True,
+        empresa_id=getattr(sucursal, "empresa_id", None),
+    ).values("rol", "empresa_id").first()
+    if usuario_actual is None or not getattr(sucursal, "pk", None):
+        return False
+
+    sucursal_activa = Sucursal.objects.filter(
+        pk=sucursal.pk,
+        empresa_id=usuario_actual["empresa_id"],
+        activa=True,
+        empresa__activa=True,
+    ).exists()
+    if not sucursal_activa:
+        return False
+
+    if usuario_actual["rol"] == Usuario.Rol.PROPIETARIO:
         return True
+
     asignacion = AsignacionSucursal.objects.filter(
         usuario_id=usuario.pk,
         sucursal_id=sucursal.pk,
