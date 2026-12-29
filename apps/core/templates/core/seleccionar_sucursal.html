@@ -7,6 +7,12 @@
 </div>
 {% if bloqueado %}
     <p>El selector quedó bloqueado después de tres intentos fallidos. Podés seguir trabajando en tu sucursal actual. Para volver a cambiar de sucursal, solicitá el desbloqueo al Propietario o a un Administrador autorizado.</p>
+    {% if puede_reactivar_propio_selector %}
+        <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' request.user.id %}">
+            {% csrf_token %}
+            <button type="submit">Desbloquear mi selector</button>
+        </form>
+    {% endif %}
 
 {% else %}
     <p>Por seguridad, confirmá tu contraseña para cambiar el contexto de trabajo.</p>
