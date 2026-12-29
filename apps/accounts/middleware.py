@@ -131,3 +131,30 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
             return None
 
         return redirect("accounts:cambiar_password_inicial")
+
+        # No permitir operar en el escritorio ni en módulos empresariales
+        # sin una sucursal activa autorizada.
+        if usuario.empresa_id is not None:
+            from apps.accounts.models import Usuario
+            from apps.businesses.models import Sucursal, AsignacionSucursal
+
+            rutas_sin_contexto = {
+                "core:login", "core:logout", "core:seleccionar_sucursal",
+                "accounts:cambiar_password_inicial", "accounts:cambiar_password",
+            }
+            if nombre_ruta not in rutas_sin_contexto:
+                sucursales = Sucursal.objects.filter(
+                    empresa_id=usuario.empresa_id, activa=True, empresa__activa=True,
+                )
+                if usuario.rol == Usuario.Rol.PROPIETARIO:
+                    permitido = sucursales.filter(pk=usuario.sucursal_actual_id).exists()
+                else:
+                    permitido = AsignacionSucursal.objects.filter(
+                        usuario_id=usuario.pk, activa=True,
+                        sucursal_id=usuario.sucursal_actual_id,
+                        sucursal__activa=True, sucursal__empresa_id=usuario.empresa_id,
+                        sucursal__empresa__activa=True,
+                    ).exists()
+                if not permitido:
+                    return redirect("core:seleccionar_sucursal")
+
