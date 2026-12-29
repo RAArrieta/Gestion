@@ -262,6 +262,17 @@
                         únicamente cuentas con rol Empleado.
                     </p>
 
+                    <hr class="usuario-detalle-linea">
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Asignación de sucursales</span>
+                        {% if usuario.puede_asignar_sucursales %}
+                            <span class="usuario-detalle-badge activo">Permiso concedido</span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">Sin permiso</span>
+                        {% endif %}
+                    </div>
+                    <p>Este permiso permite al Administrador asignar y desasignar sucursales a los usuarios de la empresa.</p>
+
                 </section>
 
             {% endif %}
@@ -278,6 +289,14 @@
                     <i class="bi bi-arrow-left"></i>
                     Volver al listado
                 </a>
+
+                {% if request.user.rol == "propietario" or request.user.puede_asignar_sucursales %}
+                    {% if usuario.pk != request.user.pk and usuario.rol != "propietario" %}
+                        <a href="{% url 'accounts:gestionar_sucursales_usuario' usuario.id %}" class="usuario-detalle-btn editar">
+                            <i class="bi bi-diagram-3"></i> Administrar sucursales
+                        </a>
+                    {% endif %}
+                {% endif %}
 
                 {% if puede_editar %}
                     <a
@@ -379,6 +398,16 @@
                                 <i class="bi bi-person-check"></i>
                                 Otorgar permiso de activación
                             </button>
+                        {% endif %}
+                    </form>
+
+                    <!-- PERMISO DE ASIGNACIÓN DE SUCURSALES -->
+                    <form method="post" action="{% url 'accounts:cambiar_permiso_sucursales' usuario.id %}">
+                        {% csrf_token %}
+                        {% if usuario.puede_asignar_sucursales %}
+                            <button type="submit" class="usuario-detalle-btn desbloquear">Quitar permiso de sucursales</button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">Otorgar permiso de sucursales</button>
                         {% endif %}
                     </form>
 
