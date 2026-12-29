@@ -147,23 +147,14 @@
                     <div class="usuario-detalle-dato">
                         <span class="usuario-detalle-label">Selector de sucursales</span>
                         {% if usuario.selector_bloqueado %}
-                            <span class="usuario-detalle-badge bloqueado">Bloqueo permanente</span>
-                        {% elif usuario.nivel_bloqueo_selector > 0 %}
-                            <span class="usuario-detalle-badge bloqueado">Bloqueo temporal</span>
+                            <span class="usuario-detalle-badge bloqueado">Bloqueado</span>
                         {% else %}
                             <span class="usuario-detalle-badge sin-bloqueo">Habilitado</span>
                         {% endif %}
                     </div>
                     <div class="usuario-detalle-dato">
                         <span class="usuario-detalle-label">Seguridad</span>
-                        {% if puede_reactivar_selector %}
-                    <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' usuario.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="usuario-detalle-btn desbloquear">Desbloquear selector de sucursales</button>
-                    </form>
-                {% endif %}
-
-                {% if usuario.bloqueado_por_intentos %}
+                        {% if usuario.bloqueado_por_intentos %}
                             <span class="usuario-detalle-badge bloqueado">
                                 Bloqueado
                             </span>
