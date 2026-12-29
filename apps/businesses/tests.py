@@ -2261,7 +2261,7 @@ class AsignacionSucursalSeguridadTests(TestCase):
         with autorizar_cambios_bloqueo():
             self.empleado.selector_bloqueado = True
             self.empleado.save(update_fields=[
-                "selector_bloqueado_permanente",
+                "selector_bloqueado",
             ])
         desbloquear_selector_sucursales(
             usuario_id=self.empleado.pk,
