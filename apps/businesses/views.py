@@ -42,6 +42,7 @@ def cambiar_dominio(request):
     ):
         raise PermissionDenied
 
+    dominio_base = getattr(settings, "GESTIA_DOMINIO_BASE", "gestia.com").strip().lower().strip(".")
     dominio_actual = DominioEmpresa.objects.filter(
         empresa_id=actor.empresa_id, vigente=True,
     ).first()
@@ -63,7 +64,7 @@ def cambiar_dominio(request):
             else:
                 messages.success(
                     request,
-                    f"El dominio cambió correctamente. El nuevo acceso es {nuevo.subdominio}.gestia.com.",
+                    f"El dominio cambió correctamente. El nuevo acceso es {nuevo.subdominio}.{dominio_base}.",
                 )
                 dominio_base = getattr(settings, "GESTIA_DOMINIO_BASE", "gestia.com").strip().lower().strip(".")
                 nuevo_host = f"{nuevo.subdominio}.{dominio_base}"
@@ -84,4 +85,5 @@ def cambiar_dominio(request):
         "form": form,
         "dominio_actual": dominio_actual,
         "historial": historial,
+        "dominio_base": dominio_base,
     })
