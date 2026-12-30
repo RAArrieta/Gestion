@@ -95,6 +95,7 @@ class CambiarDominioVistaTests(TestCase):
             actor=self.propietario,
             permitir=True,
         )
+        administrador.refresh_from_db()
         response = self._post(administrador, "dominio-autorizado")
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertIn("dominio-autorizado.localhost", response["Location"])
