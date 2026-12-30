@@ -124,11 +124,11 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
                 return redirect("accounts:cambiar_password_inicial")
             return None
 
-        # El selector y las rutas de cambio de contraseña no requieren
-        # tener una sucursal seleccionada.
+        # Estas operaciones no requieren una sucursal operativa.
         rutas_sin_contexto = {
             "core:login",
             "core:logout",
+            "core:sin_sucursales",
             "core:seleccionar_sucursal",
             "accounts:cambiar_password",
             "accounts:cambiar_password_inicial",
@@ -137,11 +137,6 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
             "businesses:crear_sucursal",
         }
         if nombre_ruta in rutas_sin_contexto:
-            return None
-
-        # Las pantallas de administración de cuentas y asignaciones no son
-        # módulos operativos: conservan sus propios controles de autorización.
-        if nombre_ruta and nombre_ruta.startswith("accounts:"):
             return None
 
         from apps.accounts.models import Usuario
@@ -153,20 +148,42 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
             activa=True,
         )
         if usuario.rol == Usuario.Rol.PROPIETARIO:
-            permitido = sucursales_activas.filter(
-                pk=usuario.sucursal_actual_id
-            ).exists()
+            sucursales_disponibles = sucursales_activas
         else:
-            permitido = AsignacionSucursal.objects.filter(
+            ids_asignados = AsignacionSucursal.objects.filter(
                 usuario_id=usuario.pk,
                 activa=True,
-                sucursal_id=usuario.sucursal_actual_id,
                 sucursal__activa=True,
                 sucursal__empresa_id=usuario.empresa_id,
                 sucursal__empresa__activa=True,
-            ).exists()
+            ).values_list("sucursal_id", flat=True)
+            sucursales_disponibles = sucursales_activas.filter(
+                pk__in=ids_asignados
+            )
 
-        if not permitido:
-            return redirect("core:seleccionar_sucursal")
+        cantidad_disponibles = sucursales_disponibles.count()
+
+        # Sin sucursales disponibles no se permite entrar a módulos operativos.
+        # Propietarios y Administradores conservan las pantallas de gestión
+        # necesarias para corregir asignaciones o administrar la empresa.
+        if cantidad_disponibles == 0:
+            es_responsable = usuario.rol in (
+                Usuario.Rol.PROPIETARIO,
+                Usuario.Rol.ADMINISTRADOR,
+            )
+            if nombre_ruta and nombre_ruta.startswith("accounts:") and es_responsable:
+                return None
+            return redirect("core:sin_sucursales")
+
+        # Si la sucursal de la sesión fue desactivada o desasignada,
+        # se abandona inmediatamente ese contexto. El escritorio elegirá
+        # una sucursal válida disponible.
+        sucursal_actual_valida = sucursales_disponibles.filter(
+            pk=usuario.sucursal_actual_id
+        ).exists()
+        if not sucursal_actual_valida:
+            if nombre_ruta and nombre_ruta.startswith("accounts:"):
+                return redirect("core:home")
+            return redirect("core:home")
 
         return None
