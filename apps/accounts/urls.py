@@ -62,6 +62,16 @@ urlpatterns = [
         name="cambiar_permiso_sucursales",
     ),
     path(
+        "usuarios/<int:usuario_id>/permiso-crear-sucursales/",
+        views.cambiar_permiso_crear_sucursales_vista,
+        name="cambiar_permiso_crear_sucursales",
+    ),
+    path(
+        "usuarios/<int:usuario_id>/permiso-cambiar-dominio/",
+        views.cambiar_permiso_cambiar_dominio_vista,
+        name="cambiar_permiso_cambiar_dominio",
+    ),
+    path(
         "usuarios/<int:usuario_id>/sucursales/",
         views.gestionar_sucursales_usuario,
         name="gestionar_sucursales_usuario",
