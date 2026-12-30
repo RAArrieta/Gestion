@@ -1,38 +1,52 @@
-
-/* =========================
-   MENÚ LATERAL
-========================= */
-
-
+/* =====================================================
+   NAVEGACIÓN LATERAL
+===================================================== */
 .menu-container {
-    width: 220px;
-    min-width: 180px;
-    max-width: 220px;
-    flex: 0 1 220px;
-
+    width: 224px;
+    min-width: 200px;
+    max-width: 224px;
+    flex: 0 0 224px;
     min-height: 0;
-    padding: 18px;
-
-    border-radius: 5px;
-    background-color: #fcfcfc;
-
+    padding: 22px 14px;
+    border: 1px solid var(--gestia-border);
+    border-radius: var(--gestia-radius);
+    background: var(--gestia-surface);
+    box-shadow: var(--gestia-shadow);
     overflow-y: auto;
     overflow-x: hidden;
 }
 
-
-
-/* =========================
-   LISTA DE NAVEGACIÓN
-========================= */
-
 .menu-list {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 5px;
 }
 
-.menu-list li a {
+.menu-list li a,
+.menu-list li button {
     display: block;
-    color: #333;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #526577;
+    font-size: 0.9rem;
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.18s ease, background-color 0.18s ease, padding 0.18s ease;
+}
+
+.menu-list li a:hover,
+.menu-list li button:hover {
+    padding-left: 16px;
+    color: var(--gestia-blue);
+    background: var(--gestia-blue-soft);
+}
+
+@media screen and (max-width: 1100px) {
+    .menu-container {
+        display: none;
+    }
 }
