@@ -1748,6 +1748,49 @@ class CambiarDominioEmpresaTests(TestCase):
             0,
         )
 
+    def test_empresa_puede_recuperar_su_subdominio_historico(self):
+        dominio_intermedio = cambiar_dominio_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.actor,
+            nuevo_subdominio="quijote",
+        )
+
+        dominio_recuperado = cambiar_dominio_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.actor,
+            nuevo_subdominio="sancho",
+        )
+
+        self.dominio_anterior.refresh_from_db()
+        dominio_intermedio.refresh_from_db()
+
+        self.assertEqual(dominio_recuperado.pk, self.dominio_anterior.pk)
+        self.assertEqual(dominio_recuperado.subdominio, "sancho")
+        self.assertTrue(dominio_recuperado.vigente)
+        self.assertFalse(dominio_intermedio.vigente)
+        self.assertEqual(
+            DominioEmpresa.objects.filter(empresa=self.empresa).count(),
+            2,
+        )
+        self.assertEqual(
+            DominioEmpresa.objects.filter(
+                empresa=self.empresa,
+                vigente=True,
+            ).count(),
+            1,
+        )
+
+        historial = list(
+            RegistroCambioDominio.objects.filter(
+                empresa=self.empresa,
+            ).order_by("fecha_hora")
+        )
+        self.assertEqual(len(historial), 2)
+        self.assertEqual(historial[1].dominio_anterior, dominio_intermedio)
+        self.assertEqual(historial[1].dominio_nuevo, self.dominio_anterior)
+        self.assertEqual(historial[1].subdominio_anterior, "quijote")
+        self.assertEqual(historial[1].subdominio_nuevo, "sancho")
+
     def test_rechazar_subdominio_historico_reservado(self):
         otra_empresa, _, dominio_anterior = registrar_empresa(
             datos_empresa={
