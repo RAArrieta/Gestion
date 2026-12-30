@@ -1333,3 +1333,13 @@ class PermisosDelegadosSucursalesDominioTests(TestCase):
                 actor=self.administrador,
                 permitir=True,
             )
+
+    def test_orm_directo_no_puede_modificar_permisos_delegados(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.administrador.pk).update(
+                puede_crear_sucursales=True,
+            )
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.administrador.pk).update(
+                puede_cambiar_dominio=True,
+            )
