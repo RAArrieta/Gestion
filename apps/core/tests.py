@@ -238,6 +238,22 @@ class ControlAccesoPorSucursalTests(TestCase):
                     reverse("core:sin_sucursales"),
                 )
 
+                # Tampoco puede administrar sucursales, dominio ni historiales.
+                for ruta in (
+                    "businesses:crear_sucursal",
+                    "businesses:cambiar_dominio",
+                    "businesses:historial_empresa",
+                ):
+                    response = self.client.get(
+                        reverse(ruta),
+                        HTTP_HOST=self.host,
+                    )
+                    self.assertEqual(response.status_code, 302)
+                    self.assertEqual(
+                        response.url,
+                        reverse("core:sin_sucursales"),
+                    )
+
                 # La cuenta conserva el acceso a su propia contraseña.
                 response = self.client.get(
                     reverse("accounts:cambiar_password"),
