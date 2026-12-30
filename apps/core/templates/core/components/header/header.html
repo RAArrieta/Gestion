@@ -11,6 +11,12 @@
         <div class="user-container">
             <span class="user">{{ request.user.username }}</span>
             <span class="user">{{ request.user.get_rol_display }}</span>
+            {% if request.user.empresa_id and cantidad_sucursales_disponibles > 1 %}
+                <a class="user" href="{% url 'core:seleccionar_sucursal' %}">
+                    {% if request.user.sucursal_actual %}{{ request.user.sucursal_actual.nombre }}{% else %}Seleccionar sucursal{% endif %}
+                    <i class="bi bi-chevron-down"></i>
+                </a>
+            {% endif %}
 
             <form method="post" action="{% url 'core:logout' %}">
                 {% csrf_token %}

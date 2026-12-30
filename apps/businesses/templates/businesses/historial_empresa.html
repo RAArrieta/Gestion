@@ -1,0 +1,67 @@
+{% extends 'core/base.html' %}
+{% block title %}Historiales de la empresa | Gestia{% endblock %}
+{% block section %}
+<div class="section-titulo-container">
+    <div class="section-titulo-btn-container"><h2 class="section-titulo">Historiales de la empresa</h2></div>
+    <hr class="section-linea">
+</div>
+
+<section>
+    <h3>Cambios de asignaciones de sucursales</h3>
+    {% if cambios_asignacion %}
+        <table>
+            <thead><tr><th>Fecha</th><th>Usuario</th><th>Sucursal</th><th>Responsable</th><th>Resultado</th></tr></thead>
+            <tbody>
+            {% for cambio in cambios_asignacion %}
+                <tr>
+                    <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
+                    <td>{{ cambio.usuario.username }}</td>
+                    <td>{{ cambio.sucursal.nombre }}</td>
+                    <td>{{ cambio.actor.username }}</td>
+                    <td>{% if cambio.estado_nuevo %}Asignada{% else %}Desasignada{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}<p>No hay cambios de asignaciones registrados.</p>{% endif %}
+</section>
+
+<section>
+    <h3>Activaciones y desactivaciones</h3>
+    {% if cambios_estado %}
+        <table>
+            <thead><tr><th>Fecha</th><th>Elemento</th><th>Responsable central</th><th>Estado anterior</th><th>Estado nuevo</th></tr></thead>
+            <tbody>
+            {% for cambio in cambios_estado %}
+                <tr>
+                    <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
+                    <td>{% if cambio.sucursal %}Sucursal: {{ cambio.sucursal.nombre }}{% else %}Empresa{% endif %}</td>
+                    <td>{{ cambio.actor.username }}</td>
+                    <td>{% if cambio.estado_anterior %}Activa{% else %}Inactiva{% endif %}</td>
+                    <td>{% if cambio.estado_nuevo %}Activa{% else %}Inactiva{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}<p>No hay cambios de estado registrados.</p>{% endif %}
+</section>
+
+<section>
+    <h3>Cambios de dominio</h3>
+    {% if cambios_dominio %}
+        <table>
+            <thead><tr><th>Fecha</th><th>Dominio anterior</th><th>Dominio nuevo</th><th>Responsable</th></tr></thead>
+            <tbody>
+            {% for cambio in cambios_dominio %}
+                <tr>
+                    <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
+                    <td>{{ cambio.subdominio_anterior }}.{{ dominio_base }}</td>
+                    <td>{{ cambio.subdominio_nuevo }}.{{ dominio_base }}</td>
+                    <td>{{ cambio.actor.username }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}<p>No hay cambios de dominio registrados.</p>{% endif %}
+</section>
+{% endblock %}

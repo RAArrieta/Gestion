@@ -1,7 +1,90 @@
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from django.contrib.auth.base_user import BaseUserManager
+from django.core.exceptions import ValidationError
+from django.db import models
 
 
-class UsuarioManager(BaseUserManager):
+_cambios_bloqueo_autorizados = ContextVar(
+    "cambios_bloqueo_autorizados", default=False
+)
+
+
+@contextmanager
+def autorizar_cambios_bloqueo():
+    token = _cambios_bloqueo_autorizados.set(True)
+    try:
+        yield
+    finally:
+        _cambios_bloqueo_autorizados.reset(token)
+
+
+def cambio_bloqueo_autorizado():
+    return _cambios_bloqueo_autorizados.get()
+
+
+class UsuarioQuerySet(models.QuerySet):
+    """Bloquea atajos ORM que alteren identidad o privilegios de cuentas."""
+
+    CAMPOS_PROTEGIDOS = {
+        "username",
+        "empresa",
+        "empresa_id",
+        "rol",
+        "is_staff",
+        "is_superuser",
+        "password",
+        "groups",
+        "user_permissions",
+        "puede_editar_datos_usuarios",
+        "puede_crear_usuarios",
+        "debe_cambiar_password",
+        "is_active",
+        "puede_activar_desactivar_usuarios",
+        "puede_asignar_sucursales",
+        "puede_crear_sucursales",
+        "puede_cambiar_dominio",
+        "sucursal_actual",
+        "sucursal_actual_id",
+        "intentos_cambio_sucursal",
+        "selector_bloqueado",
+        "intentos_fallidos",
+        "bloqueado_por_intentos",
+    }
+
+    def update(self, **kwargs):
+        campos_protegidos = self.CAMPOS_PROTEGIDOS.intersection(kwargs)
+        campos_bloqueo = {
+            "intentos_fallidos", "bloqueado_por_intentos",
+            "intentos_cambio_sucursal", "selector_bloqueado",
+        }
+
+        if campos_protegidos and not (
+            campos_protegidos.issubset(campos_bloqueo)
+            and _cambios_bloqueo_autorizados.get()
+        ):
+            raise ValidationError(
+                "La identidad, los permisos y el bloqueo de usuarios deben "
+                "modificarse mediante operaciones autorizadas."
+            )
+        return super().update(**kwargs)
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        if self.CAMPOS_PROTEGIDOS.intersection(fields):
+            raise ValidationError(
+                "La identidad, los permisos y el bloqueo de usuarios no admiten "
+                "modificaciones masivas."
+            )
+        return super().bulk_update(objs, fields, batch_size=batch_size)
+
+    def bulk_create(self, objs, *args, **kwargs):
+        raise ValidationError(
+            "Los usuarios deben crearse mediante el administrador de usuarios."
+        )
+
+
+class UsuarioManager(BaseUserManager.from_queryset(UsuarioQuerySet)):
 
     def create_user(self, username, password=None, **extra_fields):
 

@@ -1,0 +1,9 @@
+{% extends 'core/base.html' %}
+{% block title %}Nueva sucursal | Gestia{% endblock %}
+{% block section %}
+<div class="section-titulo-container"><div class="section-titulo-btn-container"><h2 class="section-titulo">Sucursales de {{ empresa.nombre }}</h2></div><hr class="section-linea"></div>
+<p>Las sucursales nuevas se crean inactivas y requieren activación del administrador central.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Registrar sucursal</button></form>
+<h3>Sucursales registradas</h3>
+<ul>{% for sucursal in sucursales %}<li>{{ sucursal.nombre }} — {% if sucursal.activa %}Activa{% else %}Pendiente de activación{% endif %}</li>{% empty %}<li>No hay sucursales.</li>{% endfor %}</ul>
+{% endblock %}

@@ -2,6 +2,7 @@
 
 <div class="header-button-container">
 
+    {% if cantidad_sucursales_disponibles > 1 %}
     <button class="abrir-sucursal" type="button" data-target="#panel-sucursales">
         <img src="{% static 'core/img/sucursal.svg' %}" alt="Sucursal">
     </button>
@@ -17,6 +18,7 @@
             <li><button class="section-btn">Sucursal 3</button></li>
         </ul>
     </aside>
+    {% endif %}
 
 
 
@@ -45,6 +47,7 @@
     <nav class="panel-nav" id="nav-menu">
         <button class="cerrar-menu" type="button"><i class="bi bi-x"></i></button>
         <ul class="nav-list">    
+            {% if cantidad_sucursales_disponibles > 0 %}
             <li><a href="#">Escritorio</a></li>
             <li><a href="#">Caja</a></li>
             <li><a href="#">Pedidos</a></li>
@@ -55,6 +58,7 @@
             <li><a href="#">Tesoreria</a></li>   
             <li><a href="#">Notificaciones</a></li>
             <li><a href="#">Ayuda</a></li>
+            {% endif %}
 
             {% if user.is_authenticated %}
                 {% if user.rol == "propietario" or user.rol == "administrador" %}
@@ -63,6 +67,15 @@
                             Usuarios
                         </a>
                     </li>
+                {% endif %}
+                {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
+                    <li><a href="{% url 'businesses:cambiar_dominio' %}">Cambiar dominio</a></li>
+                {% endif %}
+                {% if user.rol == "propietario" or user.puede_crear_sucursales %}
+                    <li><a href="{% url 'businesses:crear_sucursal' %}">Administrar sucursales</a></li>
+                {% endif %}
+                {% if user.rol == "propietario" or user.rol == "administrador" %}
+                    <li><a href="{% url 'businesses:historial_empresa' %}">Historiales</a></li>
                 {% endif %}
             {% endif %}
 

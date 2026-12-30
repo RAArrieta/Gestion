@@ -145,6 +145,14 @@
                     </div>
 
                     <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Selector de sucursales</span>
+                        {% if usuario.selector_bloqueado %}
+                            <span class="usuario-detalle-badge bloqueado">Bloqueado</span>
+                        {% else %}
+                            <span class="usuario-detalle-badge sin-bloqueo">Habilitado</span>
+                        {% endif %}
+                    </div>
+                    <div class="usuario-detalle-dato">
                         <span class="usuario-detalle-label">Seguridad</span>
                         {% if usuario.bloqueado_por_intentos %}
                             <span class="usuario-detalle-badge bloqueado">
@@ -246,6 +254,55 @@
                         nuevos usuarios con rol Empleado.
                     </p>
 
+                    <hr class="usuario-detalle-linea">
+
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Activación y desactivación de cuentas de Empleados</span>
+                        {% if usuario.puede_activar_desactivar_usuarios %}
+                            <span class="usuario-detalle-badge activo">Permiso concedido</span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">Sin permiso</span>
+                        {% endif %}
+                    </div>
+
+                    <p>
+                        Este permiso permite al Administrador activar y desactivar
+                        únicamente cuentas con rol Empleado.
+                    </p>
+
+                    <hr class="usuario-detalle-linea">
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Asignación de sucursales</span>
+                        {% if usuario.puede_asignar_sucursales %}
+                            <span class="usuario-detalle-badge activo">Permiso concedido</span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">Sin permiso</span>
+                        {% endif %}
+                    </div>
+                    <p>Este permiso permite al Administrador asignar y desasignar sucursales a los usuarios de la empresa.</p>
+
+                    <hr class="usuario-detalle-linea">
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Crear sucursales</span>
+                        {% if usuario.puede_crear_sucursales %}
+                            <span class="usuario-detalle-badge activo">Permiso concedido</span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">Sin permiso</span>
+                        {% endif %}
+                    </div>
+                    <p>Este permiso permite al Administrador registrar nuevas sucursales, que quedarán pendientes de activación central.</p>
+
+                    <hr class="usuario-detalle-linea">
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Cambiar dominio de la empresa</span>
+                        {% if usuario.puede_cambiar_dominio %}
+                            <span class="usuario-detalle-badge activo">Permiso concedido</span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">Sin permiso</span>
+                        {% endif %}
+                    </div>
+                    <p>Este permiso permite al Administrador cambiar el subdominio de acceso de la empresa.</p>
+
                 </section>
 
             {% endif %}
@@ -254,7 +311,6 @@
 
             <!-- ACCIONES -->
             <div class="usuario-detalle-acciones">
-
                 <a
                     href="{% url 'accounts:lista_usuarios' %}"
                     class="usuario-detalle-btn volver"
@@ -262,6 +318,14 @@
                     <i class="bi bi-arrow-left"></i>
                     Volver al listado
                 </a>
+
+                {% if request.user.rol == "propietario" or request.user.puede_asignar_sucursales %}
+                    {% if usuario.pk != request.user.pk and usuario.rol != "propietario" %}
+                        <a href="{% url 'accounts:gestionar_sucursales_usuario' usuario.id %}" class="usuario-detalle-btn editar">
+                            <i class="bi bi-diagram-3"></i> Administrar sucursales
+                        </a>
+                    {% endif %}
+                {% endif %}
 
                 {% if puede_editar %}
                     <a
@@ -271,6 +335,39 @@
                         <i class="bi bi-pencil"></i>
                         Editar usuario
                     </a>
+                {% endif %}
+
+                {% if puede_cambiar_estado %}
+                    <form
+                        method="post"
+                        action="{% url 'accounts:cambiar_estado_usuario' usuario.id %}"
+                    >
+                        {% csrf_token %}
+                        {% if usuario.is_active %}
+                            <button
+                                type="submit"
+                                class="usuario-detalle-btn desbloquear"
+                                onclick="return confirm('¿Querés desactivar esta cuenta?');"
+                            >
+                                <i class="bi bi-person-x"></i>
+                                Desactivar cuenta
+                            </button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">
+                                <i class="bi bi-person-check"></i>
+                                Activar cuenta
+                            </button>
+                        {% endif %}
+                    </form>
+                {% endif %}
+
+                {% if puede_reactivar_selector %}
+                    <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' usuario.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="usuario-detalle-btn editar">
+                            <i class="bi bi-unlock"></i> Reactivar selector de sucursales
+                        </button>
+                    </form>
                 {% endif %}
 
                 {% if puede_restablecer_password %}
@@ -321,6 +418,55 @@
                             </button>
                         {% endif %}
 
+                    </form>
+
+                    <!-- PERMISO DE ACTIVACIÓN Y DESACTIVACIÓN -->
+                    <form
+                        method="post"
+                        action="{% url 'accounts:cambiar_permiso_estado' usuario.id %}"
+                    >
+                        {% csrf_token %}
+                        {% if usuario.puede_activar_desactivar_usuarios %}
+                            <button type="submit" class="usuario-detalle-btn desbloquear">
+                                <i class="bi bi-person-x"></i>
+                                Quitar permiso de activación
+                            </button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">
+                                <i class="bi bi-person-check"></i>
+                                Otorgar permiso de activación
+                            </button>
+                        {% endif %}
+                    </form>
+
+                    <!-- PERMISO DE ASIGNACIÓN DE SUCURSALES -->
+                    <form method="post" action="{% url 'accounts:cambiar_permiso_sucursales' usuario.id %}">
+                        {% csrf_token %}
+                        {% if usuario.puede_asignar_sucursales %}
+                            <button type="submit" class="usuario-detalle-btn desbloquear">Quitar permiso de sucursales</button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">Otorgar permiso de sucursales</button>
+                        {% endif %}
+                    </form>
+
+                    <!-- PERMISO PARA CREAR SUCURSALES -->
+                    <form method="post" action="{% url 'accounts:cambiar_permiso_crear_sucursales' usuario.id %}">
+                        {% csrf_token %}
+                        {% if usuario.puede_crear_sucursales %}
+                            <button type="submit" class="usuario-detalle-btn desbloquear">Quitar permiso para crear sucursales</button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">Otorgar permiso para crear sucursales</button>
+                        {% endif %}
+                    </form>
+
+                    <!-- PERMISO PARA CAMBIAR DOMINIO -->
+                    <form method="post" action="{% url 'accounts:cambiar_permiso_cambiar_dominio' usuario.id %}">
+                        {% csrf_token %}
+                        {% if usuario.puede_cambiar_dominio %}
+                            <button type="submit" class="usuario-detalle-btn desbloquear">Quitar permiso para cambiar dominio</button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">Otorgar permiso para cambiar dominio</button>
+                        {% endif %}
                     </form>
 
                     <!-- PERMISO DE CREACIÓN -->

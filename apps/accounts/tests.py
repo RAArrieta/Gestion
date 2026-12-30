@@ -2,15 +2,24 @@ from django.contrib.auth import authenticate
 from django.test import TestCase, RequestFactory
 from django.urls import reverse
 
-from apps.accounts.models import Usuario
+from apps.accounts.models import Usuario, autorizar_cambios_cuenta
+from apps.accounts.managers import autorizar_cambios_bloqueo
 from apps.businesses.services import (
     registrar_empresa,
     activar_empresa,
+    activar_sucursal,
 )
+from apps.businesses.assignment_services import asignar_usuario_sucursal
 
 from django.core.exceptions import PermissionDenied, ValidationError
 
-from apps.accounts.services import desbloquear_usuario
+from apps.accounts.services import (
+    desbloquear_usuario,
+    activar_usuario,
+    desactivar_usuario,
+    cambiar_permiso_activar_desactivar_usuarios,
+    restablecer_password_usuario,
+)
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
@@ -153,14 +162,31 @@ class AutenticacionEmpresaTests(TestCase):
 
     def test_usuario_bloqueado_no_puede_autenticarse(self):
 
-        self.usuario.intentos_fallidos = 3
-        self.usuario.bloqueado_por_intentos = True
-        self.usuario.save(
-            update_fields=[
-                "intentos_fallidos",
-                "bloqueado_por_intentos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+
+
+            self.usuario.intentos_fallidos = 3
+
+
+            self.usuario.bloqueado_por_intentos = True
+
+
+            self.usuario.save(
+
+
+                update_fields=[
+
+
+                    "intentos_fallidos",
+
+
+                    "bloqueado_por_intentos",
+
+
+                ]
+
+
+            )
 
         usuario = self.autenticar_empresa(
             "ClaveEmpresaPrueba123!"
@@ -170,8 +196,7 @@ class AutenticacionEmpresaTests(TestCase):
 
     def test_usuario_inactivo_no_puede_autenticarse(self):
 
-        self.usuario.is_active = False
-        self.usuario.save(update_fields=["is_active"])
+        desactivar_usuario(usuario_id=self.usuario.pk, actor=self.admin)
 
         usuario = self.autenticar_empresa("incorrecta")
 
@@ -189,14 +214,31 @@ class AutenticacionEmpresaTests(TestCase):
             "apps.accounts.backends.AutenticacionEmpresaBackend",
         )
 
-        self.usuario.intentos_fallidos = 3
-        self.usuario.bloqueado_por_intentos = True
-        self.usuario.save(
-            update_fields=[
-                "intentos_fallidos",
-                "bloqueado_por_intentos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+
+
+            self.usuario.intentos_fallidos = 3
+
+
+            self.usuario.bloqueado_por_intentos = True
+
+
+            self.usuario.save(
+
+
+                update_fields=[
+
+
+                    "intentos_fallidos",
+
+
+                    "bloqueado_por_intentos",
+
+
+                ]
+
+
+            )
 
         response = self.client.get(
             reverse("core:home"),
@@ -270,14 +312,31 @@ class DesbloquearUsuarioTests(TestCase):
             rol=Usuario.Rol.EMPLEADO,
         )
 
-        self.usuario.intentos_fallidos = 3
-        self.usuario.bloqueado_por_intentos = True
-        self.usuario.save(
-            update_fields=[
-                "intentos_fallidos",
-                "bloqueado_por_intentos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+
+
+            self.usuario.intentos_fallidos = 3
+
+
+            self.usuario.bloqueado_por_intentos = True
+
+
+            self.usuario.save(
+
+
+                update_fields=[
+
+
+                    "intentos_fallidos",
+
+
+                    "bloqueado_por_intentos",
+
+
+                ]
+
+
+            )
 
         self.propietario = Usuario.objects.create_user(
             username="propietario_prueba",
@@ -348,14 +407,15 @@ class DesbloquearUsuarioTests(TestCase):
 
     def test_no_se_puede_desbloquear_usuario_que_no_esta_bloqueado(self):
 
-        self.usuario.bloqueado_por_intentos = False
-        self.usuario.intentos_fallidos = 0
-        self.usuario.save(
-            update_fields=[
-                "bloqueado_por_intentos",
-                "intentos_fallidos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+            self.usuario.bloqueado_por_intentos = False
+            self.usuario.intentos_fallidos = 0
+            self.usuario.save(
+                update_fields=[
+                    "bloqueado_por_intentos",
+                    "intentos_fallidos",
+                ]
+            )
 
         with self.assertRaises(ValidationError):
             desbloquear_usuario(
@@ -365,8 +425,7 @@ class DesbloquearUsuarioTests(TestCase):
 
     def test_desbloquear_no_reactiva_usuario_inactivo(self):
 
-        self.usuario.is_active = False
-        self.usuario.save(update_fields=["is_active"])
+        desactivar_usuario(usuario_id=self.usuario.pk, actor=self.admin)
 
         usuario = desbloquear_usuario(
             usuario_id=self.usuario.pk,
@@ -395,8 +454,8 @@ class DesbloquearUsuarioTests(TestCase):
         self.assertTrue(self.usuario.bloqueado_por_intentos)
 
     def test_propietario_inactivo_no_puede_desbloquear(self):
-        self.propietario.is_active = False
-        self.propietario.save(update_fields=["is_active"])
+        Usuario.objects.create_user(username="segundo_propietario_prueba", password="ClavePropietario123!", empresa=self.empresa, rol=Usuario.Rol.PROPIETARIO)
+        desactivar_usuario(usuario_id=self.propietario.pk, actor=self.admin)
 
         with self.assertRaises(PermissionDenied):
             desbloquear_usuario(
@@ -434,6 +493,10 @@ class GestionUsuariosVistasTests(TestCase):
             empresa_id=self.empresa.pk,
             actor=self.admin_central,
         )
+        activar_sucursal(
+            sucursal_id=self.sucursal.pk,
+            actor=self.admin_central,
+        )
 
         self.propietario = Usuario.objects.create_user(
             username="propietario_vistas",
@@ -456,20 +519,41 @@ class GestionUsuariosVistasTests(TestCase):
             rol=Usuario.Rol.EMPLEADO,
         )
 
+        # La prueba de permisos debe superar primero el control de sucursales.
+        asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.propietario,
+        )
+        asignar_usuario_sucursal(
+            usuario_id=self.administrador.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.propietario,
+        )
+
         self.usuario_bloqueado = Usuario.objects.create_user(
             username="bloqueado_vistas",
             password="Clave123!",
             empresa=self.empresa,
             rol=Usuario.Rol.EMPLEADO,
         )
-        self.usuario_bloqueado.intentos_fallidos = 3
-        self.usuario_bloqueado.bloqueado_por_intentos = True
-        self.usuario_bloqueado.save(
-            update_fields=[
-                "intentos_fallidos",
-                "bloqueado_por_intentos",
-            ]
-        )
+        with autorizar_cambios_bloqueo():
+
+            self.usuario_bloqueado.intentos_fallidos = 3
+
+            self.usuario_bloqueado.bloqueado_por_intentos = True
+
+            self.usuario_bloqueado.save(
+
+                update_fields=[
+
+                    "intentos_fallidos",
+
+                    "bloqueado_por_intentos",
+
+                ]
+
+            )
 
         self.otra_empresa, self.otra_sucursal, self.otro_dominio = (
             registrar_empresa(
@@ -510,6 +594,17 @@ class GestionUsuariosVistasTests(TestCase):
             self.backend,
         )
 
+        # En el flujo real, el usuario pasa por el escritorio al iniciar
+        # sesión; allí se establece su sucursal actual antes de navegar.
+        respuesta_home = self.client.get(
+            reverse("core:home"),
+            HTTP_HOST=host,
+        )
+        if respuesta_home.status_code != 200:
+            raise AssertionError(
+                "El usuario de prueba no pudo establecer su sucursal actual."
+            )
+
         return self.client.get(
             reverse("accounts:lista_usuarios"),
             HTTP_HOST=host,
@@ -533,20 +628,24 @@ class GestionUsuariosVistasTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_no_puede_ingresar_desde_otro_subdominio(self):
-        response = self.ingresar_como(
-            self.propietario,
-            host="otra.localhost",
-        )
-
-        self.assertEqual(response.status_code, 403)
-
-    def test_no_puede_ver_usuario_de_otra_empresa(self):
+        # La sesión se inicia en el dominio legítimo; luego se intenta
+        # reutilizarla desde un subdominio perteneciente a otra empresa.
         iniciar_sesion_cliente(
             self.client,
             self.propietario,
             "pruebas.localhost",
             self.backend,
         )
+
+        response = self.client.get(
+            reverse("accounts:lista_usuarios"),
+            HTTP_HOST="otra.localhost",
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_no_puede_ver_usuario_de_otra_empresa(self):
+        self.ingresar_como(self.propietario)
 
         response = self.client.get(
             reverse(
@@ -559,12 +658,7 @@ class GestionUsuariosVistasTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_propietario_puede_desbloquear_usuario(self):
-        iniciar_sesion_cliente(
-            self.client,
-            self.propietario,
-            "pruebas.localhost",
-            self.backend,
-        )
+        self.ingresar_como(self.propietario)
 
         response = self.client.post(
             reverse(
@@ -584,12 +678,7 @@ class GestionUsuariosVistasTests(TestCase):
         )
 
     def test_desbloqueo_no_acepta_get(self):
-        iniciar_sesion_cliente(
-            self.client,
-            self.propietario,
-            "pruebas.localhost",
-            self.backend,
-        )
+        self.ingresar_como(self.propietario)
 
         response = self.client.get(
             reverse(
@@ -644,6 +733,26 @@ class SesionesExclusivasCentralTests(TestCase):
                 expire_date__gt=timezone.now(),
             ).exists()
         )
+
+    def test_sesion_central_no_puede_reutilizarse_en_subdominio_empresarial(self):
+        respuesta_login = self.client.post(
+            self.url_login,
+            self.datos_login,
+            HTTP_HOST="localhost",
+        )
+        self.assertEqual(respuesta_login.status_code, 302)
+
+        self.admin_central.refresh_from_db()
+        clave_sesion = self.admin_central.sesion_activa
+
+        respuesta = self.client.get(
+            reverse("admin:index"),
+            HTTP_HOST="empresa-prueba.localhost",
+        )
+
+        self.assertEqual(respuesta.status_code, 403)
+        self.admin_central.refresh_from_db()
+        self.assertEqual(self.admin_central.sesion_activa, clave_sesion)
 
     def test_segundo_dispositivo_no_puede_iniciar_sesion(self):
         respuesta_primer_login = self.client.post(
@@ -702,3 +811,568 @@ class SesionesExclusivasCentralTests(TestCase):
         self.admin_central.refresh_from_db()
 
         self.assertIsNone(self.admin_central.sesion_activa)
+
+
+class PrivilegiosDeUsuarioTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_privilegios",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa de privilegios",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@ejemplo.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="empresa-privilegios",
+        )
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+
+    def test_usuario_empresarial_no_puede_ser_staff(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.create_user(
+                username="staff_empresa",
+                password="ClaveEmpresa123!",
+                empresa=self.empresa,
+                rol=Usuario.Rol.EMPLEADO,
+                is_staff=True,
+            )
+
+    def test_usuario_empresarial_no_puede_ser_superusuario(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.create_user(
+                username="super_empresa",
+                password="ClaveEmpresa123!",
+                empresa=self.empresa,
+                rol=Usuario.Rol.EMPLEADO,
+                is_superuser=True,
+            )
+
+
+class SesionesExclusivasEmpresaTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_sesiones_empresa",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa sesiones",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@ejemplo.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="empresa-sesiones",
+        )
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+        self.usuario = Usuario.objects.create_user(
+            username="usuario_sesiones",
+            password="ClaveEmpresa123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+        self.host = "empresa-sesiones.localhost"
+        self.url_login = reverse("core:login")
+        self.url_logout = reverse("core:logout")
+        self.backend = "apps.accounts.backends.AutenticacionEmpresaBackend"
+
+    def iniciar_primera_sesion(self):
+        return iniciar_sesion_cliente(
+            self.client,
+            self.usuario,
+            self.host,
+            self.backend,
+        )
+
+    def test_segundo_dispositivo_no_reemplaza_sesion_empresarial(self):
+        clave_original = self.iniciar_primera_sesion()
+        segundo_cliente = Client()
+
+        respuesta = segundo_cliente.post(
+            self.url_login,
+            {
+                "username": "usuario_sesiones",
+                "password": "ClaveEmpresa123!",
+            },
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Este usuario ya tiene una sesión activa")
+
+        self.usuario.refresh_from_db()
+        self.assertEqual(self.usuario.sesion_activa, clave_original)
+
+    def test_logout_empresarial_libera_sesion(self):
+        self.iniciar_primera_sesion()
+
+        respuesta = self.client.post(
+            self.url_logout,
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.usuario.refresh_from_db()
+        self.assertIsNone(self.usuario.sesion_activa)
+
+    def test_sesion_expirada_permite_nuevo_ingreso(self):
+        clave_anterior = self.iniciar_primera_sesion()
+        Session.objects.filter(session_key=clave_anterior).delete()
+
+        segundo_cliente = Client()
+        respuesta = segundo_cliente.post(
+            self.url_login,
+            {
+                "username": "usuario_sesiones",
+                "password": "ClaveEmpresa123!",
+            },
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.usuario.refresh_from_db()
+        self.assertNotEqual(self.usuario.sesion_activa, clave_anterior)
+        self.assertTrue(
+            Session.objects.filter(
+                session_key=self.usuario.sesion_activa,
+                expire_date__gt=timezone.now(),
+            ).exists()
+        )
+
+    def test_sesion_desfasada_no_libera_la_sesion_registrada(self):
+        self.iniciar_primera_sesion()
+        clave_registrada = "sesion-de-otro-dispositivo"
+
+        Usuario.objects.filter(pk=self.usuario.pk).update(
+            sesion_activa=clave_registrada
+        )
+
+        respuesta = self.client.get(
+            reverse("core:home"),
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.usuario.refresh_from_db()
+        self.assertEqual(self.usuario.sesion_activa, clave_registrada)
+
+    def test_inactividad_de_120_minutos_libera_sesion(self):
+        self.iniciar_primera_sesion()
+        sesion = self.client.session
+        sesion["ultima_actividad"] = (
+            timezone.now().timestamp() - settings.SESSION_COOKIE_AGE - 1
+        )
+        sesion.save()
+
+        respuesta = self.client.get(
+            reverse("core:home"),
+            HTTP_HOST=self.host,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.usuario.refresh_from_db()
+        self.assertIsNone(self.usuario.sesion_activa)
+
+
+class ProteccionORMUsuarioTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_orm_usuario",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa ORM",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@ejemplo.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="empresa-orm",
+        )
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+        self.usuario = Usuario.objects.create_user(
+            username="usuario_orm",
+            password="ClaveEmpresa123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+    def test_queryset_no_puede_otorgar_superusuario(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.usuario.pk).update(
+                is_superuser=True,
+                is_staff=True,
+            )
+
+    def test_queryset_no_puede_cambiar_rol(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.usuario.pk).update(
+                rol=Usuario.Rol.PROPIETARIO,
+            )
+
+    def test_no_se_puede_cambiar_empresa_directamente(self):
+        otra_empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Otra empresa ORM",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "otro@ejemplo.test",
+                "telefono_contacto": "3510000001",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="otra-empresa-orm",
+        )
+        self.usuario.empresa = otra_empresa
+        with self.assertRaises(ValidationError):
+            self.usuario.save()
+
+    def test_queryset_no_puede_desbloquear_directamente(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.usuario.pk).update(
+                intentos_fallidos=0,
+                bloqueado_por_intentos=False,
+            )
+
+    def test_save_no_puede_modificar_bloqueo_directamente(self):
+        self.usuario.bloqueado_por_intentos = True
+        with self.assertRaises(ValidationError):
+            self.usuario.save(update_fields=["bloqueado_por_intentos"])
+
+    def test_bulk_create_de_usuarios_no_esta_permitido(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.bulk_create([
+                Usuario(
+                    username="usuario_masivo",
+                    empresa=self.empresa,
+                    rol=Usuario.Rol.EMPLEADO,
+                )
+            ])
+
+
+class RestablecimientoPasswordTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_reset_password",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa reset",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@ejemplo.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="empresa-reset",
+        )
+        activar_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+        self.propietario = Usuario.objects.create_user(
+            username="propietario_reset",
+            password="ClavePropietario123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        self.empleado = Usuario.objects.create_user(
+            username="empleado_reset",
+            password="ClaveEmpleado123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+    def test_reset_cambia_password_exige_cambio_y_libera_sesion(self):
+        self.empleado.sesion_activa = "sesion-anterior-activa"
+        self.empleado.save(update_fields=["sesion_activa"])
+
+        usuario, temporal = restablecer_password_usuario(
+            usuario_id=self.empleado.pk,
+            actor=self.propietario,
+        )
+
+        self.assertTrue(usuario.check_password(temporal))
+        self.assertTrue(usuario.debe_cambiar_password)
+        self.assertIsNone(usuario.sesion_activa)
+
+    def test_propietario_no_puede_restablecer_su_propia_password(self):
+        with self.assertRaises(PermissionDenied):
+            restablecer_password_usuario(
+                usuario_id=self.propietario.pk,
+                actor=self.propietario,
+            )
+
+
+class GestionEstadoUsuariosTests(TestCase):
+
+    def setUp(self):
+        self.admin_central = Usuario.objects.create_superuser(
+            username="admin_estado",
+            password="ClaveCentral123!",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa estado",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "estado@example.com",
+                "telefono_contacto": "3511234567",
+            },
+            datos_sucursal={"nombre": "Sucursal principal"},
+            datos_dominio="estado",
+        )
+        activar_empresa(empresa_id=self.empresa.pk, actor=self.admin_central)
+        self.propietario = Usuario.objects.create_user(
+            username="propietario_estado",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        self.administrador = Usuario.objects.create_user(
+            username="admin_estado_empresa",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.ADMINISTRADOR,
+        )
+        self.empleado = Usuario.objects.create_user(
+            username="empleado_estado",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+
+    def test_propietario_puede_desactivar_y_activar_empleado(self):
+        desactivar_usuario(usuario_id=self.empleado.pk, actor=self.propietario)
+        self.empleado.refresh_from_db()
+        self.assertFalse(self.empleado.is_active)
+        activar_usuario(usuario_id=self.empleado.pk, actor=self.propietario)
+        self.empleado.refresh_from_db()
+        self.assertTrue(self.empleado.is_active)
+
+    def test_admin_sin_permiso_no_puede_cambiar_estado(self):
+        with self.assertRaises(PermissionDenied):
+            desactivar_usuario(usuario_id=self.empleado.pk, actor=self.administrador)
+
+    def test_propietario_puede_otorgar_permiso_y_admin_gestiona_empleados(self):
+        cambiar_permiso_activar_desactivar_usuarios(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        self.administrador.refresh_from_db()
+        self.assertTrue(self.administrador.puede_activar_desactivar_usuarios)
+        desactivar_usuario(usuario_id=self.empleado.pk, actor=self.administrador)
+        self.empleado.refresh_from_db()
+        self.assertFalse(self.empleado.is_active)
+
+    def test_admin_con_permiso_no_puede_desactivar_propietario(self):
+        cambiar_permiso_activar_desactivar_usuarios(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        with self.assertRaises(PermissionDenied):
+            desactivar_usuario(usuario_id=self.propietario.pk, actor=self.administrador)
+
+    def test_no_se_puede_desactivar_al_ultimo_propietario(self):
+        with self.assertRaises(PermissionDenied):
+            desactivar_usuario(usuario_id=self.propietario.pk, actor=self.propietario)
+        self.propietario.refresh_from_db()
+        self.assertTrue(self.propietario.is_active)
+
+    def test_se_puede_desactivar_un_propietario_si_queda_otro_activo(self):
+        segundo = Usuario.objects.create_user(
+            username="segundo_propietario_estado",
+            password="Clave123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        desactivar_usuario(usuario_id=self.propietario.pk, actor=segundo)
+        self.propietario.refresh_from_db()
+        self.assertFalse(self.propietario.is_active)
+        self.assertTrue(Usuario.objects.filter(
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+            is_active=True,
+        ).exists())
+
+    def test_desactivar_invalida_sesion_activa(self):
+        self.empleado.sesion_activa = "clave-de-sesion"
+        self.empleado.save(update_fields=["sesion_activa"])
+        desactivar_usuario(usuario_id=self.empleado.pk, actor=self.propietario)
+        self.empleado.refresh_from_db()
+        self.assertIsNone(self.empleado.sesion_activa)
+
+    def test_orm_directo_no_puede_cambiar_estado_ni_permiso(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.empleado.pk).update(is_active=False)
+        self.empleado.is_active = False
+        with self.assertRaises(ValidationError):
+            self.empleado.save(update_fields=["is_active"])
+
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.administrador.pk).update(
+                puede_activar_desactivar_usuarios=True
+            )
+        self.administrador.puede_activar_desactivar_usuarios = True
+        with self.assertRaises(ValidationError):
+            self.administrador.save(
+                update_fields=["puede_activar_desactivar_usuarios"]
+            )
+
+    def test_administrador_central_puede_gestionar_cuenta_empresarial(self):
+        desactivar_usuario(usuario_id=self.empleado.pk, actor=self.admin_central)
+        self.empleado.refresh_from_db()
+        self.assertFalse(self.empleado.is_active)
+
+    def test_superusuario_central_puede_reactivar_propietario_si_no_quedan_activos(self):
+        # Simula una cuenta heredada o una contingencia previa a esta protección.
+        with autorizar_cambios_cuenta():
+            self.propietario.is_active = False
+            self.propietario.save(update_fields=["is_active"])
+
+        self.assertFalse(
+            Usuario.objects.filter(
+                empresa=self.empresa,
+                rol=Usuario.Rol.PROPIETARIO,
+                is_active=True,
+            ).exists()
+        )
+
+        activar_usuario(
+            usuario_id=self.propietario.pk,
+            actor=self.admin_central,
+        )
+
+        self.propietario.refresh_from_db()
+        self.assertTrue(self.propietario.is_active)
+        self.assertTrue(
+            Usuario.objects.filter(
+                empresa=self.empresa,
+                rol=Usuario.Rol.PROPIETARIO,
+                is_active=True,
+            ).exists()
+        )
+
+
+
+class PermisosDelegadosSucursalesDominioTests(TestCase):
+    def setUp(self):
+        self.central = Usuario.objects.create_superuser(
+            username="central_permisos_delegados",
+            password="Central123!Seguro",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa permisos delegados",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "delegados@example.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="permisos-delegados",
+        )
+        activar_empresa(empresa_id=self.empresa.pk, actor=self.central)
+        self.propietario = Usuario.objects.create_user(
+            username="propietario_permisos_delegados",
+            password="Propietario123!Seguro",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        self.administrador = Usuario.objects.create_user(
+            username="admin_permisos_delegados",
+            password="Admin123!Seguro",
+            empresa=self.empresa,
+            rol=Usuario.Rol.ADMINISTRADOR,
+        )
+
+    def test_permisos_de_sucursal_y_dominio_comienzan_denegados(self):
+        self.assertFalse(self.administrador.puede_crear_sucursales)
+        self.assertFalse(self.administrador.puede_cambiar_dominio)
+
+    def test_propietario_puede_otorgar_y_quitar_ambos_permisos(self):
+        from apps.accounts.services import (
+            cambiar_permiso_crear_sucursales,
+            cambiar_permiso_cambiar_dominio,
+        )
+        cambiar_permiso_crear_sucursales(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        cambiar_permiso_cambiar_dominio(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        self.administrador.refresh_from_db()
+        self.assertTrue(self.administrador.puede_crear_sucursales)
+        self.assertTrue(self.administrador.puede_cambiar_dominio)
+
+        cambiar_permiso_crear_sucursales(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=False,
+        )
+        cambiar_permiso_cambiar_dominio(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=False,
+        )
+        self.administrador.refresh_from_db()
+        self.assertFalse(self.administrador.puede_crear_sucursales)
+        self.assertFalse(self.administrador.puede_cambiar_dominio)
+
+    def test_administrador_no_puede_otorgarse_permisos(self):
+        from apps.accounts.services import (
+            cambiar_permiso_crear_sucursales,
+            cambiar_permiso_cambiar_dominio,
+        )
+        with self.assertRaises(PermissionDenied):
+            cambiar_permiso_crear_sucursales(
+                administrador_id=self.administrador.pk,
+                actor=self.administrador,
+                permitir=True,
+            )
+        with self.assertRaises(PermissionDenied):
+            cambiar_permiso_cambiar_dominio(
+                administrador_id=self.administrador.pk,
+                actor=self.administrador,
+                permitir=True,
+            )
+
+    def test_orm_directo_no_puede_modificar_permisos_delegados(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.administrador.pk).update(
+                puede_crear_sucursales=True,
+            )
+        with self.assertRaises(ValidationError):
+            Usuario.objects.filter(pk=self.administrador.pk).update(
+                puede_cambiar_dominio=True,
+            )
+
+    def test_no_se_puede_crear_administrador_con_permisos_preasignados(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.create_user(
+                username="admin_con_permiso_directo",
+                password="Admin123!Seguro",
+                empresa=self.empresa,
+                rol=Usuario.Rol.ADMINISTRADOR,
+                puede_crear_sucursales=True,
+            )

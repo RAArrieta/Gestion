@@ -1,0 +1,51 @@
+{% extends 'core/base.html' %}
+{% block title %}Sucursales del usuario | Gestia{% endblock title %}
+{% block section %}
+<div class="section-titulo-container">
+    <div class="section-titulo-btn-container"><h2 class="section-titulo">Sucursales de {{ usuario.username }}</h2></div>
+    <hr class="section-linea">
+</div>
+{% if acceso_automatico %}
+    <p>Este usuario tiene rol Propietario y accede automáticamente a todas las sucursales activas de la empresa. No necesita asignaciones.</p>
+{% else %}
+    <p>Las asignaciones tienen un estado independiente del estado de cada sucursal. Las asignaciones inactivas pueden reactivarse conservando su historial.</p>
+    <div class="usuario-detalle-container"><div class="usuario-detalle-card">
+    {% for item in sucursales %}
+        <div class="usuario-detalle-dato">
+            <strong>{{ item.sucursal.nombre }}</strong>
+            {% if not item.sucursal.activa %}
+                <span class="usuario-detalle-badge inactivo">Sucursal inactiva</span>
+                <p>No se puede asignar mientras la sucursal esté inactiva.</p>
+            {% elif item.asignacion %}
+                {% if item.asignacion.activa %}
+                    <span class="usuario-detalle-badge activo">Asignación activa</span>
+                    <form method="post">{% csrf_token %}
+                        <input type="hidden" name="sucursal_id" value="{{ item.sucursal.id }}">
+                        <input type="hidden" name="accion" value="desasignar">
+                        <button type="submit" class="usuario-detalle-btn desbloquear">Desasignar</button>
+                    </form>
+                {% else %}
+                    <span class="usuario-detalle-badge inactivo">Asignación inactiva</span>
+                    <form method="post">{% csrf_token %}
+                        <input type="hidden" name="sucursal_id" value="{{ item.sucursal.id }}">
+                        <input type="hidden" name="accion" value="asignar">
+                        <button type="submit" class="usuario-detalle-btn editar">Reactivar asignación</button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <span class="usuario-detalle-badge inactivo">Sin asignación</span>
+                <form method="post">{% csrf_token %}
+                    <input type="hidden" name="sucursal_id" value="{{ item.sucursal.id }}">
+                    <input type="hidden" name="accion" value="asignar">
+                    <button type="submit" class="usuario-detalle-btn editar">Asignar sucursal</button>
+                </form>
+            {% endif %}
+        </div>
+        <hr class="usuario-detalle-linea">
+    {% empty %}
+        <p>La empresa todavía no tiene sucursales registradas.</p>
+    {% endfor %}
+    </div></div>
+{% endif %}
+<a href="{% url 'accounts:detalle_usuario' usuario.id %}" class="usuario-detalle-btn volver">Volver al usuario</a>
+{% endblock section %}

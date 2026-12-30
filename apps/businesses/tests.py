@@ -2,11 +2,21 @@ from django.core.exceptions import ValidationError, PermissionDenied
 from django.test import SimpleTestCase, TestCase, RequestFactory
 from django.contrib.auth import get_user_model
 
+from apps.accounts.models import autorizar_cambios_cuenta
+from apps.accounts.services import (
+    desactivar_usuario,
+    cambiar_permiso_asignar_sucursales,
+    cambiar_permiso_cambiar_dominio,
+    desbloquear_selector_sucursales,
+)
+
 from .models import (
     validar_cuit,
     Empresa,
     Sucursal,
     DominioEmpresa,
+    AsignacionSucursal,
+    RegistroCambioAsignacionSucursal,
 )
 
 from apps.businesses.models import (
@@ -17,8 +27,14 @@ from apps.businesses.models import (
 from django.contrib import admin
 from django.urls import reverse
 
+from .assignment_services import (
+    asignar_usuario_sucursal,
+    desasignar_usuario_sucursal,
+)
+from apps.accounts.managers import autorizar_cambios_bloqueo
+
 from .services import (
-    registrar_empresa,
+    registrar_empresa as _registrar_empresa,
     registrar_sucursal,
     desactivar_empresa,
     activar_empresa,
@@ -34,6 +50,39 @@ from .guards import (
 )
 from unittest.mock import patch
 
+
+def registrar_empresa(*, datos_empresa, datos_sucursal, datos_dominio):
+    """
+    Ayuda de fixtures: convierte los antiguos flags de estado en
+    llamadas explícitas a los servicios centrales de activación.
+    """
+    datos_empresa = dict(datos_empresa)
+    datos_sucursal = dict(datos_sucursal)
+    activar_empresa_fixture = datos_empresa.pop("activa", False)
+    activar_sucursal_fixture = datos_sucursal.pop("activa", False)
+
+    empresa, sucursal, dominio = _registrar_empresa(
+        datos_empresa=datos_empresa,
+        datos_sucursal=datos_sucursal,
+        datos_dominio=datos_dominio,
+    )
+
+    if activar_empresa_fixture or activar_sucursal_fixture:
+        nombre_admin = f"__fixture_central_{empresa.pk}__"
+        actor = get_user_model().objects.create_superuser(
+            username=nombre_admin,
+            password="FixtureCentral123!Seguro",
+        )
+        activar_empresa(empresa_id=empresa.pk, actor=actor)
+
+        if activar_sucursal_fixture:
+            activar_sucursal(sucursal_id=sucursal.pk, actor=actor)
+
+        # Los servicios modifican instancias propias; sincronizamos los fixtures.
+        empresa.refresh_from_db()
+        sucursal.refresh_from_db()
+
+    return empresa, sucursal, dominio
 
 
 class ValidarCuitTests(SimpleTestCase):
@@ -818,6 +867,7 @@ class AuditoriaEstadoTests(TestCase):
         registro = RegistroCambioEstado.objects.get(
             empresa=self.empresa,
             sucursal__isnull=True,
+            estado_nuevo=False,
         )
 
         self.assertTrue(registro.estado_anterior)
@@ -825,7 +875,9 @@ class AuditoriaEstadoTests(TestCase):
         self.assertEqual(registro.actor, self.admin_central)
 
     def test_desactivar_empresa_registra_sus_sucursales(self):
-        cantidad_anterior = RegistroCambioEstado.objects.count()
+        ids_anteriores = set(
+            RegistroCambioEstado.objects.values_list("pk", flat=True)
+        )
 
         desactivar_empresa(
             empresa_id=self.empresa.pk,
@@ -835,8 +887,7 @@ class AuditoriaEstadoTests(TestCase):
         registros_sucursales = RegistroCambioEstado.objects.filter(
             empresa=self.empresa,
             sucursal__isnull=False,
-            id__gt=cantidad_anterior,
-        )
+        ).exclude(pk__in=ids_anteriores)
 
         self.assertEqual(registros_sucursales.count(), 2)
 
@@ -1062,6 +1113,7 @@ class DjangoAdminProteccionTests(TestCase):
                 "action": "activar_seleccionados",
                 "_selected_action": [self.empresa.pk],
             },
+            HTTP_HOST="localhost",
         )
 
         self.assertEqual(response.status_code, 302)
@@ -1137,6 +1189,16 @@ class DjangoAdminProteccionTests(TestCase):
 
         self.sucursal.refresh_from_db()
         self.assertFalse(self.sucursal.activa)
+
+    def test_staff_no_superusuario_no_puede_ver_dominio_ni_auditoria(self):
+        request = RequestFactory().get("/admin/")
+        request.user = self.usuario_staff
+
+        for modelo in (DominioEmpresa, RegistroCambioEstado, RegistroCambioDominio):
+            model_admin = admin.site._registry[modelo]
+            self.assertFalse(model_admin.has_module_permission(request))
+            self.assertFalse(model_admin.has_view_permission(request))
+
 
 class DominioEmpresaTests(TestCase):
 
@@ -1566,8 +1628,16 @@ class CambiarDominioEmpresaTests(TestCase):
             )
 
     def test_rechazar_usuario_inactivo(self):
-        self.actor.is_active = False
-        self.actor.save(update_fields=["is_active"])
+        segundo_propietario = get_user_model().objects.create_user(
+            username="segundo_propietario",
+            password="ClaveSegura123",
+            empresa=self.empresa,
+            rol=get_user_model().Rol.PROPIETARIO,
+        )
+        desactivar_usuario(
+            usuario_id=self.actor.pk,
+            actor=segundo_propietario,
+        )
 
         with self.assertRaises(PermissionDenied):
             cambiar_dominio_empresa(
@@ -1677,6 +1747,49 @@ class CambiarDominioEmpresaTests(TestCase):
             ).count(),
             0,
         )
+
+    def test_empresa_puede_recuperar_su_subdominio_historico(self):
+        dominio_intermedio = cambiar_dominio_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.actor,
+            nuevo_subdominio="quijote",
+        )
+
+        dominio_recuperado = cambiar_dominio_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.actor,
+            nuevo_subdominio="sancho",
+        )
+
+        self.dominio_anterior.refresh_from_db()
+        dominio_intermedio.refresh_from_db()
+
+        self.assertEqual(dominio_recuperado.pk, self.dominio_anterior.pk)
+        self.assertEqual(dominio_recuperado.subdominio, "sancho")
+        self.assertTrue(dominio_recuperado.vigente)
+        self.assertFalse(dominio_intermedio.vigente)
+        self.assertEqual(
+            DominioEmpresa.objects.filter(empresa=self.empresa).count(),
+            2,
+        )
+        self.assertEqual(
+            DominioEmpresa.objects.filter(
+                empresa=self.empresa,
+                vigente=True,
+            ).count(),
+            1,
+        )
+
+        historial = list(
+            RegistroCambioDominio.objects.filter(
+                empresa=self.empresa,
+            ).order_by("fecha_hora")
+        )
+        self.assertEqual(len(historial), 2)
+        self.assertEqual(historial[1].dominio_anterior, dominio_intermedio)
+        self.assertEqual(historial[1].dominio_nuevo, self.dominio_anterior)
+        self.assertEqual(historial[1].subdominio_anterior, "quijote")
+        self.assertEqual(historial[1].subdominio_nuevo, "sancho")
 
     def test_rechazar_subdominio_historico_reservado(self):
         otra_empresa, _, dominio_anterior = registrar_empresa(
@@ -1844,12 +1957,25 @@ class RegistroCambioDominioAdminTests(TestCase):
             datos_dominio="sancho",
         )
 
+        self.propietario = get_user_model().objects.create_user(
+            username="propietario_test",
+            password="ClaveSegura123",
+            empresa=self.empresa,
+            rol=get_user_model().Rol.PROPIETARIO,
+        )
+
         self.actor = get_user_model().objects.create_user(
             username="admin_test",
             email="admin@ejemplo.com",
             password="ClaveSegura123",
             empresa=self.empresa,
             rol=get_user_model().Rol.ADMINISTRADOR,
+        )
+
+        cambiar_permiso_cambiar_dominio(
+            administrador_id=self.actor.pk,
+            actor=self.propietario,
+            permitir=True,
         )
 
         self.dominio_nuevo = cambiar_dominio_empresa(
@@ -1914,8 +2040,9 @@ class PermisosAdministradorCentralTests(TestCase):
             password="ClaveSegura123",
         )
 
-        self.admin.is_active = False
-        self.admin.save(update_fields=["is_active"])
+        with autorizar_cambios_cuenta():
+            self.admin.is_active = False
+            self.admin.save(update_fields=["is_active"])
 
     def test_superusuario_inactivo_no_puede_activar_empresa(self):
         with self.assertRaises(PermissionDenied):
@@ -1976,3 +2103,236 @@ class RegistroCambioEstadoTests(TestCase):
         self.assertFalse(registro.estado_anterior)
         self.assertTrue(registro.estado_nuevo)
         self.assertEqual(registro.actor, self.admin)
+
+class ValidacionesDeRegistroSeguroTests(TestCase):
+
+    def datos_empresa(self):
+        return {
+            "nombre": "Empresa segura",
+            "nombre_contacto": "Contacto",
+            "email_contacto": "contacto@ejemplo.test",
+            "telefono_contacto": "3510000000",
+        }
+
+    def datos_sucursal(self):
+        return {"nombre": "Principal"}
+
+    def test_registro_no_acepta_estado_activo_en_empresa(self):
+        with self.assertRaises(ValidationError):
+            _registrar_empresa(
+                datos_empresa={**self.datos_empresa(), "activa": True},
+                datos_sucursal=self.datos_sucursal(),
+                datos_dominio="empresa-segura",
+            )
+        self.assertEqual(Empresa.objects.count(), 0)
+
+    def test_registro_no_acepta_estado_activo_en_sucursal(self):
+        with self.assertRaises(ValidationError):
+            _registrar_empresa(
+                datos_empresa=self.datos_empresa(),
+                datos_sucursal={**self.datos_sucursal(), "activa": True},
+                datos_dominio="empresa-segura",
+            )
+        self.assertEqual(Empresa.objects.count(), 0)
+
+    def test_registro_inicial_crea_empresa_y_sucursal_inactivas(self):
+        empresa, sucursal, _ = _registrar_empresa(
+            datos_empresa=self.datos_empresa(),
+            datos_sucursal=self.datos_sucursal(),
+            datos_dominio="empresa-segura",
+        )
+        self.assertFalse(empresa.activa)
+        self.assertFalse(sucursal.activa)
+
+    def test_registrar_sucursal_rechaza_campos_no_permitidos(self):
+        empresa, _, _ = _registrar_empresa(
+            datos_empresa=self.datos_empresa(),
+            datos_sucursal=self.datos_sucursal(),
+            datos_dominio="empresa-segura",
+        )
+        actor = get_user_model().objects.create_user(
+            username="propietario_seguro",
+            password="ClaveSegura123!",
+            empresa=empresa,
+            rol=get_user_model().Rol.PROPIETARIO,
+        )
+        with self.assertRaises(ValidationError):
+            registrar_sucursal(
+                empresa_id=empresa.pk,
+                actor=actor,
+                datos_sucursal={"nombre": "Anexo", "activa": True},
+            )
+
+    def test_queryset_no_permite_actualizar_campos_generales(self):
+        empresa, _, _ = _registrar_empresa(
+            datos_empresa=self.datos_empresa(),
+            datos_sucursal=self.datos_sucursal(),
+            datos_dominio="empresa-segura",
+        )
+        with self.assertRaises(ValidationError):
+            Empresa.objects.filter(pk=empresa.pk).update(nombre="Alterada")
+
+
+class AsignacionSucursalSeguridadTests(TestCase):
+
+    def setUp(self):
+        self.empresa, self.sucursal, self.dominio = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa asignaciones",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "contacto@asignaciones.test",
+                "telefono_contacto": "3510000000",
+                "activa": True,
+            },
+            datos_sucursal={"nombre": "Casa central", "activa": True},
+            datos_dominio="asignaciones-prueba",
+        )
+        User = get_user_model()
+        self.propietario = User.objects.create_user(
+            username="propietario_asignaciones",
+            password="ClavePrueba123!",
+            empresa=self.empresa,
+            rol=User.Rol.PROPIETARIO,
+        )
+        self.administrador = User.objects.create_user(
+            username="admin_asignaciones",
+            password="ClavePrueba123!",
+            empresa=self.empresa,
+            rol=User.Rol.ADMINISTRADOR,
+        )
+        self.empleado = User.objects.create_user(
+            username="empleado_asignaciones",
+            password="ClavePrueba123!",
+            empresa=self.empresa,
+            rol=User.Rol.EMPLEADO,
+        )
+
+    def test_propietario_puede_asignar_y_quitar_sucursal(self):
+        asignacion = asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.propietario,
+        )
+        self.assertTrue(asignacion.activa)
+        self.assertEqual(
+            RegistroCambioAsignacionSucursal.objects.filter(
+                asignacion=asignacion
+            ).count(),
+            1,
+        )
+
+        desasignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.propietario,
+        )
+        asignacion.refresh_from_db()
+        self.assertFalse(asignacion.activa)
+
+    def test_reactivar_asignacion_conserva_historial(self):
+        asignacion = asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.propietario,
+        )
+        desasignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.propietario,
+        )
+        reactivada = asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.propietario,
+        )
+        self.assertEqual(asignacion.pk, reactivada.pk)
+        self.assertTrue(reactivada.activa)
+        self.assertEqual(
+            RegistroCambioAsignacionSucursal.objects.filter(
+                asignacion=asignacion
+            ).count(),
+            3,
+        )
+
+    def test_administrador_sin_permiso_no_puede_asignar(self):
+        with self.assertRaises(PermissionDenied):
+            asignar_usuario_sucursal(
+                usuario_id=self.empleado.pk,
+                sucursal_id=self.sucursal.pk,
+                actor=self.administrador,
+            )
+
+    def test_administrador_con_permiso_puede_asignar(self):
+        cambiar_permiso_asignar_sucursales(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        asignacion = asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.administrador,
+        )
+        self.assertTrue(asignacion.activa)
+
+    def test_no_se_permite_autoasignacion(self):
+        with self.assertRaises(PermissionDenied):
+            asignar_usuario_sucursal(
+                usuario_id=self.propietario.pk,
+                sucursal_id=self.sucursal.pk,
+                actor=self.propietario,
+            )
+
+    def test_no_se_puede_asignar_sucursal_inactiva(self):
+        nueva = registrar_sucursal(
+            empresa_id=self.empresa.pk,
+            datos_sucursal={"nombre": "Sucursal inactiva"},
+            actor=self.propietario,
+        )
+        with self.assertRaises(ValidationError):
+            asignar_usuario_sucursal(
+                usuario_id=self.empleado.pk,
+                sucursal_id=nueva.pk,
+                actor=self.propietario,
+            )
+
+    def test_propietario_puede_desbloquear_selector(self):
+        with autorizar_cambios_bloqueo():
+            self.empleado.selector_bloqueado = True
+            self.empleado.intentos_cambio_sucursal = 0
+            self.empleado.save(update_fields=[
+                "selector_bloqueado", "intentos_cambio_sucursal",
+            ])
+        desbloquear_selector_sucursales(
+            usuario_id=self.empleado.pk,
+            actor=self.propietario,
+        )
+        self.empleado.refresh_from_db()
+        self.assertFalse(self.empleado.selector_bloqueado)
+        self.assertEqual(self.empleado.intentos_cambio_sucursal, 0)
+
+    def test_administrador_con_permiso_puede_desbloquear_selector(self):
+        cambiar_permiso_asignar_sucursales(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        with autorizar_cambios_bloqueo():
+            self.empleado.selector_bloqueado = True
+            self.empleado.save(update_fields=["selector_bloqueado"])
+        desbloquear_selector_sucursales(
+            usuario_id=self.empleado.pk,
+            actor=self.administrador,
+        )
+        self.empleado.refresh_from_db()
+        self.assertFalse(self.empleado.selector_bloqueado)
+
+    def test_administrador_sin_permiso_no_puede_desbloquear_selector(self):
+        with autorizar_cambios_bloqueo():
+            self.empleado.selector_bloqueado = True
+            self.empleado.save(update_fields=["selector_bloqueado"])
+        with self.assertRaises(PermissionDenied):
+            desbloquear_selector_sucursales(
+                usuario_id=self.empleado.pk,
+                actor=self.administrador,
+            )

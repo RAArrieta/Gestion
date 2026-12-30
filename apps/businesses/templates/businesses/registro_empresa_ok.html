@@ -1,0 +1,10 @@
+{% extends 'core/base.html' %}
+{% block title %}Empresa registrada | Gestia{% endblock %}
+{% block section %}
+<h2>Registro recibido</h2>
+<p>La empresa <strong>{{ empresa.nombre }}</strong> fue registrada correctamente.</p>
+<p>Dominio solicitado: <strong>{{ dominio.subdominio }}.{{ dominio_base }}</strong></p>
+<p>Primera sucursal: {{ sucursal.nombre }}.</p>
+<p>Usuario Propietario: {{ propietario.username }}.</p>
+<p><strong>La empresa y la sucursal están pendientes de activación central.</strong> No se podrá iniciar sesión hasta completar ese paso.</p>
+{% endblock %}

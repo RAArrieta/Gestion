@@ -27,3 +27,6 @@ media/
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Backups de bases de datos (nunca versionar)
+/backups/
