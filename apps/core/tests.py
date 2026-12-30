@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 
 from apps.accounts.models import Usuario, autorizar_cambios_cuenta
 from apps.businesses.assignment_services import asignar_usuario_sucursal
@@ -123,3 +123,98 @@ class BloqueoSelectorSucursalTests(TestCase):
             1,
         )
         self.assertEqual(response.status_code, 302)
+
+
+@override_settings(GESTIA_DOMINIO_BASE="localhost")
+class ControlAccesoPorSucursalTests(TestCase):
+    def setUp(self):
+        self.central = Usuario.objects.create_superuser(
+            username="central_control_sucursal",
+            password="Central123!Seguro",
+        )
+        self.empresa, self.sucursal, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa control sucursal",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "control-sucursal@example.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="control-sucursal",
+        )
+        activar_empresa(empresa_id=self.empresa.pk, actor=self.central)
+        activar_sucursal(sucursal_id=self.sucursal.pk, actor=self.central)
+        self.empleado = Usuario.objects.create_user(
+            username="empleado_sin_sucursal",
+            password="Empleado123!Seguro",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+        self.host = "control-sucursal.localhost"
+
+    def _iniciar_sesion(self):
+        response = self.client.post(
+            "/login/",
+            {
+                "username": self.empleado.username,
+                "password": "Empleado123!Seguro",
+            },
+            HTTP_HOST=self.host,
+        )
+        self.assertEqual(response.status_code, 302)
+
+    def test_usuario_sin_sucursales_no_puede_navegar_por_modulos(self):
+        self._iniciar_sesion()
+        response = self.client.get(
+            "/usuarios/",
+            HTTP_HOST=self.host,
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/sin-sucursales/")
+
+        response = self.client.get(
+            "/sin-sucursales/",
+            HTTP_HOST=self.host,
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertContains(
+            response,
+            "no tiene sucursales activas disponibles",
+            status_code=403,
+        )
+
+    def test_sucursal_desactivada_se_abandona_en_la_siguiente_peticion(self):
+        propietario = Usuario.objects.create_user(
+            username="propietario_control_sucursal",
+            password="Propietario123!Seguro",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        segunda = registrar_sucursal(
+            empresa_id=self.empresa.pk,
+            datos_sucursal={"nombre": "Segunda"},
+            actor=propietario,
+        )
+        activar_sucursal(sucursal_id=segunda.pk, actor=self.central)
+        asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=propietario,
+        )
+        asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=segunda.pk,
+            actor=propietario,
+        )
+        self.empleado.sucursal_actual = self.sucursal
+        with autorizar_cambios_cuenta():
+            self.empleado.save(update_fields=["sucursal_actual"])
+
+        self._iniciar_sesion()
+        from apps.businesses.services import desactivar_sucursal
+        desactivar_sucursal(sucursal_id=self.sucursal.pk, actor=self.central)
+
+        response = self.client.get("/", HTTP_HOST=self.host)
+        self.assertEqual(response.status_code, 200)
+        self.empleado.refresh_from_db()
+        self.assertEqual(self.empleado.sucursal_actual_id, segunda.pk)
