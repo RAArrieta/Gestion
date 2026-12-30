@@ -81,20 +81,31 @@
 
 .header-logout-form {
     margin: 0;
+    flex: 0 0 auto;
 }
+
 
 .user-container .link-cerrar-sesion {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 10px;
     padding: 0;
     border: 0;
     background: transparent;
     color: var(--gestia-muted);
+    white-space: nowrap;
     font: inherit;
     font-size: 0.82rem;
     cursor: pointer;
     transition: color 0.2s ease;
+}
+
+.user-container .link-cerrar-sesion > i {
+    flex: 0 0 auto;
+}
+
+.user-container .link-cerrar-sesion > span {
+    display: inline-block;
 }
 
 .user-container .link-cerrar-sesion:hover {
@@ -302,6 +313,7 @@
     }
 
     .user-container .link-cerrar-sesion {
+        gap: 8px;
         font-size: 0.74rem;
     }
 
