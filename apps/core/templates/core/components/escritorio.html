@@ -4,7 +4,7 @@
     <span class="dashboard-heading-icon"><i class="bi bi-grid-fill" aria-hidden="true"></i></span>
     <div>
         <h1>Escritorio</h1>
-</div>
+    </div>
 </div>
 
 <div class="section-items">
@@ -72,7 +72,7 @@
         {% endif %}
     {% endif %}
 
-        {% if user.is_authenticated %}
+    {% if user.is_authenticated %}
         {% if user.rol == "propietario" or user.puede_crear_sucursales %}
             <a class="section-link" href="{% url 'businesses:crear_sucursal' %}">
                 <span class="section-icon-wrap"><i class="bi bi-shop" aria-hidden="true"></i></span>
