@@ -1,7 +1,12 @@
 .footer-container {
     flex-shrink: 0;
-    margin: 5px;
-    padding: 10px 20px;
-    border-radius: 5px;
-    background-color: #fcfcfc;
+    min-height: 38px;
+    margin: 0;
+    padding: 9px 16px;
+    border: 1px solid var(--gestia-border);
+    border-radius: 10px;
+    background: var(--gestia-surface);
+    color: var(--gestia-muted);
+    font-size: 0.76rem;
+    text-align: right;
 }
