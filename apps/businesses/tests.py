@@ -6,6 +6,7 @@ from apps.accounts.models import autorizar_cambios_cuenta
 from apps.accounts.services import (
     desactivar_usuario,
     cambiar_permiso_asignar_sucursales,
+    cambiar_permiso_cambiar_dominio,
     desbloquear_selector_sucursales,
 )
 
@@ -1913,12 +1914,25 @@ class RegistroCambioDominioAdminTests(TestCase):
             datos_dominio="sancho",
         )
 
+        self.propietario = get_user_model().objects.create_user(
+            username="propietario_test",
+            password="ClaveSegura123",
+            empresa=self.empresa,
+            rol=get_user_model().Rol.PROPIETARIO,
+        )
+
         self.actor = get_user_model().objects.create_user(
             username="admin_test",
             email="admin@ejemplo.com",
             password="ClaveSegura123",
             empresa=self.empresa,
             rol=get_user_model().Rol.ADMINISTRADOR,
+        )
+
+        cambiar_permiso_cambiar_dominio(
+            administrador_id=self.actor.pk,
+            actor=self.propietario,
+            permitir=True,
         )
 
         self.dominio_nuevo = cambiar_dominio_empresa(
