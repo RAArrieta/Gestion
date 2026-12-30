@@ -3,6 +3,7 @@ from unittest.mock import patch
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
 
 from apps.accounts.models import Usuario, autorizar_cambios_cuenta
 from apps.businesses.assignment_services import asignar_usuario_sucursal
@@ -166,14 +167,14 @@ class ControlAccesoPorSucursalTests(TestCase):
     def test_usuario_sin_sucursales_no_puede_navegar_por_modulos(self):
         self._iniciar_sesion()
         response = self.client.get(
-            "/usuarios/",
+            reverse("accounts:lista_usuarios"),
             HTTP_HOST=self.host,
         )
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/sin-sucursales/")
+        self.assertEqual(response.url, reverse("core:sin_sucursales"))
 
         response = self.client.get(
-            "/sin-sucursales/",
+            reverse("core:sin_sucursales"),
             HTTP_HOST=self.host,
         )
         self.assertEqual(response.status_code, 403)
