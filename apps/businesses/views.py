@@ -9,7 +9,12 @@ from django.views.decorators.http import require_http_methods
 
 from apps.accounts.models import Usuario
 
-from .models import DominioEmpresa, RegistroCambioDominio
+from .models import (
+    DominioEmpresa,
+    RegistroCambioDominio,
+    RegistroCambioEstado,
+    RegistroCambioAsignacionSucursal,
+)
 from .services import cambiar_dominio_empresa
 
 
@@ -83,4 +88,34 @@ def cambiar_dominio(request):
         "dominio_actual": dominio_actual,
         "historial": historial,
         "dominio_base": dominio_base,
+    })
+
+
+
+@login_required(login_url="core:login")
+def historial_empresa(request):
+    actor = request.user
+    if (
+        not actor.is_active
+        or actor.empresa_id is None
+        or actor.rol not in (Usuario.Rol.PROPIETARIO, Usuario.Rol.ADMINISTRADOR)
+    ):
+        raise PermissionDenied("No tenés autorización para consultar los historiales.")
+
+    empresa_id = actor.empresa_id
+    cambios_asignacion = RegistroCambioAsignacionSucursal.objects.filter(
+        empresa_id=empresa_id,
+    ).select_related("usuario", "sucursal", "actor").order_by("-fecha_hora")
+    cambios_estado = RegistroCambioEstado.objects.filter(
+        empresa_id=empresa_id,
+    ).select_related("sucursal", "actor").order_by("-fecha_hora")
+    cambios_dominio = RegistroCambioDominio.objects.filter(
+        empresa_id=empresa_id,
+    ).select_related("actor").order_by("-fecha_hora")
+
+    return render(request, "businesses/historial_empresa.html", {
+        "cambios_asignacion": cambios_asignacion,
+        "cambios_estado": cambios_estado,
+        "cambios_dominio": cambios_dominio,
+        "dominio_base": getattr(settings, "GESTIA_DOMINIO_BASE", "gestia.com"),
     })
