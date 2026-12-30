@@ -24,6 +24,8 @@ from .services import (
     cambiar_permiso_edicion_usuarios,
     cambiar_permiso_activar_desactivar_usuarios,
     cambiar_permiso_asignar_sucursales,
+    cambiar_permiso_crear_sucursales,
+    cambiar_permiso_cambiar_dominio,
     activar_usuario,
     desactivar_usuario,
     crear_usuario,
@@ -741,3 +743,58 @@ def cambiar_password(request):
     response["Expires"] = "0"
 
     return response
+
+@login_required(login_url="core:login")
+@require_POST
+def cambiar_permiso_crear_sucursales_vista(request, usuario_id):
+    empresa = verificar_acceso_gestion_usuarios(request)
+    administrador = get_object_or_404(
+        Usuario, pk=usuario_id, empresa_id=empresa.pk,
+        rol=Usuario.Rol.ADMINISTRADOR,
+    )
+    permitir = not administrador.puede_crear_sucursales
+    try:
+        cambiar_permiso_crear_sucursales(
+            administrador_id=administrador.pk,
+            actor=request.user,
+            permitir=permitir,
+        )
+        messages.success(
+            request,
+            "Se otorgó el permiso para crear sucursales."
+            if permitir else "Se quitó el permiso para crear sucursales.",
+        )
+    except (ValidationError, PermissionDenied) as error:
+        messages.error(
+            request,
+            error.messages[0] if isinstance(error, ValidationError) else str(error),
+        )
+    return redirect("accounts:detalle_usuario", usuario_id=administrador.pk)
+
+
+@login_required(login_url="core:login")
+@require_POST
+def cambiar_permiso_cambiar_dominio_vista(request, usuario_id):
+    empresa = verificar_acceso_gestion_usuarios(request)
+    administrador = get_object_or_404(
+        Usuario, pk=usuario_id, empresa_id=empresa.pk,
+        rol=Usuario.Rol.ADMINISTRADOR,
+    )
+    permitir = not administrador.puede_cambiar_dominio
+    try:
+        cambiar_permiso_cambiar_dominio(
+            administrador_id=administrador.pk,
+            actor=request.user,
+            permitir=permitir,
+        )
+        messages.success(
+            request,
+            "Se otorgó el permiso para cambiar el dominio."
+            if permitir else "Se quitó el permiso para cambiar el dominio.",
+        )
+    except (ValidationError, PermissionDenied) as error:
+        messages.error(
+            request,
+            error.messages[0] if isinstance(error, ValidationError) else str(error),
+        )
+    return redirect("accounts:detalle_usuario", usuario_id=administrador.pk)
