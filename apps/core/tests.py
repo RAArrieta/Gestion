@@ -199,8 +199,8 @@ class ControlAccesoPorSucursalTests(TestCase):
             "no tiene sucursales activas disponibles",
             status_code=403,
         )
-        self.assertNotContains(response, "Caja")
-        self.assertNotContains(response, "Productos")
+        self.assertNotContains(response, "Caja", status_code=403)
+        self.assertNotContains(response, "Productos", status_code=403)
 
     def test_sucursal_desactivada_se_abandona_en_la_siguiente_peticion(self):
         propietario = Usuario.objects.create_user(
