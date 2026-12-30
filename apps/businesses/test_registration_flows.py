@@ -3,7 +3,7 @@ from django.core.exceptions import PermissionDenied
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from apps.businesses.services import activar_empresa, registrar_empresa, registrar_sucursal
+from apps.businesses.services import activar_empresa, activar_sucursal, registrar_empresa, registrar_sucursal
 
 
 @override_settings(GESTIA_DOMINIO_BASE="localhost")
@@ -69,6 +69,7 @@ class AltaSucursalDesdeEmpresaTests(TestCase):
             datos_dominio="empresa-sucursales",
         )
         activar_empresa(empresa_id=self.empresa.pk, actor=self.central)
+        activar_sucursal(sucursal_id=self.sucursal.pk, actor=self.central)
         self.propietario = get_user_model().objects.create_user(
             username="propietario_sucursal_test",
             password="Propietario123!Seguro",
