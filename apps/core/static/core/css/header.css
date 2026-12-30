@@ -64,6 +64,15 @@
     border-left: 1px solid var(--gestia-border);
 }
 
+.header-sucursal-link {
+    text-decoration: none;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.header-sucursal-link:hover {
+    color: var(--gestia-accent);
+}
+
 .header-info-item > i,
 .link-cerrar-sesion > i {
     color: var(--gestia-accent);
@@ -107,7 +116,6 @@
     gap: 12px;
 }
 
-.abrir-sucursal,
 .abrir-menu,
 .cerrar-menu {
     display: inline-flex;
@@ -131,12 +139,6 @@
 .abrir-menu:hover {
     color: var(--gestia-accent);
     background: var(--gestia-blue-soft);
-}
-
-.abrir-sucursal img {
-    display: block;
-    width: 25px;
-    height: 25px;
 }
 
 .cerrar-menu {
@@ -258,7 +260,6 @@
         gap: 4px;
     }
 
-    .abrir-sucursal,
     .abrir-menu {
         width: 34px;
         height: 34px;
