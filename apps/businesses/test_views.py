@@ -2,10 +2,12 @@ from unittest.mock import patch
 
 from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
 from django.http import HttpResponseRedirect
 
 from apps.accounts.models import Usuario
-from apps.businesses.services import activar_empresa, registrar_empresa
+from apps.businesses.services import activar_empresa, activar_sucursal, registrar_empresa, cambiar_dominio_empresa
+from apps.businesses.assignment_services import asignar_usuario_sucursal, desasignar_usuario_sucursal
 from .views import cambiar_dominio
 
 
@@ -119,3 +121,48 @@ class CambiarDominioVistaTests(TestCase):
         segundo_usuario.refresh_from_db()
         self.assertIsNone(self.propietario.sesion_activa)
         self.assertIsNone(segundo_usuario.sesion_activa)
+
+
+    def test_historiales_empresariales_se_muestran_en_una_pantalla(self):
+        activar_sucursal(sucursal_id=self.empresa.sucursales.get().pk, actor=self.central)
+        empleado = Usuario.objects.create_user(
+            username="empleado_historial",
+            password="ClaveEmpleado123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+        sucursal = self.empresa.sucursales.get()
+        asignar_usuario_sucursal(
+            usuario_id=empleado.pk,
+            sucursal_id=sucursal.pk,
+            actor=self.propietario,
+        )
+        desasignar_usuario_sucursal(
+            usuario_id=empleado.pk,
+            sucursal_id=sucursal.pk,
+            actor=self.propietario,
+        )
+        cambiar_dominio_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.propietario,
+            nuevo_subdominio="empresa-historial",
+        )
+
+        self.client.post(
+            reverse("core:login"),
+            {
+                "username": self.propietario.username,
+                "password": "ClavePropietario123!",
+            },
+            HTTP_HOST="empresa-historial.localhost",
+        )
+        response = self.client.get(
+            reverse("businesses:historial_empresa"),
+            HTTP_HOST="empresa-historial.localhost",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Cambios de asignaciones de sucursales")
+        self.assertContains(response, "Activaciones y desactivaciones")
+        self.assertContains(response, "Cambios de dominio")
+        self.assertContains(response, "empresa-vista.localhost")
+        self.assertContains(response, "empresa-historial.localhost")
