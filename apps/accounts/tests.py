@@ -1247,3 +1247,89 @@ class GestionEstadoUsuariosTests(TestCase):
             ).exists()
         )
 
+
+
+class PermisosDelegadosSucursalesDominioTests(TestCase):
+    def setUp(self):
+        self.central = Usuario.objects.create_superuser(
+            username="central_permisos_delegados",
+            password="Central123!Seguro",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa permisos delegados",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "delegados@example.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="permisos-delegados",
+        )
+        activar_empresa(empresa_id=self.empresa.pk, actor=self.central)
+        self.propietario = Usuario.objects.create_user(
+            username="propietario_permisos_delegados",
+            password="Propietario123!Seguro",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        self.administrador = Usuario.objects.create_user(
+            username="admin_permisos_delegados",
+            password="Admin123!Seguro",
+            empresa=self.empresa,
+            rol=Usuario.Rol.ADMINISTRADOR,
+        )
+
+    def test_permisos_de_sucursal_y_dominio_comienzan_denegados(self):
+        self.assertFalse(self.administrador.puede_crear_sucursales)
+        self.assertFalse(self.administrador.puede_cambiar_dominio)
+
+    def test_propietario_puede_otorgar_y_quitar_ambos_permisos(self):
+        from apps.accounts.services import (
+            cambiar_permiso_crear_sucursales,
+            cambiar_permiso_cambiar_dominio,
+        )
+        cambiar_permiso_crear_sucursales(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        cambiar_permiso_cambiar_dominio(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        self.administrador.refresh_from_db()
+        self.assertTrue(self.administrador.puede_crear_sucursales)
+        self.assertTrue(self.administrador.puede_cambiar_dominio)
+
+        cambiar_permiso_crear_sucursales(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=False,
+        )
+        cambiar_permiso_cambiar_dominio(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=False,
+        )
+        self.administrador.refresh_from_db()
+        self.assertFalse(self.administrador.puede_crear_sucursales)
+        self.assertFalse(self.administrador.puede_cambiar_dominio)
+
+    def test_administrador_no_puede_otorgarse_permisos(self):
+        from apps.accounts.services import (
+            cambiar_permiso_crear_sucursales,
+            cambiar_permiso_cambiar_dominio,
+        )
+        with self.assertRaises(PermissionDenied):
+            cambiar_permiso_crear_sucursales(
+                administrador_id=self.administrador.pk,
+                actor=self.administrador,
+                permitir=True,
+            )
+        with self.assertRaises(PermissionDenied):
+            cambiar_permiso_cambiar_dominio(
+                administrador_id=self.administrador.pk,
+                actor=self.administrador,
+                permitir=True,
+            )
