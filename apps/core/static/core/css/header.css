@@ -45,23 +45,59 @@
     align-items: center;
     justify-content: flex-end;
     flex-wrap: wrap;
-    gap: 8px 18px;
+    gap: 0;
 }
 
-.user {
+.header-info-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 24px;
+    padding: 0 15px;
     color: var(--gestia-navy);
-    font-size: 0.86rem;
-    font-weight: 650;
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.header-info-item + .header-info-item {
+    border-left: 1px solid var(--gestia-border);
+}
+
+.header-info-item > i,
+.link-cerrar-sesion > i {
+    color: var(--gestia-accent);
+    font-size: 0.98rem;
+}
+
+.header-logout-form {
+    margin: 0;
 }
 
 .user-container .link-cerrar-sesion {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--gestia-muted);
+    font: inherit;
     font-size: 0.82rem;
+    cursor: pointer;
     transition: color 0.2s ease;
 }
 
 .user-container .link-cerrar-sesion:hover {
     color: var(--gestia-accent);
+}
+
+.user-container .link-cerrar-sesion:hover > i {
+    color: var(--gestia-accent);
+}
+
+.user {
+    color: var(--gestia-navy);
 }
 
 .header-button-container {
@@ -205,11 +241,13 @@
     }
 
     .user-container {
-        gap: 4px 10px;
+        gap: 5px 0;
     }
 
-    .user {
-        font-size: 0.76rem;
+    .header-info-item {
+        gap: 5px;
+        padding: 0 8px;
+        font-size: 0.74rem;
     }
 
     .user-container .link-cerrar-sesion {
