@@ -97,6 +97,10 @@
 }
 
 .menu-list li .link-cerrar-sesion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
     color: #e4edf5;
     font-size: 0.9rem;
     text-align: left;
