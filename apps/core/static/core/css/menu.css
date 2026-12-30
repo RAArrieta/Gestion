@@ -4,10 +4,10 @@
 .menu-container {
     position: relative;
     isolation: isolate;
-    width: 176px;
-    min-width: 176px;
-    max-width: 176px;
-    flex: 0 0 176px;
+    width: 200px;
+    min-width: 200px;
+    max-width: 200px;
+    flex: 0 0 200px;
     min-height: 0;
     padding: 20px 9px 28px;
     border: 0;
