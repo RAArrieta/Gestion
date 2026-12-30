@@ -178,6 +178,7 @@ class UsuarioAdmin(UserAdmin):
         "intentos_fallidos", "bloqueado_por_intentos",
         "puede_editar_datos_usuarios", "puede_crear_usuarios",
         "puede_activar_desactivar_usuarios", "puede_asignar_sucursales",
+        "puede_crear_sucursales", "puede_cambiar_dominio",
         "debe_cambiar_password", "sesion_activa",
     )
 
