@@ -88,6 +88,16 @@ class Usuario(AbstractUser):
         verbose_name="Puede asignar sucursales a usuarios"
     )
 
+    puede_crear_sucursales = models.BooleanField(
+        default=False,
+        verbose_name="Puede crear sucursales"
+    )
+
+    puede_cambiar_dominio = models.BooleanField(
+        default=False,
+        verbose_name="Puede cambiar el dominio de la empresa"
+    )
+
     sucursal_actual = models.ForeignKey(
         "businesses.Sucursal",
         on_delete=models.PROTECT,
@@ -168,6 +178,8 @@ class Usuario(AbstractUser):
                     "puede_crear_usuarios",
                     "puede_activar_desactivar_usuarios",
                     "puede_asignar_sucursales",
+                    "puede_crear_sucursales",
+                    "puede_cambiar_dominio",
                     "sucursal_actual_id",
                     "intentos_cambio_sucursal",
                     "selector_bloqueado",
@@ -217,6 +229,8 @@ class Usuario(AbstractUser):
                         self.puede_activar_desactivar_usuarios
                     ),
                     "puede_asignar_sucursales": self.puede_asignar_sucursales,
+                    "puede_crear_sucursales": self.puede_crear_sucursales,
+                    "puede_cambiar_dominio": self.puede_cambiar_dominio,
                     "sucursal_actual_id": self.sucursal_actual_id,
                 }
 
