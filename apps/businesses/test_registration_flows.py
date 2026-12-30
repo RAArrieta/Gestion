@@ -1,8 +1,9 @@
 from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from apps.businesses.services import activar_empresa, registrar_empresa
+from apps.businesses.services import activar_empresa, registrar_empresa, registrar_sucursal
 
 
 @override_settings(GESTIA_DOMINIO_BASE="localhost")
@@ -99,4 +100,59 @@ class AltaSucursalDesdeEmpresaTests(TestCase):
             fetch_redirect_response=False,
         )
         nueva = self.empresa.sucursales.get(nombre="Sucursal Norte")
+        self.assertFalse(nueva.activa)
+
+
+
+@override_settings(GESTIA_DOMINIO_BASE="localhost")
+class PermisoCreacionSucursalTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.central = User.objects.create_superuser(
+            username="central_permiso_crear_sucursal",
+            password="Central123!Seguro",
+        )
+        self.empresa, _, _ = registrar_empresa(
+            datos_empresa={
+                "nombre": "Empresa permiso crear sucursal",
+                "nombre_contacto": "Contacto",
+                "email_contacto": "crear-sucursal@example.test",
+                "telefono_contacto": "3510000000",
+            },
+            datos_sucursal={"nombre": "Principal"},
+            datos_dominio="permiso-crear-sucursal",
+        )
+        activar_empresa(empresa_id=self.empresa.pk, actor=self.central)
+        self.propietario = User.objects.create_user(
+            username="propietario_permiso_sucursal",
+            password="Propietario123!Seguro",
+            empresa=self.empresa,
+            rol=User.Rol.PROPIETARIO,
+        )
+        self.administrador = User.objects.create_user(
+            username="admin_permiso_sucursal",
+            password="Admin123!Seguro",
+            empresa=self.empresa,
+            rol=User.Rol.ADMINISTRADOR,
+        )
+
+    def test_administrador_necesita_permiso_explicito_para_crear_sucursal(self):
+        with self.assertRaises(PermissionDenied):
+            registrar_sucursal(
+                empresa_id=self.empresa.pk,
+                datos_sucursal={"nombre": "Sucursal bloqueada"},
+                actor=self.administrador,
+            )
+
+        from apps.accounts.services import cambiar_permiso_crear_sucursales
+        cambiar_permiso_crear_sucursales(
+            administrador_id=self.administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        nueva = registrar_sucursal(
+            empresa_id=self.empresa.pk,
+            datos_sucursal={"nombre": "Sucursal autorizada"},
+            actor=self.administrador,
+        )
         self.assertFalse(nueva.activa)
