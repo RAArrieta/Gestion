@@ -214,6 +214,57 @@
     display: none;
 }
 
+
+/* Submenú de administración en navegación compacta */
+.mobile-menu-group details > summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    color: #e8f1f8;
+    font-size: 0.94rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.mobile-menu-group details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mobile-menu-group details > summary > i:first-child {
+    color: #9bc8e8;
+}
+
+.mobile-menu-chevron {
+    margin-left: auto;
+    font-size: 0.72rem;
+    transition: transform 0.18s ease;
+}
+
+.mobile-menu-group details[open] .mobile-menu-chevron {
+    transform: rotate(180deg);
+}
+
+.mobile-submenu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    width: 100%;
+    margin: 0.7rem 0 0 1.1rem;
+    padding-left: 0.9rem;
+    border-left: 1px solid rgba(196, 220, 237, 0.3);
+}
+
+.mobile-submenu-list li a {
+    color: #cbdce9;
+    font-size: 0.88rem;
+}
+
+.mobile-menu-group details > summary:focus-visible {
+    outline: 2px solid #9bc8e8;
+    outline-offset: 3px;
+}
+
 @media screen and (max-width: 1100px) {
     .abrir-menu,
     .cerrar-menu {
