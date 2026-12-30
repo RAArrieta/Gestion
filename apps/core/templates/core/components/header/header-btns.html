@@ -23,21 +23,30 @@
             {% endif %}
 
             {% if user.is_authenticated %}
-                {% if user.rol == "propietario" or user.rol == "administrador" %}
-                    <li>
-                        <a href="{% url 'accounts:lista_usuarios' %}">
-                            Usuarios
-                        </a>
+                {% if user.rol == "propietario" or user.rol == "administrador" or user.puede_cambiar_dominio or user.puede_crear_sucursales %}
+                    <li class="mobile-menu-group">
+                        <details>
+                            <summary>
+                                <i class="bi bi-gear" aria-hidden="true"></i>
+                                Administración
+                                <i class="bi bi-chevron-down mobile-menu-chevron" aria-hidden="true"></i>
+                            </summary>
+                            <ul class="mobile-submenu-list">
+                                {% if user.rol == "propietario" or user.rol == "administrador" %}
+                                    <li><a href="{% url 'accounts:lista_usuarios' %}">Usuarios</a></li>
+                                {% endif %}
+                                {% if user.rol == "propietario" or user.puede_crear_sucursales %}
+                                    <li><a href="{% url 'businesses:crear_sucursal' %}">Administrar sucursales</a></li>
+                                {% endif %}
+                                {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
+                                    <li><a href="{% url 'businesses:cambiar_dominio' %}">Cambiar dominio</a></li>
+                                {% endif %}
+                                {% if user.rol == "propietario" or user.rol == "administrador" %}
+                                    <li><a href="{% url 'businesses:historial_empresa' %}">Historiales</a></li>
+                                {% endif %}
+                            </ul>
+                        </details>
                     </li>
-                {% endif %}
-                {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
-                    <li><a href="{% url 'businesses:cambiar_dominio' %}">Cambiar dominio</a></li>
-                {% endif %}
-                {% if user.rol == "propietario" or user.puede_crear_sucursales %}
-                    <li><a href="{% url 'businesses:crear_sucursal' %}">Administrar sucursales</a></li>
-                {% endif %}
-                {% if user.rol == "propietario" or user.rol == "administrador" %}
-                    <li><a href="{% url 'businesses:historial_empresa' %}">Historiales</a></li>
                 {% endif %}
             {% endif %}
 
