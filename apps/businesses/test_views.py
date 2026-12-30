@@ -178,3 +178,4 @@ class CambiarDominioVistaTests(TestCase):
         self.assertContains(response, "Cambios de dominio")
         self.assertContains(response, "empresa-vista.localhost")
         self.assertContains(response, "empresa-historial.localhost")
+        self.assertNotContains(response, 'class="abrir-sucursal"')
