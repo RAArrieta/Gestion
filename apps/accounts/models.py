@@ -142,6 +142,19 @@ class Usuario(AbstractUser):
         ]
 
     def save(self, *args, **kwargs):
+        if self.pk is None and self.empresa_id is not None and any((
+            self.puede_editar_datos_usuarios,
+            self.puede_crear_usuarios,
+            self.puede_activar_desactivar_usuarios,
+            self.puede_asignar_sucursales,
+            self.puede_crear_sucursales,
+            self.puede_cambiar_dominio,
+        )):
+            raise ValidationError(
+                "Los permisos de gestión empresarial solo pueden otorgarse "
+                "mediante los servicios autorizados después de crear la cuenta."
+            )
+
         if self.sucursal_actual_id:
             from apps.businesses.models import Sucursal
             sucursal_valida = Sucursal.objects.filter(
