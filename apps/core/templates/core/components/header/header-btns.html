@@ -2,15 +2,6 @@
 
 <div class="header-button-container">
 
-    {% if request.user.empresa_id and cantidad_sucursales_disponibles > 1 %}
-    <a class="abrir-sucursal"
-       href="{% url 'core:seleccionar_sucursal' %}"
-       aria-label="Cambiar sucursal"
-       title="Cambiar sucursal">
-        <img src="{% static 'core/img/sucursal.svg' %}" alt="">
-    </a>
-    {% endif %}
-
     <button class="abrir-menu" type="button" data-target="#nav-menu" aria-label="Abrir menú">
         <i class="bi bi-list"></i>
     </button>
