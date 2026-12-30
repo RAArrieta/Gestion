@@ -257,3 +257,15 @@ def seleccionar_sucursal(request):
         "bloqueado": False,
         "sucursal_actual": usuario.sucursal_actual,
     })
+
+
+@login_required(login_url="core:login")
+def sin_sucursales(request):
+    """Pantalla de bloqueo operativo cuando no hay sucursales disponibles."""
+    if request.user.empresa_id is None:
+        return redirect("core:home")
+    if sucursales_disponibles(request.user).exists():
+        return redirect("core:home")
+    response = render(request, "core/sin_sucursales.html", status=403)
+    response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return response
