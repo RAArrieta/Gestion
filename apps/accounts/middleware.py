@@ -128,6 +128,7 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
         rutas_sin_contexto = {
             "core:login",
             "core:logout",
+            "core:home",
             "core:sin_sucursales",
             "core:seleccionar_sucursal",
             "accounts:cambiar_password",
