@@ -108,10 +108,19 @@ class CambiarDominioVistaTests(TestCase):
             empresa=self.empresa,
             rol=Usuario.Rol.EMPLEADO,
         )
+        usuario_inactivo = Usuario.objects.create_user(
+            username="inactivo_sesion_dominio",
+            password="ClaveEmpleado123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+            is_active=False,
+        )
         self.propietario.sesion_activa = "sesion-propietario-activa"
         self.propietario.save(update_fields=["sesion_activa"])
         segundo_usuario.sesion_activa = "sesion-empleado-activa"
         segundo_usuario.save(update_fields=["sesion_activa"])
+        usuario_inactivo.sesion_activa = "sesion-inactiva"
+        usuario_inactivo.save(update_fields=["sesion_activa"])
 
         cambiar_dominio_empresa(
             empresa_id=self.empresa.pk,
@@ -122,6 +131,8 @@ class CambiarDominioVistaTests(TestCase):
         segundo_usuario.refresh_from_db()
         self.assertIsNone(self.propietario.sesion_activa)
         self.assertIsNone(segundo_usuario.sesion_activa)
+        usuario_inactivo.refresh_from_db()
+        self.assertIsNone(usuario_inactivo.sesion_activa)
 
 
     def test_historiales_empresariales_se_muestran_en_una_pantalla(self):
