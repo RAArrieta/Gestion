@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
 from apps.accounts.models import Usuario
+from .domain_services import obtener_empresa_por_request
 
 from .models import (
     DominioEmpresa,
@@ -101,6 +102,9 @@ def historial_empresa(request):
         or actor.rol not in (Usuario.Rol.PROPIETARIO, Usuario.Rol.ADMINISTRADOR)
     ):
         raise PermissionDenied("No tenés autorización para consultar los historiales.")
+    empresa = obtener_empresa_por_request(request)
+    if empresa is None or empresa.pk != actor.empresa_id:
+        raise PermissionDenied("El dominio no corresponde a tu empresa.")
 
     empresa_id = actor.empresa_id
     cambios_asignacion = RegistroCambioAsignacionSucursal.objects.filter(
