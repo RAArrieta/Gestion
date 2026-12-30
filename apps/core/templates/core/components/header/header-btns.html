@@ -2,50 +2,21 @@
 
 <div class="header-button-container">
 
-    {% if cantidad_sucursales_disponibles > 1 %}
-    <button class="abrir-sucursal" type="button" data-target="#panel-sucursales">
-        <img src="{% static 'core/img/sucursal.svg' %}" alt="Sucursal">
-    </button>
-    
-    <aside class="panel-sucursales" id="panel-sucursales">
-        <button class="cerrar-sucursal" type="button">
-            <i class="bi bi-x"></i>
-        </button>
-        <h2 class="section-titulo-opc">Sucursales</h2>
-        <ul class="btn-list">
-            <li><button class="section-btn">Sucursal 1</button></li>
-            <li><button class="section-btn">Sucursal 2</button></li>
-            <li><button class="section-btn">Sucursal 3</button></li>
-        </ul>
-    </aside>
+    {% if request.user.empresa_id and cantidad_sucursales_disponibles > 1 %}
+    <a class="abrir-sucursal"
+       href="{% url 'core:seleccionar_sucursal' %}"
+       aria-label="Cambiar sucursal"
+       title="Cambiar sucursal">
+        <img src="{% static 'core/img/sucursal.svg' %}" alt="">
+    </a>
     {% endif %}
 
-
-
-    <button class="abrir-notificacion" type="button" data-target="#panel-notificaciones">
-        <img src="{% static 'core/img/notificacion.svg' %}" alt="Notificaciones">   
-    </button> 
-
-    <aside class="panel-notificaciones" id="panel-notificaciones">
-        <button class="cerrar-notificacion" type="button">
-            <i class="bi bi-x"></i>
-        </button>
-        <h2 class="section-titulo-opc">Notificaciones</h2>
-        <ul class="btn-list">
-            <li><button class="section-btn">Notificación 1</button></li>
-            <li><button class="section-btn">Notificación 2</button></li>
-            <li><button class="section-btn">Notificación 3</button></li>
-        </ul>
-    </aside>
-
-
-
-    <button class="abrir-menu" type="button" data-target="#nav-menu">
+    <button class="abrir-menu" type="button" data-target="#nav-menu" aria-label="Abrir menú">
         <i class="bi bi-list"></i>
     </button>
 
     <nav class="panel-nav" id="nav-menu">
-        <button class="cerrar-menu" type="button"><i class="bi bi-x"></i></button>
+        <button class="cerrar-menu" type="button" aria-label="Cerrar menú"><i class="bi bi-x"></i></button>
         <ul class="nav-list">    
             {% if cantidad_sucursales_disponibles > 0 %}
             <li><a href="#">Escritorio</a></li>
