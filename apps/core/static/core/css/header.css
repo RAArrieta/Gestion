@@ -60,10 +60,7 @@
 }
 
 .abrir-sucursal,
-.abrir-notificacion,
 .abrir-menu,
-.cerrar-sucursal,
-.cerrar-notificacion,
 .cerrar-menu {
     border: 0;
     background-color: transparent;
@@ -72,13 +69,22 @@
 }
 
 .abrir-sucursal,
-.abrir-notificacion,
 .abrir-menu {
     color: #1c1c1c;
 }
 
-.cerrar-sucursal,
-.cerrar-notificacion,
+.abrir-sucursal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.abrir-sucursal img {
+    display: block;
+    width: 28px;
+    height: 28px;
+}
+
 .cerrar-menu {
     color: #ececec;
 }
@@ -91,16 +97,13 @@
     font: inherit;
     cursor: pointer;
     text-align: left;
-
 }
 
 
 /* =========================
-   PANELES
+   PANEL DEL MENÚ
 ========================= */
 
-.panel-sucursales,
-.panel-notificaciones,
 .panel-nav {
     position: fixed;
     top: 0;
@@ -125,8 +128,6 @@
     visibility: hidden;
 }
 
-.panel-sucursales.visible,
-.panel-notificaciones.visible,
 .panel-nav.visible {
     opacity: 1;
     visibility: visible;
@@ -134,15 +135,8 @@
 
 
 /* =========================
-   LISTAS DE PANELES
+   LISTA DEL MENÚ
 ========================= */
-
-.btn-list {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 10px;
-}
 
 .nav-list li a {
     color: #ececec;
