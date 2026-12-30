@@ -786,3 +786,51 @@ def desbloquear_selector_sucursales(*, usuario_id, actor):
     with autorizar_cambios_bloqueo():
         usuario.save(update_fields=["intentos_cambio_sucursal", "selector_bloqueado"])
     return usuario
+
+
+@transaction.atomic
+def cambiar_permiso_crear_sucursales(*, administrador_id, actor, permitir):
+    """Solo el Propietario activo puede delegar la creación de sucursales."""
+    if not isinstance(permitir, bool):
+        raise ValidationError("El permiso debe ser verdadero o falso.")
+    propietario = Usuario.objects.select_for_update().filter(
+        pk=getattr(actor, "pk", None), is_active=True,
+        empresa__isnull=False, empresa__activa=True,
+        rol=Usuario.Rol.PROPIETARIO,
+    ).first()
+    if propietario is None:
+        raise PermissionDenied("Solo un Propietario activo puede administrar este permiso.")
+    administrador = Usuario.objects.select_for_update().filter(
+        pk=administrador_id, empresa_id=propietario.empresa_id,
+        empresa__activa=True, is_active=True, rol=Usuario.Rol.ADMINISTRADOR,
+    ).first()
+    if administrador is None:
+        raise PermissionDenied("El usuario seleccionado no es un Administrador activo de tu empresa.")
+    administrador.puede_crear_sucursales = permitir
+    with autorizar_cambios_cuenta():
+        administrador.save(update_fields=["puede_crear_sucursales"])
+    return administrador
+
+
+@transaction.atomic
+def cambiar_permiso_cambiar_dominio(*, administrador_id, actor, permitir):
+    """Solo el Propietario activo puede delegar el cambio de dominio."""
+    if not isinstance(permitir, bool):
+        raise ValidationError("El permiso debe ser verdadero o falso.")
+    propietario = Usuario.objects.select_for_update().filter(
+        pk=getattr(actor, "pk", None), is_active=True,
+        empresa__isnull=False, empresa__activa=True,
+        rol=Usuario.Rol.PROPIETARIO,
+    ).first()
+    if propietario is None:
+        raise PermissionDenied("Solo un Propietario activo puede administrar este permiso.")
+    administrador = Usuario.objects.select_for_update().filter(
+        pk=administrador_id, empresa_id=propietario.empresa_id,
+        empresa__activa=True, is_active=True, rol=Usuario.Rol.ADMINISTRADOR,
+    ).first()
+    if administrador is None:
+        raise PermissionDenied("El usuario seleccionado no es un Administrador activo de tu empresa.")
+    administrador.puede_cambiar_dominio = permitir
+    with autorizar_cambios_cuenta():
+        administrador.save(update_fields=["puede_cambiar_dominio"])
+    return administrador
