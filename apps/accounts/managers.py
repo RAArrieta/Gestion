@@ -43,6 +43,8 @@ class UsuarioQuerySet(models.QuerySet):
         "is_active",
         "puede_activar_desactivar_usuarios",
         "puede_asignar_sucursales",
+        "puede_crear_sucursales",
+        "puede_cambiar_dominio",
         "sucursal_actual",
         "sucursal_actual_id",
         "intentos_cambio_sucursal",
