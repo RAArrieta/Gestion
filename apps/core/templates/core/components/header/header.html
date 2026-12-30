@@ -15,10 +15,13 @@
             </span>
 
             {% if request.user.empresa_id and cantidad_sucursales_disponibles > 1 %}
-                <span class="header-info-item user">
+                <a class="header-info-item user header-sucursal-link"
+                   href="{% url 'core:seleccionar_sucursal' %}"
+                   aria-label="Cambiar sucursal"
+                   title="Cambiar sucursal">
                     <i class="bi bi-building" aria-hidden="true"></i>
                     <span>{% if request.user.sucursal_actual %}{{ request.user.sucursal_actual.nombre }}{% else %}Sin sucursal seleccionada{% endif %}</span>
-                </span>
+                </a>
             {% endif %}
 
             <form method="post" action="{% url 'core:logout' %}" class="header-info-item header-logout-form">
