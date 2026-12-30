@@ -2,8 +2,6 @@ let ultimoBotonAbrir = null;
 
 const selectoresPaneles = [
     ".panel-nav",
-    ".panel-sucursales",
-    ".panel-notificaciones",
     ".section-btn-container"
 ];
 
@@ -33,7 +31,7 @@ document.addEventListener("click", (event) => {
 
     // Cierre mediante botón
     const btnCerrar = event.target.closest(
-        ".cerrar-menu, .cerrar-sucursal, .cerrar-notificacion, .cerrar-btn, [data-close]"
+        ".cerrar-menu, .cerrar-btn, [data-close]"
     );
 
     if (btnCerrar) {
@@ -52,7 +50,7 @@ document.addEventListener("click", (event) => {
 
     // Cierre al hacer clic fuera
     const panelAbierto = document.querySelector(
-        selectoresPaneles.map(selector => `${selector}.visible`).join(",")
+        selectoresPaneles.map(selector => selector + ".visible").join(",")
     );
 
     if (panelAbierto && !panelAbierto.contains(event.target)) {
