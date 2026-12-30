@@ -96,6 +96,8 @@ def crear_sucursal(request):
         Usuario.Rol.PROPIETARIO, Usuario.Rol.ADMINISTRADOR,
     ):
         raise PermissionDenied("No tenés autorización para crear sucursales.")
+    if actor.rol == Usuario.Rol.ADMINISTRADOR and not actor.puede_crear_sucursales:
+        raise PermissionDenied("El Propietario no te otorgó permiso para crear sucursales.")
     empresa = Empresa.objects.get(pk=actor.empresa_id)
     empresa_host = obtener_empresa_del_subdominio(request)
     if empresa_host is None or empresa_host.pk != empresa.pk:
