@@ -589,6 +589,17 @@ class GestionUsuariosVistasTests(TestCase):
             self.backend,
         )
 
+        # En el flujo real, el usuario pasa por el escritorio al iniciar
+        # sesión; allí se establece su sucursal actual antes de navegar.
+        respuesta_home = self.client.get(
+            reverse("core:home"),
+            HTTP_HOST=host,
+        )
+        if respuesta_home.status_code != 200:
+            raise AssertionError(
+                "El usuario de prueba no pudo establecer su sucursal actual."
+            )
+
         return self.client.get(
             reverse("accounts:lista_usuarios"),
             HTTP_HOST=host,
@@ -620,12 +631,7 @@ class GestionUsuariosVistasTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_no_puede_ver_usuario_de_otra_empresa(self):
-        iniciar_sesion_cliente(
-            self.client,
-            self.propietario,
-            "pruebas.localhost",
-            self.backend,
-        )
+        self.ingresar_como(self.propietario)
 
         response = self.client.get(
             reverse(
@@ -638,12 +644,7 @@ class GestionUsuariosVistasTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_propietario_puede_desbloquear_usuario(self):
-        iniciar_sesion_cliente(
-            self.client,
-            self.propietario,
-            "pruebas.localhost",
-            self.backend,
-        )
+        self.ingresar_como(self.propietario)
 
         response = self.client.post(
             reverse(
@@ -663,12 +664,7 @@ class GestionUsuariosVistasTests(TestCase):
         )
 
     def test_desbloqueo_no_acepta_get(self):
-        iniciar_sesion_cliente(
-            self.client,
-            self.propietario,
-            "pruebas.localhost",
-            self.backend,
-        )
+        self.ingresar_como(self.propietario)
 
         response = self.client.get(
             reverse(
