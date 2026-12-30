@@ -160,7 +160,7 @@ class CambiarDominioVistaTests(TestCase):
             nuevo_subdominio="empresa-historial",
         )
 
-        self.client.post(
+        login_response = self.client.post(
             reverse("core:login"),
             {
                 "username": self.propietario.username,
@@ -168,6 +168,16 @@ class CambiarDominioVistaTests(TestCase):
             },
             HTTP_HOST="empresa-historial.localhost",
         )
+        self.assertEqual(login_response.status_code, 302)
+
+        # La primera visita al escritorio establece la sucursal actual
+        # antes de acceder a las funciones que requieren ese contexto.
+        home_response = self.client.get(
+            reverse("core:home"),
+            HTTP_HOST="empresa-historial.localhost",
+        )
+        self.assertEqual(home_response.status_code, 200)
+
         response = self.client.get(
             reverse("businesses:historial_empresa"),
             HTTP_HOST="empresa-historial.localhost",
