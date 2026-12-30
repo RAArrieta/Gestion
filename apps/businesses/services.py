@@ -101,9 +101,27 @@ def cambiar_dominio_empresa(*, empresa_id, actor, nuevo_subdominio):
             "El nuevo subdominio debe ser diferente al actual."
         )
 
-    if DominioEmpresa.objects.filter(
-        subdominio=nuevo_subdominio
-    ).exists():
+    # Un subdominio histórico puede recuperarse únicamente por su
+    # empresa propietaria. El registro original se conserva para mantener
+    # la reserva permanente y la trazabilidad.
+    dominio_reservado = (
+        DominioEmpresa.objects.select_for_update()
+        .filter(subdominio=nuevo_subdominio)
+        .first()
+    )
+
+    if (
+        dominio_reservado is not None
+        and dominio_reservado.empresa_id != empresa.pk
+    ):
+        raise ValidationError(
+            "Ese subdominio ya está registrado o reservado."
+        )
+
+    if (
+        dominio_reservado is not None
+        and dominio_reservado.vigente
+    ):
         raise ValidationError(
             "Ese subdominio ya está registrado o reservado."
         )
@@ -112,12 +130,19 @@ def cambiar_dominio_empresa(*, empresa_id, actor, nuevo_subdominio):
         dominio_anterior.vigente = False
         dominio_anterior.save(update_fields=["vigente"])
 
-    with permitir_registro_dominio():
-        dominio_nuevo = DominioEmpresa.objects.create(
-            empresa=empresa,
-            subdominio=nuevo_subdominio,
-            vigente=True,
-        )
+        if dominio_reservado is not None:
+            dominio_reservado.vigente = True
+            dominio_reservado.save(update_fields=["vigente"])
+
+    if dominio_reservado is not None:
+        dominio_nuevo = dominio_reservado
+    else:
+        with permitir_registro_dominio():
+            dominio_nuevo = DominioEmpresa.objects.create(
+                empresa=empresa,
+                subdominio=nuevo_subdominio,
+                vigente=True,
+            )
 
     with permitir_registro_cambio_dominio():
         RegistroCambioDominio.objects.create(
