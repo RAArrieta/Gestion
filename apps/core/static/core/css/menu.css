@@ -2,19 +2,35 @@
    NAVEGACIÓN LATERAL
 ===================================================== */
 .menu-container {
-    width: 224px;
-    min-width: 200px;
-    max-width: 224px;
-    flex: 0 0 224px;
+    position: relative;
+    isolation: isolate;
+    width: 176px;
+    min-width: 176px;
+    max-width: 176px;
+    flex: 0 0 176px;
     min-height: 0;
-    padding: 22px 13px;
-    border: 1px solid #24445f;
-    border-radius: var(--gestia-radius);
-    background: var(--gestia-navy);
-    box-shadow: 0 5px 18px rgba(15, 38, 58, 0.16);
+    padding: 20px 9px 28px;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(180deg, #123653 0%, #0f304c 72%, #102f4b 100%);
+    box-shadow: inset -1px 0 rgba(255, 255, 255, 0.06);
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-color: #52718b transparent;
+}
+
+.menu-container::after {
+    position: absolute;
+    z-index: -1;
+    right: -58px;
+    bottom: -68px;
+    width: 245px;
+    height: 155px;
+    border: 1px solid rgba(75, 157, 207, 0.24);
+    border-radius: 50% 50% 0 0;
+    background: linear-gradient(145deg, rgba(34, 111, 159, 0.38), rgba(20, 78, 119, 0.08));
+    content: "";
+    transform: rotate(-17deg);
 }
 
 .menu-list {
@@ -25,25 +41,49 @@
 
 .menu-list li a,
 .menu-list li button {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 12px;
     width: 100%;
-    padding: 11px 12px;
+    min-height: 39px;
+    padding: 9px 10px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 7px;
     background: transparent;
-    color: #e4edf5;
-    font-size: 0.9rem;
+    color: #e5eff7;
+    font-size: 0.83rem;
     font-weight: 550;
     text-align: left;
     cursor: pointer;
     transition: color 0.18s ease, background-color 0.18s ease, padding 0.18s ease;
 }
 
+.menu-list li a i {
+    width: 18px;
+    flex: 0 0 18px;
+    color: #c4dced;
+    font-size: 1rem;
+    text-align: center;
+}
+
 .menu-list li a:hover,
 .menu-list li button:hover {
-    padding-left: 16px;
     color: #ffffff;
-    background: #294d6b;
+    background: rgba(75, 151, 198, 0.24);
+}
+
+.menu-list li a:hover i {
+    color: #ffffff;
+}
+
+.menu-list li a.menu-active {
+    color: #ffffff;
+    background: linear-gradient(90deg, #287eae, #236c99);
+    box-shadow: inset 3px 0 #a8d9f5;
+}
+
+.menu-list li a.menu-active i {
+    color: #ffffff;
 }
 
 .menu-list li a:focus-visible,
