@@ -65,6 +65,13 @@ def cambiar_dominio_empresa(*, empresa_id, actor, nuevo_subdominio):
     empresa = Empresa.objects.select_for_update().get(pk=empresa_id)
 
     actor = verificar_propietario_o_administrador(actor, empresa)
+    if (
+        actor.rol == get_user_model().Rol.ADMINISTRADOR
+        and not actor.puede_cambiar_dominio
+    ):
+        raise PermissionDenied(
+            "El Propietario no te otorgó permiso para cambiar el dominio."
+        )
 
     if not empresa.activa:
         raise ValidationError(
@@ -121,6 +128,20 @@ def cambiar_dominio_empresa(*, empresa_id, actor, nuevo_subdominio):
             subdominio_nuevo=dominio_nuevo.subdominio,
             actor=actor,
         )
+
+    # Las cookies de sesión son host-only: al cambiar el subdominio,
+    # los navegadores no envían la cookie del dominio anterior al nuevo.
+    # Invalidamos las sesiones registradas para permitir un nuevo ingreso
+    # seguro de todos los usuarios desde el dominio actualizado.
+    Usuario = get_user_model()
+    usuarios_activos = Usuario.objects.select_for_update().filter(
+        empresa_id=empresa.pk,
+        is_active=True,
+    )
+    for usuario in usuarios_activos:
+        if usuario.sesion_activa:
+            usuario.sesion_activa = None
+            usuario.save(update_fields=["sesion_activa"])
 
     return dominio_nuevo
 
@@ -188,6 +209,13 @@ def registrar_sucursal(*, empresa_id, datos_sucursal, actor):
 
     empresa = Empresa.objects.select_for_update().get(pk=empresa_id)
     actor = verificar_propietario_o_administrador(actor, empresa)
+    if (
+        actor.rol == get_user_model().Rol.ADMINISTRADOR
+        and not actor.puede_crear_sucursales
+    ):
+        raise PermissionDenied(
+            "El Propietario no te otorgó permiso para crear sucursales."
+        )
     if not empresa.activa:
         raise ValidationError(
             "No se pueden agregar sucursales a una empresa inactiva."
