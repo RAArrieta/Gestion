@@ -75,3 +75,47 @@ class CambiarDominioVistaTests(TestCase):
         request.user = empleado
         with self.assertRaises(PermissionDenied):
             cambiar_dominio(request)
+
+
+    def test_administrador_necesita_permiso_explicito_para_cambiar_dominio(self):
+        administrador = Usuario.objects.create_user(
+            username="admin_dominio_delegado",
+            password="ClaveAdmin123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.ADMINISTRADOR,
+        )
+        with self.assertRaises(PermissionDenied):
+            self._post(administrador, "dominio-sin-permiso")
+
+        from apps.accounts.services import cambiar_permiso_cambiar_dominio
+        cambiar_permiso_cambiar_dominio(
+            administrador_id=administrador.pk,
+            actor=self.propietario,
+            permitir=True,
+        )
+        response = self._post(administrador, "dominio-autorizado")
+        self.assertIsInstance(response, HttpResponseRedirect)
+        self.assertIn("dominio-autorizado.localhost", response["Location"])
+
+    def test_cambiar_dominio_invalida_sesiones_empresariales(self):
+        from apps.businesses.services import cambiar_dominio_empresa
+        segundo_usuario = Usuario.objects.create_user(
+            username="empleado_sesion_dominio",
+            password="ClaveEmpleado123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.EMPLEADO,
+        )
+        self.propietario.sesion_activa = "sesion-propietario-activa"
+        self.propietario.save(update_fields=["sesion_activa"])
+        segundo_usuario.sesion_activa = "sesion-empleado-activa"
+        segundo_usuario.save(update_fields=["sesion_activa"])
+
+        cambiar_dominio_empresa(
+            empresa_id=self.empresa.pk,
+            actor=self.propietario,
+            nuevo_subdominio="dominio-nuevo-sesiones",
+        )
+        self.propietario.refresh_from_db()
+        segundo_usuario.refresh_from_db()
+        self.assertIsNone(self.propietario.sesion_activa)
+        self.assertIsNone(segundo_usuario.sesion_activa)
