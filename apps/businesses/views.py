@@ -40,6 +40,8 @@ def cambiar_dominio(request):
         or actor.rol not in (Usuario.Rol.PROPIETARIO, Usuario.Rol.ADMINISTRADOR)
     ):
         raise PermissionDenied
+    if actor.rol == Usuario.Rol.ADMINISTRADOR and not actor.puede_cambiar_dominio:
+        raise PermissionDenied("El Propietario no te otorgó permiso para cambiar el dominio.")
 
     dominio_base = getattr(settings, "GESTIA_DOMINIO_BASE", "gestia.com").strip().lower().strip(".")
     dominio_actual = DominioEmpresa.objects.filter(
