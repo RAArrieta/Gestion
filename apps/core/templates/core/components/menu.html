@@ -15,10 +15,15 @@
         {% if user.is_authenticated %}
             {% if user.rol == "propietario" or user.rol == "administrador" %}
                 <li><a href="{% url 'accounts:lista_usuarios' %}">Usuarios</a></li>
+            {% endif %}
+            {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
                 <li><a href="{% url 'businesses:cambiar_dominio' %}">Cambiar dominio</a></li>
             {% endif %}
-            {% if user.rol == "propietario" or user.rol == "administrador" %}
+            {% if user.rol == "propietario" or user.puede_crear_sucursales %}
                 <li><a href="{% url 'businesses:crear_sucursal' %}">Administrar sucursales</a></li>
+            {% endif %}
+            {% if user.rol == "propietario" or user.rol == "administrador" %}
+                <li><a href="{% url 'businesses:historial_empresa' %}">Historiales</a></li>
             {% endif %}
         {% endif %}
         <li><a href="{% url 'accounts:cambiar_password' %}">Cambiar mi contraseña</a></li>
