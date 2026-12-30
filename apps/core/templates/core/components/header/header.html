@@ -9,17 +9,23 @@
     <div class="user-nav-container">
 
         <div class="user-container">
-            <span class="user">{{ request.user.username }}</span>
+            <span class="header-info-item user">
+                <i class="bi bi-person-circle" aria-hidden="true"></i>
+                <span>{{ request.user.username }}</span>
+            </span>
+
             {% if request.user.empresa_id and cantidad_sucursales_disponibles > 1 %}
-                <span class="user">
-                    {% if request.user.sucursal_actual %}{{ request.user.sucursal_actual.nombre }}{% else %}Sin sucursal seleccionada{% endif %}
+                <span class="header-info-item user">
+                    <i class="bi bi-building" aria-hidden="true"></i>
+                    <span>{% if request.user.sucursal_actual %}{{ request.user.sucursal_actual.nombre }}{% else %}Sin sucursal seleccionada{% endif %}</span>
                 </span>
             {% endif %}
 
-            <form method="post" action="{% url 'core:logout' %}">
+            <form method="post" action="{% url 'core:logout' %}" class="header-info-item header-logout-form">
                 {% csrf_token %}
                 <button type="submit" class="link-cerrar-sesion">
-                    Cerrar sesión
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    <span>Cerrar sesión</span>
                 </button>
             </form>
         </div>
