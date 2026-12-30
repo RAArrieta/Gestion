@@ -56,7 +56,7 @@
                 <a
                     href="{% url 'accounts:detalle_usuario' usuario.id %}"
                     class="usuario-item"
-                    data-search="{{ usuario.username }} {{ usuario.first_name }} {{ usuario.last_name }}"
+                    data-search="{{ usuario.username }} {{ usuario.first_name }} {{ usuario.last_name }} {{ usuario.sucursales_listado_texto }}"
                     data-activo="{{ usuario.is_active|yesno:'true,false' }}"
                     data-bloqueado="{{ usuario.bloqueado_por_intentos|yesno:'true,false' }}"
                 >
@@ -85,6 +85,18 @@
                             @{{ usuario.username }}
                         </span>
 
+                    </div>
+
+                    <!-- SUCURSALES CON ACCESO -->
+                    <div class="usuario-sucursales">
+                        <span class="usuario-sucursales-label">Sucursales</span>
+                        <div class="usuario-sucursales-lista">
+                            {% for sucursal in usuario.sucursales_listado %}
+                                <span class="usuario-sucursal-chip">{{ sucursal.nombre }}</span>
+                            {% empty %}
+                                <span class="usuario-sin-sucursales">Sin sucursales activas</span>
+                            {% endfor %}
+                        </div>
                     </div>
 
                     <!-- ROL -->
