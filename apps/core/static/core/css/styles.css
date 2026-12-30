@@ -1,13 +1,30 @@
-/* Reset general */
+/* =====================================================
+   SISTEMA VISUAL GESTIA
+   Base global y estructura principal
+===================================================== */
+:root {
+    color-scheme: light;
+    --gestia-navy: #17324d;
+    --gestia-blue: #24577f;
+    --gestia-blue-soft: #e8f1f8;
+    --gestia-accent: #3d83b8;
+    --gestia-page: #edf2f6;
+    --gestia-surface: #ffffff;
+    --gestia-border: #dce5ec;
+    --gestia-text: #263746;
+    --gestia-muted: #718292;
+    --gestia-shadow: 0 3px 14px rgba(23, 50, 77, 0.07);
+    --gestia-radius: 12px;
+}
+
 * {
     padding: 0;
     margin: 0;
     box-sizing: border-box;
     text-decoration: none;
-    list-style-type: none;
+    list-style: none;
 }
 
-/* Documento */
 html,
 body {
     width: 100%;
@@ -15,52 +32,75 @@ body {
 }
 
 body {
-    font-family: 'Google Sans', sans-serif;
-    background-color: #dbebf9;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--gestia-text);
+    background: var(--gestia-page);
     overflow: hidden;
 }
 
-/* Estructura general de Gestia */
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+    outline: 3px solid rgba(61, 131, 184, 0.45);
+    outline-offset: 2px;
+}
+
 .app-container {
     display: flex;
     flex-direction: column;
-
     height: 100vh;
     height: 100dvh;
-
-    padding: 5px;
-    gap: 5px;
-
+    padding: 10px;
+    gap: 10px;
     overflow: hidden;
 }
 
-/* Header y footer no se comprimen */
 .header-container,
 .footer-container {
     flex-shrink: 0;
 }
 
-/* Área principal */
 .main-container {
     display: flex;
     flex: 1;
     min-height: 0;
-    gap: 10px;
-    padding-right: 5px;
-    padding-left: 5px;
+    min-width: 0;
+    gap: 12px;
+    padding: 0 2px;
 }
 
 .menu-container,
 .section-container {
     min-height: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #c4d1dc transparent;
 }
 
-/* Ajustes para dispositivos pequeños */
-@media screen and (max-width: 1024px) {
-
+@media screen and (max-width: 1100px) {
     .main-container {
         flex-direction: column;
     }
+}
 
+@media screen and (max-width: 600px) {
+    .app-container {
+        padding: 6px;
+        gap: 7px;
+    }
+
+    .main-container {
+        padding: 0;
+        gap: 7px;
+    }
 }
