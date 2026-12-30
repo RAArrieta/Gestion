@@ -7,13 +7,14 @@
     max-width: 224px;
     flex: 0 0 224px;
     min-height: 0;
-    padding: 22px 14px;
-    border: 1px solid var(--gestia-border);
+    padding: 22px 13px;
+    border: 1px solid #24445f;
     border-radius: var(--gestia-radius);
-    background: var(--gestia-surface);
-    box-shadow: var(--gestia-shadow);
+    background: var(--gestia-navy);
+    box-shadow: 0 5px 18px rgba(15, 38, 58, 0.16);
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-color: #52718b transparent;
 }
 
 .menu-list {
@@ -26,11 +27,11 @@
 .menu-list li button {
     display: block;
     width: 100%;
-    padding: 10px 12px;
+    padding: 11px 12px;
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #526577;
+    color: #e4edf5;
     font-size: 0.9rem;
     font-weight: 550;
     text-align: left;
@@ -41,8 +42,24 @@
 .menu-list li a:hover,
 .menu-list li button:hover {
     padding-left: 16px;
-    color: var(--gestia-blue);
-    background: var(--gestia-blue-soft);
+    color: #ffffff;
+    background: #294d6b;
+}
+
+.menu-list li a:focus-visible,
+.menu-list li button:focus-visible {
+    outline-color: #9bc8e8;
+    outline-offset: 2px;
+}
+
+.menu-list li form {
+    width: 100%;
+}
+
+.menu-list li .link-cerrar-sesion {
+    color: #e4edf5;
+    font-size: 0.9rem;
+    text-align: left;
 }
 
 @media screen and (max-width: 1100px) {
