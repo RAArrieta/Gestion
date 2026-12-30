@@ -202,6 +202,58 @@ class ControlAccesoPorSucursalTests(TestCase):
         self.assertNotContains(response, "Caja", status_code=403)
         self.assertNotContains(response, "Productos", status_code=403)
 
+    def test_propietario_y_administrador_sin_sucursales_no_pueden_administrar_usuarios(self):
+        from apps.businesses.services import desactivar_sucursal
+
+        desactivar_sucursal(
+            sucursal_id=self.sucursal.pk,
+            actor=self.central,
+        )
+
+        for rol, username in (
+            (Usuario.Rol.PROPIETARIO, "propietario_sin_sucursal"),
+            (Usuario.Rol.ADMINISTRADOR, "administrador_sin_sucursal"),
+        ):
+            with self.subTest(rol=rol):
+                usuario = Usuario.objects.create_user(
+                    username=username,
+                    password="Clave123!Seguro",
+                    empresa=self.empresa,
+                    rol=rol,
+                )
+                response = self.client.post(
+                    "/login/",
+                    {"username": username, "password": "Clave123!Seguro"},
+                    HTTP_HOST=self.host,
+                )
+                self.assertEqual(response.status_code, 302)
+
+                response = self.client.get(
+                    reverse("accounts:lista_usuarios"),
+                    HTTP_HOST=self.host,
+                )
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(
+                    response.url,
+                    reverse("core:sin_sucursales"),
+                )
+
+                # La cuenta conserva el acceso a su propia contraseña.
+                response = self.client.get(
+                    reverse("accounts:cambiar_password"),
+                    HTTP_HOST=self.host,
+                )
+                self.assertEqual(response.status_code, 200)
+
+                # Y también puede cerrar sesión.
+                response = self.client.post(
+                    reverse("core:logout"),
+                    HTTP_HOST=self.host,
+                )
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.url, reverse("core:login"))
+
+
     def test_sucursal_desactivada_se_abandona_en_la_siguiente_peticion(self):
         propietario = Usuario.objects.create_user(
             username="propietario_control_sucursal",
