@@ -190,6 +190,15 @@ def seleccionar_sucursal(request):
     usuario = Usuario.objects.select_for_update().get(pk=request.user.pk)
     sucursales = sucursales_disponibles(usuario)
 
+    cantidad_sucursales = sucursales.count()
+    if cantidad_sucursales == 0:
+        return redirect("core:sin_sucursales")
+    if cantidad_sucursales == 1:
+        unica_sucursal = sucursales.first()
+        if usuario.sucursal_actual_id != unica_sucursal.pk:
+            _guardar_sucursal_actual(usuario, unica_sucursal)
+        return redirect("core:home")
+
     if usuario.selector_bloqueado:
         messages.error(
             request,
