@@ -1,20 +1,20 @@
 /* =====================================================
-   SISTEMA VISUAL GESTIA
-   Base global y estructura principal
+   IDENTIDAD VISUAL GESTIA
+   Estructura global de la aplicación
 ===================================================== */
 :root {
     color-scheme: light;
-    --gestia-navy: #17324d;
-    --gestia-blue: #24577f;
-    --gestia-blue-soft: #e8f1f8;
-    --gestia-accent: #3d83b8;
-    --gestia-page: #edf2f6;
+    --gestia-navy: #123653;
+    --gestia-blue: #17618f;
+    --gestia-blue-soft: #e3f1fb;
+    --gestia-accent: #2f83b8;
+    --gestia-page: #e5f2fc;
     --gestia-surface: #ffffff;
-    --gestia-border: #dce5ec;
-    --gestia-text: #263746;
-    --gestia-muted: #718292;
-    --gestia-shadow: 0 3px 14px rgba(23, 50, 77, 0.07);
-    --gestia-radius: 12px;
+    --gestia-border: #d3e4f0;
+    --gestia-text: #18354e;
+    --gestia-muted: #657f94;
+    --gestia-shadow: 0 4px 16px rgba(18, 54, 83, 0.09);
+    --gestia-radius: 17px;
 }
 
 * {
@@ -34,7 +34,7 @@ body {
 body {
     font-family: "Segoe UI", Arial, sans-serif;
     color: var(--gestia-text);
-    background: var(--gestia-page);
+    background: #dcebf7;
     overflow: hidden;
 }
 
@@ -51,8 +51,8 @@ a {
 }
 
 :focus-visible {
-    outline: 3px solid rgba(61, 131, 184, 0.45);
-    outline-offset: 2px;
+    outline: 3px solid rgba(47, 131, 184, 0.5);
+    outline-offset: 3px;
 }
 
 .app-container {
@@ -60,9 +60,12 @@ a {
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
-    padding: 10px;
-    gap: 10px;
+    padding: 8px;
     overflow: hidden;
+    background: var(--gestia-surface);
+    border: 1px solid rgba(18, 54, 83, 0.08);
+    border-radius: 19px;
+    box-shadow: 0 8px 28px rgba(18, 54, 83, 0.10);
 }
 
 .header-container,
@@ -75,8 +78,9 @@ a {
     flex: 1;
     min-height: 0;
     min-width: 0;
-    gap: 12px;
-    padding: 0 2px;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
 }
 
 .menu-container,
@@ -84,7 +88,7 @@ a {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: #c4d1dc transparent;
+    scrollbar-color: #b7ccdc transparent;
 }
 
 @media screen and (max-width: 1100px) {
@@ -95,12 +99,7 @@ a {
 
 @media screen and (max-width: 600px) {
     .app-container {
-        padding: 6px;
-        gap: 7px;
-    }
-
-    .main-container {
-        padding: 0;
-        gap: 7px;
+        padding: 5px;
+        border-radius: 13px;
     }
 }
