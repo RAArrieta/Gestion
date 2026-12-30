@@ -125,6 +125,22 @@ class BloqueoSelectorSucursalTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
 
+    def test_no_muestra_selector_si_solo_tiene_una_sucursal(self):
+        from apps.businesses.assignment_services import desasignar_usuario_sucursal
+        desasignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal_nueva.pk,
+            actor=self.propietario,
+        )
+        request = self.factory.get("/sucursal/cambiar/")
+        request.user = self.empleado
+        request.session = {}
+        response = seleccionar_sucursal(request)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("core:home"))
+        self.empleado.refresh_from_db()
+        self.assertEqual(self.empleado.sucursal_actual_id, self.sucursal_actual.pk)
+
 
 @override_settings(GESTIA_DOMINIO_BASE="localhost")
 class ControlAccesoPorSucursalTests(TestCase):
