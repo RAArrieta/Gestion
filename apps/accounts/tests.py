@@ -8,6 +8,7 @@ from apps.businesses.services import (
     registrar_empresa,
     activar_empresa,
 )
+from apps.businesses.assignment_services import asignar_usuario_sucursal
 
 from django.core.exceptions import PermissionDenied, ValidationError
 
@@ -511,6 +512,13 @@ class GestionUsuariosVistasTests(TestCase):
             password="Clave123!",
             empresa=self.empresa,
             rol=Usuario.Rol.EMPLEADO,
+        )
+
+        # La prueba de permisos debe superar primero el control de sucursales.
+        asignar_usuario_sucursal(
+            usuario_id=self.empleado.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.propietario,
         )
 
         self.usuario_bloqueado = Usuario.objects.create_user(
