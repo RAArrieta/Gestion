@@ -90,6 +90,13 @@ class AltaSucursalDesdeEmpresaTests(TestCase):
             str(self.propietario.pk),
         )
 
+        # El flujo real establece la sucursal actual al visitar el escritorio.
+        home_response = self.client.get(
+            reverse("core:home"),
+            HTTP_HOST=host,
+        )
+        self.assertEqual(home_response.status_code, 200)
+
         response = self.client.post(
             reverse("businesses:crear_sucursal"),
             {"nombre": "Sucursal Norte", "direccion": "Av. Norte 123", "telefono": "", "email": ""},
