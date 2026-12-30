@@ -2,6 +2,7 @@
 
 <div class="header-button-container">
 
+    {% if cantidad_sucursales_disponibles > 1 %}
     <button class="abrir-sucursal" type="button" data-target="#panel-sucursales">
         <img src="{% static 'core/img/sucursal.svg' %}" alt="Sucursal">
     </button>
@@ -17,6 +18,7 @@
             <li><button class="section-btn">Sucursal 3</button></li>
         </ul>
     </aside>
+    {% endif %}
 
 
 
