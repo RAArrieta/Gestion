@@ -1343,3 +1343,13 @@ class PermisosDelegadosSucursalesDominioTests(TestCase):
             Usuario.objects.filter(pk=self.administrador.pk).update(
                 puede_cambiar_dominio=True,
             )
+
+    def test_no_se_puede_crear_administrador_con_permisos_preasignados(self):
+        with self.assertRaises(ValidationError):
+            Usuario.objects.create_user(
+                username="admin_con_permiso_directo",
+                password="Admin123!Seguro",
+                empresa=self.empresa,
+                rol=Usuario.Rol.ADMINISTRADOR,
+                puede_crear_sucursales=True,
+            )
