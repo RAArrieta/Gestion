@@ -525,6 +525,11 @@ class GestionUsuariosVistasTests(TestCase):
             sucursal_id=self.sucursal.pk,
             actor=self.propietario,
         )
+        asignar_usuario_sucursal(
+            usuario_id=self.administrador.pk,
+            sucursal_id=self.sucursal.pk,
+            actor=self.propietario,
+        )
 
         self.usuario_bloqueado = Usuario.objects.create_user(
             username="bloqueado_vistas",
@@ -623,9 +628,18 @@ class GestionUsuariosVistasTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_no_puede_ingresar_desde_otro_subdominio(self):
-        response = self.ingresar_como(
+        # La sesión se inicia en el dominio legítimo; luego se intenta
+        # reutilizarla desde un subdominio perteneciente a otra empresa.
+        iniciar_sesion_cliente(
+            self.client,
             self.propietario,
-            host="otra.localhost",
+            "pruebas.localhost",
+            self.backend,
+        )
+
+        response = self.client.get(
+            reverse("accounts:lista_usuarios"),
+            HTTP_HOST="otra.localhost",
         )
 
         self.assertEqual(response.status_code, 403)
