@@ -4,7 +4,31 @@
     <span class="dashboard-heading-icon"><i class="bi bi-grid-fill" aria-hidden="true"></i></span>
     <div>
         <h1>Escritorio</h1>
-    </div>
+        {% if user.is_authenticated %}
+        {% if user.rol == "propietario" or user.puede_crear_sucursales %}
+            <a class="section-link" href="{% url 'businesses:crear_sucursal' %}">
+                <span class="section-icon-wrap"><i class="bi bi-shop" aria-hidden="true"></i></span>
+                <span class="section-card-copy"><span class="section-nom">Administrar sucursales</span><span class="section-description">Administrá las sucursales de tu empresa.</span></span>
+                <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+        {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
+            <a class="section-link" href="{% url 'businesses:cambiar_dominio' %}">
+                <span class="section-icon-wrap"><i class="bi bi-globe2" aria-hidden="true"></i></span>
+                <span class="section-card-copy"><span class="section-nom">Cambiar dominio</span><span class="section-description">Configurá el dominio de tu empresa.</span></span>
+                <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+        {% if user.rol == "propietario" or user.rol == "administrador" %}
+            <a class="section-link" href="{% url 'businesses:historial_empresa' %}">
+                <span class="section-icon-wrap"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                <span class="section-card-copy"><span class="section-nom">Historiales</span><span class="section-description">Consultá los historiales de tu empresa.</span></span>
+                <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+    {% endif %}
+
+</div>
 </div>
 
 <div class="section-items">
@@ -72,9 +96,4 @@
         {% endif %}
     {% endif %}
 
-    <a class="section-link" href="{% url 'accounts:cambiar_password' %}">
-        <span class="section-icon-wrap"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
-        <span class="section-card-copy"><span class="section-nom">Cambiar mi contraseña</span><span class="section-description">Mantené segura tu cuenta.</span></span>
-        <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
-    </a>
 </div>
