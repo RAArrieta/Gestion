@@ -281,6 +281,28 @@
                     </div>
                     <p>Este permiso permite al Administrador asignar y desasignar sucursales a los usuarios de la empresa.</p>
 
+                    <hr class="usuario-detalle-linea">
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Crear sucursales</span>
+                        {% if usuario.puede_crear_sucursales %}
+                            <span class="usuario-detalle-badge activo">Permiso concedido</span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">Sin permiso</span>
+                        {% endif %}
+                    </div>
+                    <p>Este permiso permite al Administrador registrar nuevas sucursales, que quedarán pendientes de activación central.</p>
+
+                    <hr class="usuario-detalle-linea">
+                    <div class="usuario-detalle-dato">
+                        <span class="usuario-detalle-label">Cambiar dominio de la empresa</span>
+                        {% if usuario.puede_cambiar_dominio %}
+                            <span class="usuario-detalle-badge activo">Permiso concedido</span>
+                        {% else %}
+                            <span class="usuario-detalle-badge inactivo">Sin permiso</span>
+                        {% endif %}
+                    </div>
+                    <p>Este permiso permite al Administrador cambiar el subdominio de acceso de la empresa.</p>
+
                 </section>
 
             {% endif %}
@@ -424,6 +446,26 @@
                             <button type="submit" class="usuario-detalle-btn desbloquear">Quitar permiso de sucursales</button>
                         {% else %}
                             <button type="submit" class="usuario-detalle-btn editar">Otorgar permiso de sucursales</button>
+                        {% endif %}
+                    </form>
+
+                    <!-- PERMISO PARA CREAR SUCURSALES -->
+                    <form method="post" action="{% url 'accounts:cambiar_permiso_crear_sucursales' usuario.id %}">
+                        {% csrf_token %}
+                        {% if usuario.puede_crear_sucursales %}
+                            <button type="submit" class="usuario-detalle-btn desbloquear">Quitar permiso para crear sucursales</button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">Otorgar permiso para crear sucursales</button>
+                        {% endif %}
+                    </form>
+
+                    <!-- PERMISO PARA CAMBIAR DOMINIO -->
+                    <form method="post" action="{% url 'accounts:cambiar_permiso_cambiar_dominio' usuario.id %}">
+                        {% csrf_token %}
+                        {% if usuario.puede_cambiar_dominio %}
+                            <button type="submit" class="usuario-detalle-btn desbloquear">Quitar permiso para cambiar dominio</button>
+                        {% else %}
+                            <button type="submit" class="usuario-detalle-btn editar">Otorgar permiso para cambiar dominio</button>
                         {% endif %}
                     </form>
 
