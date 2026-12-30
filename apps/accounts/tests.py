@@ -7,6 +7,7 @@ from apps.accounts.managers import autorizar_cambios_bloqueo
 from apps.businesses.services import (
     registrar_empresa,
     activar_empresa,
+    activar_sucursal,
 )
 from apps.businesses.assignment_services import asignar_usuario_sucursal
 
@@ -490,6 +491,10 @@ class GestionUsuariosVistasTests(TestCase):
 
         activar_empresa(
             empresa_id=self.empresa.pk,
+            actor=self.admin_central,
+        )
+        activar_sucursal(
+            sucursal_id=self.sucursal.pk,
             actor=self.admin_central,
         )
 
