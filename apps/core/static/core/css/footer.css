@@ -48,8 +48,8 @@
 }
 
 .footer-brand {
-    color: var(--gestia-navy);
-    font-weight: 650;
+    color: inherit;
+    font-weight: 400;
 }
 
 .footer-version {
