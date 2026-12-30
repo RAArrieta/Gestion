@@ -72,6 +72,9 @@
                 {% if user.rol == "propietario" or user.puede_crear_sucursales %}
                     <li><a href="{% url 'businesses:crear_sucursal' %}">Administrar sucursales</a></li>
                 {% endif %}
+                {% if user.rol == "propietario" or user.rol == "administrador" %}
+                    <li><a href="{% url 'businesses:historial_empresa' %}">Historiales</a></li>
+                {% endif %}
             {% endif %}
 
             <li>
