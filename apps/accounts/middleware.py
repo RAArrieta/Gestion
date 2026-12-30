@@ -165,16 +165,11 @@ class BloqueoUsuarioMiddleware(MiddlewareMixin):
 
         cantidad_disponibles = sucursales_disponibles.count()
 
-        # Sin sucursales disponibles no se permite entrar a módulos operativos.
-        # Propietarios y Administradores conservan las pantallas de gestión
-        # necesarias para corregir asignaciones o administrar la empresa.
+        # Sin sucursales disponibles, ningún usuario puede administrar
+        # otras cuentas ni acceder a funciones operativas. Las rutas sin
+        # contexto permitidas arriba se limitan a su propia contraseña,
+        # cierre de sesión y pantallas informativas/de recuperación.
         if cantidad_disponibles == 0:
-            es_responsable = usuario.rol in (
-                Usuario.Rol.PROPIETARIO,
-                Usuario.Rol.ADMINISTRADOR,
-            )
-            if nombre_ruta and nombre_ruta.startswith("accounts:") and es_responsable:
-                return None
             return redirect("core:sin_sucursales")
 
         # Si la sucursal de la sesión fue desactivada o desasignada,
