@@ -134,11 +134,10 @@ def cambiar_dominio_empresa(*, empresa_id, actor, nuevo_subdominio):
     # Invalidamos las sesiones registradas para permitir un nuevo ingreso
     # seguro de todos los usuarios desde el dominio actualizado.
     Usuario = get_user_model()
-    usuarios_activos = Usuario.objects.select_for_update().filter(
+    usuarios_empresa = Usuario.objects.select_for_update().filter(
         empresa_id=empresa.pk,
-        is_active=True,
     )
-    for usuario in usuarios_activos:
+    for usuario in usuarios_empresa:
         if usuario.sesion_activa:
             usuario.sesion_activa = None
             usuario.save(update_fields=["sesion_activa"])
