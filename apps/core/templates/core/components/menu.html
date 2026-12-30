@@ -14,20 +14,35 @@
         <li><a href="#"><i class="bi bi-bell" aria-hidden="true"></i><span>Notificaciones</span></a></li>
         <li><a href="#"><i class="bi bi-question-circle" aria-hidden="true"></i><span>Ayuda</span></a></li>
         {% endif %}
+
         {% if user.is_authenticated %}
-            {% if user.rol == "propietario" or user.rol == "administrador" %}
-                <li><a href="{% url 'accounts:lista_usuarios' %}"><i class="bi bi-people-fill" aria-hidden="true"></i><span>Usuarios</span></a></li>
-            {% endif %}
-            {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
-                <li><a href="{% url 'businesses:cambiar_dominio' %}"><i class="bi bi-globe2" aria-hidden="true"></i><span>Cambiar dominio</span></a></li>
-            {% endif %}
-            {% if user.rol == "propietario" or user.puede_crear_sucursales %}
-                <li><a href="{% url 'businesses:crear_sucursal' %}"><i class="bi bi-shop" aria-hidden="true"></i><span>Administrar sucursales</span></a></li>
-            {% endif %}
-            {% if user.rol == "propietario" or user.rol == "administrador" %}
-                <li><a href="{% url 'businesses:historial_empresa' %}"><i class="bi bi-clock-history" aria-hidden="true"></i><span>Historiales</span></a></li>
+            {% if user.rol == "propietario" or user.rol == "administrador" or user.puede_cambiar_dominio or user.puede_crear_sucursales %}
+            <li class="menu-group">
+                <details class="menu-dropdown">
+                    <summary>
+                        <i class="bi bi-gear" aria-hidden="true"></i>
+                        <span>Administración</span>
+                        <i class="bi bi-chevron-down menu-chevron" aria-hidden="true"></i>
+                    </summary>
+                    <ul class="submenu-list">
+                        {% if user.rol == "propietario" or user.rol == "administrador" %}
+                            <li><a href="{% url 'accounts:lista_usuarios' %}"><i class="bi bi-people-fill" aria-hidden="true"></i><span>Usuarios</span></a></li>
+                        {% endif %}
+                        {% if user.rol == "propietario" or user.puede_crear_sucursales %}
+                            <li><a href="{% url 'businesses:crear_sucursal' %}"><i class="bi bi-shop" aria-hidden="true"></i><span>Administrar sucursales</span></a></li>
+                        {% endif %}
+                        {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
+                            <li><a href="{% url 'businesses:cambiar_dominio' %}"><i class="bi bi-globe2" aria-hidden="true"></i><span>Cambiar dominio</span></a></li>
+                        {% endif %}
+                        {% if user.rol == "propietario" or user.rol == "administrador" %}
+                            <li><a href="{% url 'businesses:historial_empresa' %}"><i class="bi bi-clock-history" aria-hidden="true"></i><span>Historiales</span></a></li>
+                        {% endif %}
+                    </ul>
+                </details>
+            </li>
             {% endif %}
         {% endif %}
+
         <li><a href="{% url 'accounts:cambiar_password' %}"><i class="bi bi-shield-lock" aria-hidden="true"></i><span>Cambiar mi contraseña</span></a></li>
         <li>
             <form method="post" action="{% url 'core:logout' %}">
