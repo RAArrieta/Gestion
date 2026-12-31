@@ -4,7 +4,8 @@
 
 .usuario-sucursales-contenido {
     width: 100%;
-    max-width: 1080px;
+    max-width: none;
+    box-sizing: border-box;
 }
 
 .usuario-sucursales-descripcion {
@@ -16,6 +17,8 @@
 }
 
 .usuario-sucursales-card {
+    width: 100%;
+    box-sizing: border-box;
     padding: 25px;
     border: 1px solid var(--gestia-border);
     border-radius: 15px;
