@@ -191,3 +191,17 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* El cierre de sesión conserva la presentación de las tarjetas del escritorio. */
+.section-link-form {
+    display: flex;
+    min-width: 0;
+    margin: 0;
+}
+
+.section-logout-link {
+    width: 100%;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
