@@ -196,7 +196,7 @@ class ControlAccesoPorSucursalTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertContains(
             response,
-            "no tiene sucursales activas disponibles",
+            "Tu cuenta no tiene asignada ninguna sucursal activa de la empresa.",
             status_code=403,
         )
         self.assertNotContains(response, "Caja", status_code=403)
