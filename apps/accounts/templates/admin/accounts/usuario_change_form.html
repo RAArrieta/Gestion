@@ -1,18 +1,13 @@
-{% extends "admin/change_form.html" %}
-{% load static %}
 
-{% block extrastyle %}
-    {{ block.super }}
-    <link rel="stylesheet" href="{% static 'core/css/admin_gestia.css' %}">
-{% endblock %}
+{% extends "admin/change_form.html" %}
 
 {% block object-tools-items %}
     {{ block.super }}
 
     {% if mostrar_boton_restablecer_password %}
         <li>
-            <a href="{{ url_restablecer_password }}" class="gestia-admin-tool-link">
-                <i class="bi bi-key-fill"></i> Restablecer contraseña
+            <a href="{{ url_restablecer_password }}">
+                Restablecer contraseña
             </a>
         </li>
     {% endif %}
