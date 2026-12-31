@@ -1,0 +1,197 @@
+.historiales-contenido {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 2px 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    box-sizing: border-box;
+}
+
+.historial-card {
+    width: 100%;
+    padding: 23px 25px;
+    box-sizing: border-box;
+    background: var(--gestia-surface, #fcfcfc);
+    border: 1px solid var(--gestia-border, #cbddec);
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(18, 54, 83, 0.055);
+}
+
+.historial-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.historial-icono {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: grid;
+    place-items: center;
+    color: #17618f;
+    background: #e7f2fb;
+    border-radius: 13px;
+    font-size: 1.2rem;
+}
+
+.historial-card-heading h3 {
+    margin: 0 0 4px;
+    color: #173e5b;
+    font-size: 1.06rem;
+    font-weight: 700;
+}
+
+.historial-card-heading p {
+    margin: 0;
+    color: #718497;
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.historial-contador {
+    min-width: 31px;
+    height: 31px;
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    padding: 0 8px;
+    color: #17618f;
+    background: #e7f2fb;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.historial-tabla-contenedor {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.historial-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.83rem;
+}
+
+.historial-tabla th {
+    padding: 11px 13px;
+    color: #557187;
+    background: #f1f6fa;
+    border-bottom: 1px solid #dce7ef;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.historial-tabla th:first-child {
+    border-radius: 8px 0 0 0;
+}
+
+.historial-tabla th:last-child {
+    border-radius: 0 8px 0 0;
+}
+
+.historial-tabla td {
+    padding: 13px;
+    color: #496276;
+    border-bottom: 1px solid #edf1f5;
+    vertical-align: middle;
+}
+
+.historial-tabla tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.historial-tabla td strong {
+    color: #17618f;
+    font-weight: 650;
+}
+
+.historial-estado {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 9px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.historial-estado-activo {
+    color: #26734b;
+    background: #e9f6ee;
+    border-color: #cce8d6;
+}
+
+.historial-estado-inactivo {
+    color: #8a5b35;
+    background: #fff3e8;
+    border-color: #f0d9c3;
+}
+
+.historial-vacio {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 17px 18px;
+    color: #718497;
+    background: #f6f9fc;
+    border: 1px dashed #cfdeea;
+    border-radius: 10px;
+    font-size: 0.85rem;
+}
+
+.historial-vacio i {
+    color: #6791ae;
+    font-size: 1.15rem;
+}
+
+.historial-vacio p {
+    margin: 0;
+}
+
+@media (max-width: 760px) {
+    .historiales-contenido {
+        gap: 14px;
+        padding-bottom: 16px;
+    }
+
+    .historial-card {
+        padding: 19px 16px;
+        border-radius: 13px;
+    }
+
+    .historial-card-heading {
+        gap: 11px;
+    }
+
+    .historial-icono {
+        width: 40px;
+        height: 40px;
+        flex-basis: 40px;
+    }
+
+    .historial-card-heading h3 {
+        font-size: 0.98rem;
+    }
+
+    .historial-card-heading p {
+        font-size: 0.8rem;
+    }
+
+    .historial-tabla {
+        min-width: 650px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .historial-tabla-contenedor {
+        scroll-behavior: auto;
+    }
+}
