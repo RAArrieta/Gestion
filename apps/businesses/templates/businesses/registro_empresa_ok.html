@@ -1,10 +1,58 @@
 {% extends 'core/base.html' %}
+{% load static %}
+
 {% block title %}Empresa registrada | Gestia{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'core/css/registro_empresa_ok.css' %}">
+{% endblock %}
+
 {% block section %}
-<h2>Registro recibido</h2>
-<p>La empresa <strong>{{ empresa.nombre }}</strong> fue registrada correctamente.</p>
-<p>Dominio solicitado: <strong>{{ dominio.subdominio }}.{{ dominio_base }}</strong></p>
-<p>Primera sucursal: {{ sucursal.nombre }}.</p>
-<p>Usuario Propietario: {{ propietario.username }}.</p>
-<p><strong>La empresa y la sucursal están pendientes de activación central.</strong> No se podrá iniciar sesión hasta completar ese paso.</p>
+<div class="registro-ok-page">
+    <article class="registro-ok-card">
+        <div class="registro-ok-success-icon" aria-hidden="true">
+            <i class="bi bi-check-lg"></i>
+        </div>
+
+        <div class="registro-ok-heading">
+            <span class="registro-ok-eyebrow">GESTIA · REGISTRO DE EMPRESA</span>
+            <h2>Registro recibido</h2>
+            <p>La empresa <strong>{{ empresa.nombre }}</strong> fue registrada correctamente.</p>
+        </div>
+
+        <div class="registro-ok-details">
+            <div class="registro-ok-detail">
+                <span class="registro-ok-detail-icon"><i class="bi bi-globe2" aria-hidden="true"></i></span>
+                <div>
+                    <span class="registro-ok-label">Dominio solicitado</span>
+                    <strong>{{ dominio.subdominio }}.{{ dominio_base }}</strong>
+                </div>
+            </div>
+
+            <div class="registro-ok-detail">
+                <span class="registro-ok-detail-icon"><i class="bi bi-shop" aria-hidden="true"></i></span>
+                <div>
+                    <span class="registro-ok-label">Primera sucursal</span>
+                    <strong>{{ sucursal.nombre }}</strong>
+                </div>
+            </div>
+
+            <div class="registro-ok-detail">
+                <span class="registro-ok-detail-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+                <div>
+                    <span class="registro-ok-label">Usuario Propietario</span>
+                    <strong>{{ propietario.username }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="registro-ok-pending" role="status">
+            <span class="registro-ok-pending-icon"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+            <div>
+                <strong>Pendiente de activación</strong>
+                <p>La empresa y la sucursal están pendientes de activación central. No se podrá iniciar sesión hasta completar ese paso.</p>
+            </div>
+        </div>
+    </article>
+</div>
 {% endblock %}
