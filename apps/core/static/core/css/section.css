@@ -28,6 +28,13 @@
     border-bottom: 1px solid rgba(65, 126, 168, 0.27);
 }
 
+.dashboard-heading-title {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-width: 0;
+}
+
 .dashboard-heading-icon {
     display: inline-flex;
     align-items: center;
