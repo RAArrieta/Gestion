@@ -1,9 +1,60 @@
 {% extends 'core/base.html' %}
+{% load static %}
+
 {% block title %}Sin sucursales disponibles | Gestia{% endblock title %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'core/css/sin_sucursales.css' %}">
+{% endblock css %}
+
 {% block section %}
-<div class="section-titulo-container">
-    <div class="section-titulo-btn-container"><h2 class="section-titulo">No hay sucursales disponibles</h2></div>
-    <hr class="section-linea">
-</div>
-<p>Tu empresa no tiene sucursales activas disponibles para tu usuario. Contactá al Propietario o a un Administrador autorizado.</p>
+
+    <div class="dashboard-heading">
+        <div class="dashboard-heading-title">
+            <span class="dashboard-heading-icon">
+                <i class="bi bi-shop-window" aria-hidden="true"></i>
+            </span>
+            <h1>Sin sucursales disponibles</h1>
+        </div>
+    </div>
+
+    <div class="sin-sucursales-contenido">
+        <article class="sin-sucursales-card" aria-labelledby="sin-sucursales-titulo">
+            <div class="sin-sucursales-ilustracion" aria-hidden="true">
+                <i class="bi bi-building-exclamation"></i>
+            </div>
+
+            <div class="sin-sucursales-mensaje">
+                <span class="sin-sucursales-etiqueta">ACCESO OPERATIVO NO DISPONIBLE</span>
+                <h2 id="sin-sucursales-titulo">Todavía no tenés una sucursal disponible</h2>
+                <p>
+                    Tu cuenta no tiene asignada ninguna sucursal activa de la empresa.
+                    Para ingresar al escritorio y utilizar los módulos de Gestia,
+                    necesitás tener acceso a una sucursal habilitada.
+                </p>
+            </div>
+
+            <div class="sin-sucursales-aviso" role="note">
+                <span class="sin-sucursales-aviso-icono" aria-hidden="true">
+                    <i class="bi bi-info-circle-fill"></i>
+                </span>
+                <div>
+                    <strong>¿Cómo podés recuperar el acceso?</strong>
+                    <p>
+                        Comunicate con el Propietario de la empresa o con un Administrador
+                        autorizado para que revise el estado de las sucursales y tu asignación.
+                    </p>
+                </div>
+            </div>
+
+            <div class="sin-sucursales-pie">
+                <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                <span>
+                    Mientras no tengas una sucursal disponible, podés seguir accediendo
+                    a las opciones personales de tu cuenta y cerrar sesión.
+                </span>
+            </div>
+        </article>
+    </div>
+
 {% endblock section %}

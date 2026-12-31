@@ -1,79 +1,237 @@
+/* =========================================
+   PANTALLA EDITAR USUARIO
+========================================= */
+
+.usuario-editar-contenido {
+    width: 100%;
+    box-sizing: border-box;
+}
 
 .usuario-editar-card {
-    max-width: 750px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 790px;
+    box-sizing: border-box;
+}
+
+.usuario-editar-card .usuario-detalle-header {
+    align-items: center;
+}
+
+.usuario-editar-card .usuario-detalle-identidad {
+    gap: 15px;
+}
+
+.usuario-editar-identidad-texto {
+    min-width: 0;
+}
+
+.usuario-editar-card .usuario-detalle-seccion {
+    gap: 15px;
+}
+
+.usuario-editar-card .usuario-detalle-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--gestia-navy);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.usuario-editar-card .usuario-detalle-titulo i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 9px;
+    background: var(--gestia-blue-soft);
+    color: var(--gestia-blue);
+    font-size: 0.95rem;
 }
 
 .usuario-editar-descripcion {
-    color: #666;
-    font-size: 14px;
-    margin-bottom: 24px;
+    max-width: 650px;
+    margin: -4px 0 7px;
+    color: var(--gestia-muted);
+    font-size: 0.88rem;
+    line-height: 1.65;
 }
+
+/* FORMULARIO */
 
 .usuario-editar-form {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 19px;
 }
 
 .usuario-form-campo {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 8px;
+    min-width: 0;
 }
 
 .usuario-form-campo label {
-    font-weight: 600;
-    color: #34495e;
-    font-size: 14px;
+    color: var(--gestia-navy);
+    font-size: 0.85rem;
+    font-weight: 650;
 }
 
-.usuario-form-campo input {
+.usuario-editar-form input,
+.usuario-editar-form select,
+.usuario-editar-form textarea {
     width: 100%;
+    min-height: 44px;
     box-sizing: border-box;
-    padding: 11px 13px;
-    border: 1px solid #b8cde0;
-    border-radius: 6px;
-    background-color: #fff;
-    font-size: 14px;
-    color: #333;
+    padding: 10px 13px;
+    border: 1px solid #cbd9e5;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--gestia-text);
+    font-family: inherit;
+    font-size: 0.9rem;
     outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
-.usuario-form-campo input:focus {
-    border-color: #6da9e4;
-    box-shadow: 0 0 0 3px rgba(109, 169, 228, 0.15);
+.usuario-editar-form input:hover,
+.usuario-editar-form select:hover,
+.usuario-editar-form textarea:hover {
+    border-color: #a9c5d9;
 }
+
+.usuario-editar-form input:focus,
+.usuario-editar-form select:focus,
+.usuario-editar-form textarea:focus {
+    border-color: #8bb6d5;
+    box-shadow: 0 0 0 3px rgba(61, 131, 184, 0.12);
+}
+
+.usuario-editar-form input:disabled,
+.usuario-editar-form input[readonly] {
+    background: #f2f6f9;
+    color: #718497;
+    cursor: not-allowed;
+}
+
+.usuario-editar-form select {
+    cursor: pointer;
+}
+
+/* VALIDACIONES Y AVISOS */
 
 .usuario-form-error,
 .usuario-campo-error {
     color: #b42318;
-    font-size: 13px;
+    font-size: 0.8rem;
+    line-height: 1.45;
 }
 
 .usuario-form-error {
-    padding: 10px 12px;
-    background-color: #fce8e6;
-    border-radius: 6px;
+    padding: 11px 13px;
+    border: 1px solid #f2c8c4;
+    border-radius: 9px;
+    background: #fff3f2;
 }
 
-.usuario-editar-ayuda {
-    padding: 12px 14px;
-    background-color: #edf5fc;
-    border-left: 3px solid #6da9e4;
-    border-radius: 4px;
-    color: #526577;
-    font-size: 13px;
+.usuario-editar-mensajes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.usuario-editar-mensaje {
+    margin: 0;
+    padding: 11px 13px;
+    border: 1px solid #d9e8f3;
+    border-radius: 9px;
+    background: #f2f8fc;
+    color: #365a73;
+    font-size: 0.84rem;
     line-height: 1.5;
 }
 
-@media (max-width: 600px) {
-    .usuario-editar-card {
-        width: 100%;
+.usuario-editar-mensaje.success {
+    border-color: #c8ead5;
+    background: #eff9f2;
+    color: #247344;
+}
+
+.usuario-editar-mensaje.error {
+    border-color: #f2c8c4;
+    background: #fff3f2;
+    color: #a8322b;
+}
+
+.usuario-editar-ayuda {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px 15px;
+    border: 1px solid #d9e8f3;
+    border-left: 3px solid var(--gestia-accent);
+    border-radius: 9px;
+    background: #f2f8fc;
+    color: #526577;
+    font-size: 0.82rem;
+    line-height: 1.6;
+}
+
+.usuario-editar-ayuda i {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: var(--gestia-blue);
+    font-size: 1rem;
+}
+
+/* ACCIONES */
+
+.usuario-editar-card .usuario-detalle-acciones {
+    gap: 10px;
+    padding-top: 5px;
+}
+
+.usuario-editar-card .usuario-detalle-btn {
+    min-height: 44px;
+    border-radius: 9px;
+}
+
+@media screen and (max-width: 600px) {
+    .usuario-editar-contenido {
+        padding: 5px 5px 20px;
     }
 
-    .usuario-detalle-acciones {
-        flex-wrap: wrap;
+    .usuario-editar-card {
+        padding: 20px 16px;
+        gap: 20px;
+    }
+
+    .usuario-editar-card .usuario-detalle-header {
+        align-items: flex-start;
+    }
+
+    .usuario-editar-card .usuario-detalle-identidad {
+        gap: 11px;
+    }
+
+    .usuario-editar-card .usuario-detalle-badge {
+        margin-top: 3px;
+    }
+
+    .usuario-editar-form {
+        gap: 16px;
+    }
+
+    .usuario-editar-card .usuario-detalle-acciones {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .usuario-editar-card .usuario-detalle-btn {
+        width: 100%;
     }
 }

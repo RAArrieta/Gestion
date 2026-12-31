@@ -5,35 +5,41 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Ingresar | Gestia</title>
+    <title>Ingresar | {{ empresa_actual.nombre|default:'Gestia' }}</title>
 
+    {% if empresa_actual and empresa_actual.favicon %}
+    <link rel="icon" href="{{ empresa_actual.favicon.url }}">
+    {% else %}
     <link rel="icon" href="{% static 'core/img/icono.webp' %}" type="image/webp">
+    {% endif %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
     <link rel="stylesheet" href="{% static 'core/css/login.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/mensajes.css' %}">
 </head>
 
 <body>
-
     <main class="login-container">
-
-        <section class="login-box">
+        <section class="login-box" aria-label="Inicio de sesión">
+            <div class="login-acento" aria-hidden="true"></div>
 
             {% include 'core/includes/mensajes.html' %}
 
             <header class="login-header">
                 <img
-                    src="{% static 'core/img/logo.png' %}"
-                    alt="Gestia"
+                    src="{% if empresa_actual and empresa_actual.logo %}{{ empresa_actual.logo.url }}{% else %}{% static 'core/img/logo.png' %}{% endif %}"
+                    alt="{{ empresa_actual.nombre|default:'Gestia' }}"
                     class="login-logo"
                 >
             </header>
 
             <form class="login-form" method="post">
-
                 {% csrf_token %}
 
                 <div class="login-field">
-                    <label for="usuario">Usuario</label>
+                    <label for="usuario">
+                        <i class="bi bi-person-fill" aria-hidden="true"></i>
+                        Usuario
+                    </label>
                     <input
                         type="text"
                         id="usuario"
@@ -45,7 +51,10 @@
                 </div>
 
                 <div class="login-field">
-                    <label for="contrasena">Contraseña</label>
+                    <label for="contrasena">
+                        <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                        Contraseña
+                    </label>
                     <input
                         type="password"
                         id="contrasena"
@@ -56,19 +65,17 @@
                     >
                 </div>
 
-                <div class="login-forgot">
-                    <a href="#">¿Olvidaste tu contraseña?</a>
-                </div>
-
                 <button type="submit" class="login-button">
                     Ingresar
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
                 </button>
-
             </form>
 
+            <footer class="login-footer">
+                <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+                <span>Tu acceso está protegido.</span>
+            </footer>
         </section>
-
     </main>
-
 </body>
 </html>

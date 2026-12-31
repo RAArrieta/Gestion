@@ -1,0 +1,265 @@
+/* =========================================
+   SELECCIONAR SUCURSAL
+========================================= */
+
+.seleccionar-sucursal-contenido {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    padding: 22px 10px 30px;
+    box-sizing: border-box;
+}
+
+.seleccionar-sucursal-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    width: 100%;
+    max-width: 690px;
+    padding: 34px 40px 28px;
+    box-sizing: border-box;
+    border: 1px solid #d5e5f0;
+    border-radius: 17px;
+    background: #ffffff;
+    box-shadow: 0 5px 18px rgba(18, 54, 83, 0.08);
+    text-align: center;
+}
+
+.seleccionar-sucursal-icono {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    border: 1px solid #d4e7f5;
+    border-radius: 23px;
+    background: #e8f3fb;
+    color: #24658f;
+    font-size: 2.25rem;
+}
+
+.seleccionar-sucursal-icono-bloqueado {
+    border-color: #f0dfc2;
+    background: #fff7e9;
+    color: #a66a18;
+}
+
+.seleccionar-sucursal-intro {
+    max-width: 540px;
+}
+
+.seleccionar-sucursal-etiqueta {
+    display: inline-block;
+    margin-bottom: 9px;
+    color: #647f94;
+    font-size: 0.68rem;
+    font-weight: 750;
+    letter-spacing: 0.09em;
+}
+
+.seleccionar-sucursal-intro h2 {
+    margin: 0;
+    color: #123653;
+    font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+    line-height: 1.3;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+}
+
+.seleccionar-sucursal-intro p {
+    margin: 11px 0 0;
+    color: #657f94;
+    font-size: 0.88rem;
+    line-height: 1.6;
+}
+
+.seleccionar-sucursal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+    width: 100%;
+    max-width: 490px;
+    text-align: left;
+}
+
+.seleccionar-sucursal-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.seleccionar-sucursal-campo label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #244b68;
+    font-size: 0.83rem;
+    font-weight: 700;
+}
+
+.seleccionar-sucursal-campo label i {
+    color: #397da8;
+    font-size: 0.95rem;
+}
+
+.seleccionar-sucursal-campo select,
+.seleccionar-sucursal-campo input {
+    width: 100%;
+    min-height: 45px;
+    padding: 10px 13px;
+    box-sizing: border-box;
+    border: 1px solid #cbdce9;
+    border-radius: 9px;
+    outline: none;
+    background: #fbfdff;
+    color: #23445e;
+    font: inherit;
+    font-size: 0.87rem;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.seleccionar-sucursal-campo select:focus,
+.seleccionar-sucursal-campo input:focus {
+    border-color: #438bb8;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(47, 131, 184, 0.13);
+}
+
+.seleccionar-sucursal-campo input::placeholder {
+    color: #9aabba;
+}
+
+.seleccionar-sucursal-ayuda {
+    color: #7a8fa1;
+    font-size: 0.73rem;
+    line-height: 1.45;
+}
+
+.seleccionar-sucursal-acciones {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin-top: 3px;
+}
+
+.seleccionar-sucursal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 11px 22px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.seleccionar-sucursal-btn-principal {
+    background: #17618f;
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(23, 97, 143, 0.17);
+}
+
+.seleccionar-sucursal-btn-principal:hover {
+    background: #124e75;
+    box-shadow: 0 5px 12px rgba(23, 97, 143, 0.22);
+    transform: translateY(-1px);
+}
+
+.seleccionar-sucursal-btn:focus-visible,
+.seleccionar-sucursal-volver:focus-visible {
+    outline: 3px solid rgba(47, 131, 184, 0.35);
+    outline-offset: 3px;
+}
+
+.seleccionar-sucursal-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    max-width: 490px;
+    padding: 16px 17px;
+    box-sizing: border-box;
+    border: 1px solid #f0dfc2;
+    border-radius: 11px;
+    background: #fff9ef;
+    color: #93601d;
+    text-align: left;
+}
+
+.seleccionar-sucursal-aviso > i {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    font-size: 1.05rem;
+}
+
+.seleccionar-sucursal-aviso strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #805318;
+    font-size: 0.83rem;
+}
+
+.seleccionar-sucursal-aviso p {
+    margin: 0;
+    color: #896f4d;
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+.seleccionar-sucursal-volver {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 1px;
+    color: #477b9e;
+    font-size: 0.8rem;
+    font-weight: 650;
+    text-decoration: none;
+    transition: color 0.18s ease;
+}
+
+.seleccionar-sucursal-volver:hover {
+    color: #174f76;
+    text-decoration: underline;
+}
+
+@media screen and (max-width: 700px) {
+    .seleccionar-sucursal-contenido {
+        padding: 12px 2px 22px;
+    }
+
+    .seleccionar-sucursal-card {
+        gap: 18px;
+        padding: 26px 18px 22px;
+        border-radius: 14px;
+    }
+
+    .seleccionar-sucursal-icono {
+        width: 67px;
+        height: 67px;
+        border-radius: 20px;
+        font-size: 2rem;
+    }
+
+    .seleccionar-sucursal-intro p {
+        font-size: 0.82rem;
+    }
+
+    .seleccionar-sucursal-form {
+        gap: 16px;
+    }
+
+    .seleccionar-sucursal-btn {
+        width: 100%;
+    }
+}

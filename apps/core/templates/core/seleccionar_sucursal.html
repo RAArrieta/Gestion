@@ -1,33 +1,100 @@
 {% extends 'core/base.html' %}
-{% block title %}Seleccionar sucursal | Gestia{% endblock title %}
-{% block section %}
-<div class="section-titulo-container">
-    <div class="section-titulo-btn-container"><h2 class="section-titulo">Cambiar sucursal</h2></div>
-    <hr class="section-linea">
-</div>
-{% if bloqueado %}
-    <p>El selector quedó bloqueado después de tres intentos fallidos. Podés seguir trabajando en tu sucursal actual. Para volver a cambiar de sucursal, solicitá el desbloqueo al Propietario o a un Administrador autorizado.</p>
-    {% if puede_reactivar_propio_selector %}
-        <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' request.user.id %}">
-            {% csrf_token %}
-            <button type="submit">Desbloquear mi selector</button>
-        </form>
-    {% endif %}
+{% load static %}
 
-{% else %}
-    <p>Por seguridad, confirmá tu contraseña para cambiar el contexto de trabajo.</p>
-    <form method="post">
-        {% csrf_token %}
-        <label for="sucursal_id">Sucursal</label>
-        <select id="sucursal_id" name="sucursal_id" required>
-            {% for sucursal in sucursales %}
-                <option value="{{ sucursal.pk }}" {% if sucursal.pk == sucursal_actual.pk %}selected{% endif %}>{{ sucursal.nombre }}</option>
-            {% endfor %}
-        </select>
-        <label for="password">Contraseña actual</label>
-        <input id="password" type="password" name="password" autocomplete="current-password" required>
-        <button type="submit">Cambiar sucursal</button>
-    </form>
-{% endif %}
-<a href="{% url 'core:home' %}">Volver al escritorio</a>
+{% block title %}Seleccionar sucursal | Gestia{% endblock title %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'core/css/seleccionar_sucursal.css' %}">
+{% endblock css %}
+
+{% block section %}
+<div class="dashboard-heading">
+    <div class="dashboard-heading-title">
+        <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+        <h1>Seleccionar sucursal</h1>
+    </div>
+</div>
+
+<div class="seleccionar-sucursal-contenido">
+    <section class="seleccionar-sucursal-card">
+        {% if bloqueado %}
+            <div class="seleccionar-sucursal-icono seleccionar-sucursal-icono-bloqueado" aria-hidden="true">
+                <i class="bi bi-shield-lock-fill"></i>
+            </div>
+
+            <div class="seleccionar-sucursal-intro">
+                <span class="seleccionar-sucursal-etiqueta">SEGURIDAD DE LA CUENTA</span>
+                <h2>El selector de sucursales está bloqueado</h2>
+                <p>Se alcanzó el límite de intentos fallidos. Por el momento, podés continuar trabajando en tu sucursal actual.</p>
+            </div>
+
+            <div class="seleccionar-sucursal-aviso seleccionar-sucursal-aviso-alerta" role="alert">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <div>
+                    <strong>¿Necesitás cambiar de sucursal?</strong>
+                    <p>Solicitá el desbloqueo al Propietario o a un Administrador autorizado.</p>
+                </div>
+            </div>
+
+            {% if puede_reactivar_propio_selector %}
+                <form method="post" action="{% url 'accounts:desbloquear_selector_sucursales' request.user.id %}" class="seleccionar-sucursal-acciones">
+                    {% csrf_token %}
+                    <button type="submit" class="seleccionar-sucursal-btn seleccionar-sucursal-btn-principal">
+                        <i class="bi bi-unlock-fill" aria-hidden="true"></i>
+                        Desbloquear mi selector
+                    </button>
+                </form>
+            {% endif %}
+        {% else %}
+            <div class="seleccionar-sucursal-icono" aria-hidden="true">
+                <i class="bi bi-building-check"></i>
+            </div>
+
+            <div class="seleccionar-sucursal-intro">
+                <span class="seleccionar-sucursal-etiqueta">CONTEXTO DE TRABAJO</span>
+                <h2>¿En qué sucursal querés trabajar?</h2>
+                <p>Seleccioná una sucursal disponible y confirmá tu contraseña para aplicar el cambio de forma segura.</p>
+            </div>
+
+            <form method="post" class="seleccionar-sucursal-form">
+                {% csrf_token %}
+
+                <div class="seleccionar-sucursal-campo">
+                    <label for="sucursal_id">
+                        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                        Sucursal
+                    </label>
+                    <select id="sucursal_id" name="sucursal_id" required>
+                        {% for sucursal in sucursales %}
+                            <option value="{{ sucursal.pk }}" {% if sucursal.pk == sucursal_actual.pk %}selected{% endif %}>
+                                {{ sucursal.nombre }}{% if sucursal.pk == sucursal_actual.pk %} (actual){% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="seleccionar-sucursal-campo">
+                    <label for="password">
+                        <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                        Contraseña actual
+                    </label>
+                    <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Ingresá tu contraseña" required>
+                    <span class="seleccionar-sucursal-ayuda">Necesitamos confirmar tu identidad antes de cambiar de sucursal.</span>
+                </div>
+
+                <div class="seleccionar-sucursal-acciones">
+                    <button type="submit" class="seleccionar-sucursal-btn seleccionar-sucursal-btn-principal">
+                        <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                        Cambiar sucursal
+                    </button>
+                </div>
+            </form>
+        {% endif %}
+
+        <a class="seleccionar-sucursal-volver" href="{% url 'core:home' %}">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            Volver al escritorio
+        </a>
+    </section>
+</div>
 {% endblock section %}

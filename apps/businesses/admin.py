@@ -105,7 +105,7 @@ class EmpresaAdmin(ActivacionAdminMixin, admin.ModelAdmin):
     )
 
     ordering = ("nombre",)
-    readonly_fields = ("fecha_creacion",)
+    readonly_fields = ("fecha_creacion", "logo", "favicon")
     actions = ("activar_seleccionados", "desactivar_seleccionados")
 
     def has_delete_permission(self, request, obj=None):

@@ -1,27 +1,128 @@
-
 /* =========================================
-   FORMULARIO DE CREACIÓN
+   FORMULARIO DE CREACIÓN DE USUARIOS
 ========================================= */
 
-.usuario-editar-form select {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 11px 13px;
-
-    border: 1px solid #b8cde0;
-    border-radius: 6px;
-
-    background-color: #fff;
-    font-size: 14px;
-    color: #333;
-
-    outline: none;
-    cursor: pointer;
-
-    transition: border-color 0.2s, box-shadow 0.2s;
+.usuario-editar-card {
+    max-width: 790px;
 }
 
+.usuario-editar-card .usuario-detalle-seccion {
+    padding: 4px 2px;
+}
+
+.usuario-editar-card .usuario-detalle-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    color: var(--gestia-navy);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.usuario-editar-card .usuario-detalle-titulo i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--gestia-blue-soft);
+    color: var(--gestia-blue);
+    font-size: 0.95rem;
+}
+
+.usuario-editar-descripcion {
+    max-width: 650px;
+    margin-bottom: 26px;
+    color: var(--gestia-muted);
+    font-size: 0.88rem;
+    line-height: 1.65;
+}
+
+.usuario-editar-form {
+    gap: 19px;
+}
+
+.usuario-form-campo {
+    gap: 8px;
+}
+
+.usuario-form-campo label {
+    color: var(--gestia-navy);
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+
+.usuario-editar-form input,
+.usuario-editar-form select {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 10px 13px;
+    border: 1px solid #cbd9e5;
+    border-radius: 8px;
+    background-color: #fff;
+    color: var(--gestia-text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.usuario-editar-form input:focus,
 .usuario-editar-form select:focus {
-    border-color: #6da9e4;
-    box-shadow: 0 0 0 3px rgba(109, 169, 228, 0.15);
+    border-color: #8bb6d5;
+    box-shadow: 0 0 0 3px rgba(61, 131, 184, 0.12);
+}
+
+.usuario-editar-form select {
+    cursor: pointer;
+}
+
+.usuario-form-error,
+.usuario-campo-error {
+    color: #b42318;
+    font-size: 0.8rem;
+}
+
+.usuario-form-error {
+    padding: 11px 13px;
+    border: 1px solid #f2c8c4;
+    border-radius: 8px;
+    background: #fff3f2;
+}
+
+.usuario-editar-ayuda {
+    padding: 13px 15px;
+    border: 1px solid #d9e8f3;
+    border-left: 3px solid var(--gestia-accent);
+    border-radius: 8px;
+    background: #f2f8fc;
+    color: #526577;
+    font-size: 0.82rem;
+    line-height: 1.6;
+}
+
+.usuario-detalle-acciones {
+    gap: 10px;
+    padding-top: 5px;
+}
+
+@media (max-width: 600px) {
+    .usuario-editar-card {
+        width: 100%;
+    }
+
+    .usuario-editar-card .usuario-detalle-seccion {
+        padding: 0;
+    }
+
+    .usuario-editar-form {
+        gap: 16px;
+    }
+
+    .usuario-detalle-acciones {
+        flex-wrap: wrap;
+    }
 }

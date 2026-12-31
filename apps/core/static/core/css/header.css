@@ -1,186 +1,319 @@
-/* =========================
-   HEADER
-========================= */
-
+/* =====================================================
+   ENCABEZADO
+===================================================== */
 .header-container {
-    height: 95px;
-    margin: 5px;
+    position: relative;
+    z-index: 2;
+    min-height: 70px;
+    margin: 0;
     padding: 0 20px;
-    border-radius: 5px;
-
+    border: 0;
+    border-radius: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
-
-    background-color: #fcfcfc;
+    gap: 20px;
+    background: var(--gestia-surface);
 }
 
 .logo-link {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .logo {
-    width: 140px;
+    display: block;
+    width: 142px;
+    max-width: 100%;
     height: auto;
 }
-
-
-/* =========================
-   USUARIO
-========================= */
 
 .user-nav-container {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    align-items: flex-end;
+    gap: 7px;
+    min-width: 0;
 }
 
 .user-container {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0;
+}
+
+.header-info-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 24px;
+    padding: 0 15px;
+    color: var(--gestia-navy);
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.header-info-item + .header-info-item {
+    border-left: 1px solid var(--gestia-border);
+}
+
+.header-sucursal-link {
+    text-decoration: none;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.header-sucursal-link:hover {
+    color: var(--gestia-accent);
+}
+
+.header-info-item > i,
+.link-cerrar-sesion > i {
+    color: var(--gestia-accent);
+    font-size: 0.98rem;
+}
+
+.header-logout-form {
+    margin: 0;
+}
+
+.user-container .link-cerrar-sesion {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--gestia-muted);
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.user-container .link-cerrar-sesion:hover {
+    color: var(--gestia-accent);
+}
+
+.user-container .link-cerrar-sesion:hover > i {
+    color: var(--gestia-accent);
 }
 
 .user {
-    font-size: 14px;
-    color: #666;
+    color: var(--gestia-navy);
 }
-
-
-/* =========================
-   BOTONES DEL HEADER
-========================= */
 
 .header-button-container {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    column-gap: 10px;
+    gap: 12px;
 }
 
-.abrir-sucursal,
-.abrir-notificacion,
 .abrir-menu,
-.cerrar-sucursal,
-.cerrar-notificacion,
 .cerrar-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 0;
-    background-color: transparent;
-    font-size: 1.25rem;
+    background: transparent;
     cursor: pointer;
 }
 
-.abrir-sucursal,
-.abrir-notificacion,
 .abrir-menu {
-    color: #1c1c1c;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    color: var(--gestia-navy);
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.cerrar-sucursal,
-.cerrar-notificacion,
+.abrir-menu:hover {
+    color: var(--gestia-accent);
+    background: var(--gestia-blue-soft);
+}
+
 .cerrar-menu {
-    color: #ececec;
+    width: 38px;
+    height: 38px;
+    color: #fff;
+    font-size: 1.4rem;
 }
 
 .link-cerrar-sesion-header {
-    color: #ececec;
     padding: 0;
     border: 0;
     background: transparent;
+    color: #e8f1f8;
     font: inherit;
     cursor: pointer;
     text-align: left;
-
 }
 
-
-/* =========================
-   PANELES
-========================= */
-
-.panel-sucursales,
-.panel-notificaciones,
+/* Menú desplegable en pantallas compactas */
 .panel-nav {
     position: fixed;
     top: 0;
     right: 0;
     bottom: 0;
-
     z-index: 1000;
-
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 1rem;
-
-    padding: 2rem;
-
-    background-color: #6eb1f0;
-    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5);
-
+    min-width: 270px;
+    padding: 24px;
+    background: var(--gestia-navy);
+    box-shadow: 0 0 0 100vmax rgba(13, 29, 43, 0.48);
     overflow-y: auto;
-
     opacity: 0;
     visibility: hidden;
+    transform: translateX(12px);
+    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
 }
 
-.panel-sucursales.visible,
-.panel-notificaciones.visible,
 .panel-nav.visible {
     opacity: 1;
     visibility: visible;
+    transform: translateX(0);
 }
 
-
-/* =========================
-   LISTAS DE PANELES
-========================= */
-
-.btn-list {
-    display: flex;
+.nav-list {
+    display: none;
     flex-direction: column;
     align-items: flex-end;
-    gap: 10px;
+    gap: 0.8rem;
+    width: 100%;
 }
 
-.nav-list li a {
-    color: #ececec;
+.nav-list li {
+    width: 100%;
+    text-align: right;
 }
 
+.nav-list li a,
+.nav-list li button {
+    color: #e8f1f8;
+    font-size: 0.94rem;
+    transition: color 0.2s ease;
+}
 
-/* =========================
-   ESCRITORIO
-========================= */
+.nav-list li a:hover,
+.nav-list li button:hover {
+    color: #9bc8e8;
+}
 
 .abrir-menu,
-.cerrar-menu,
-.nav-list {
+.cerrar-menu {
     display: none;
 }
 
 
-/* =========================
-   RESPONSIVE
-========================= */
+/* Submenú de administración en navegación compacta */
+.mobile-menu-group details > summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    color: #e8f1f8;
+    font-size: 0.94rem;
+    cursor: pointer;
+    list-style: none;
+}
 
-@media screen and (max-width: 1024px) {
+.mobile-menu-group details > summary::-webkit-details-marker {
+    display: none;
+}
 
-    .menu-container {
-        display: none;
-    }
+.mobile-menu-group details > summary > i:first-child {
+    color: #9bc8e8;
+}
 
+.mobile-menu-chevron {
+    margin-left: auto;
+    font-size: 0.72rem;
+    transition: transform 0.18s ease;
+}
+
+.mobile-menu-group details[open] .mobile-menu-chevron {
+    transform: rotate(180deg);
+}
+
+.mobile-submenu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    width: 100%;
+    margin: 0.7rem 0 0 1.1rem;
+    padding-left: 0.9rem;
+    border-left: 1px solid rgba(196, 220, 237, 0.3);
+}
+
+.mobile-submenu-list li a {
+    color: #cbdce9;
+    font-size: 0.88rem;
+}
+
+.mobile-menu-group details > summary:focus-visible {
+    outline: 2px solid #9bc8e8;
+    outline-offset: 3px;
+}
+
+@media screen and (max-width: 1100px) {
     .abrir-menu,
-    .cerrar-menu,
-    .nav-list {
-        display: block;
+    .cerrar-menu {
+        display: inline-flex;
     }
 
     .nav-list {
         display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        gap: 1rem;
+    }
+}
+
+@media screen and (max-width: 600px) {
+    .header-container {
+        min-height: 64px;
+        padding: 0 10px;
+        gap: 8px;
     }
 
+    .logo {
+        width: 112px;
+    }
+
+    .user-nav-container {
+        gap: 3px;
+    }
+
+    .user-container {
+        gap: 5px 0;
+    }
+
+    .header-info-item {
+        gap: 5px;
+        padding: 0 8px;
+        font-size: 0.74rem;
+    }
+
+    .user-container .link-cerrar-sesion {
+        font-size: 0.74rem;
+    }
+
+    .header-button-container {
+        gap: 4px;
+    }
+
+    .abrir-menu {
+        width: 34px;
+        height: 34px;
+    }
+
+    .panel-nav {
+        min-width: min(280px, 86vw);
+        padding: 20px;
+    }
 }

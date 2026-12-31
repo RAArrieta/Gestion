@@ -1,65 +1,112 @@
 {% load static %}
 
-{% include 'core/components/titulo.html' %}
+<div class="dashboard-heading">
+    <span class="dashboard-heading-icon"><i class="bi bi-grid-fill" aria-hidden="true"></i></span>
+    <div><h1>Escritorio</h1></div>
+</div>
 
 <div class="section-items">
-    <a class="section-link" href="#">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Caja">
-        <p class="section-nom">Caja</p>
-    </a>
-
-    <a class="section-link" href="#">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Pedidos">
-        <p class="section-nom">Pedidos</p>
-    </a>
-
-    <a class="section-link" href="#">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Productos">
-        <p class="section-nom">Productos</p>
-    </a>
-
-    <a class="section-link" href="#">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Estadisticas">
-        <p class="section-nom">Estadisticas</p>
-    </a>
-
-    <a class="section-link" href="#">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Facturación">
-        <p class="section-nom">Facturación</p>
-    </a>
-
-    <a class="section-link" href="#">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Pagos">
-        <p class="section-nom">Pagos</p>
-    </a>
-
-    <a class="section-link" href="#">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Tesorería">
-        <p class="section-nom">Tesorería</p>
-    </a>
-
-    <a class="section-link" href="#">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Tesorería">
-        <p class="section-nom">Notificaciones</p>
-    </a>
-
-    <a class="section-link" href="#">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Tesorería">
-        <p class="section-nom">Ayuda</p>
-    </a>
+    {% if cantidad_sucursales_disponibles > 0 %}
+        <a class="section-link" href="#">
+            <span class="section-icon-wrap"><i class="bi bi-cash-stack" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Caja</span><span class="section-description">Controlá los movimientos de caja.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
+        <a class="section-link" href="#">
+            <span class="section-icon-wrap"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Pedidos</span><span class="section-description">Gestioná los pedidos de tu negocio.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
+        <a class="section-link" href="#">
+            <span class="section-icon-wrap"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Productos</span><span class="section-description">Administrá tus productos.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
+        <a class="section-link" href="#">
+            <span class="section-icon-wrap"><i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Estadísticas</span><span class="section-description">Consultá reportes y estadísticas.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
+        <a class="section-link" href="#">
+            <span class="section-icon-wrap"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Facturación</span><span class="section-description">Organizá la facturación.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
+        <a class="section-link" href="#">
+            <span class="section-icon-wrap"><i class="bi bi-credit-card" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Pagos</span><span class="section-description">Revisá pagos y cobros.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
+        <a class="section-link" href="#">
+            <span class="section-icon-wrap"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Tesorería</span><span class="section-description">Consultá el estado de tus fondos.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
+        <a class="section-link" href="#">
+            <span class="section-icon-wrap"><i class="bi bi-bell" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Notificaciones</span><span class="section-description">Mantenete al tanto de las novedades.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
+    {% endif %}
 
     {% if user.is_authenticated %}
+        <a class="section-link" href="{% url 'accounts:cambiar_password' %}">
+            <span class="section-icon-wrap"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Cambiar contraseña</span><span class="section-description">Actualizá tu contraseña de acceso.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
         {% if user.rol == "propietario" or user.rol == "administrador" %}
             <a class="section-link" href="{% url 'accounts:lista_usuarios' %}">
-                <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Usuarios">
-                <p class="section-nom">Usuarios</p>
+                <span class="section-icon-wrap"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
+                <span class="section-card-copy"><span class="section-nom">Usuarios</span><span class="section-description">Gestioná los usuarios de tu empresa.</span></span>
+                <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+        {% if user.rol == "propietario" or user.puede_crear_sucursales %}
+            <a class="section-link" href="{% url 'businesses:crear_sucursal' %}">
+                <span class="section-icon-wrap"><i class="bi bi-shop" aria-hidden="true"></i></span>
+                <span class="section-card-copy"><span class="section-nom">Administrar sucursales</span><span class="section-description">Administrá las sucursales de tu empresa.</span></span>
+                <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+        {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
+            <a class="section-link" href="{% url 'businesses:cambiar_dominio' %}">
+                <span class="section-icon-wrap"><i class="bi bi-globe2" aria-hidden="true"></i></span>
+                <span class="section-card-copy"><span class="section-nom">Cambiar dominio</span><span class="section-description">Configurá el dominio de tu empresa.</span></span>
+                <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+        {% if user.rol == "propietario" or user.rol == "administrador" %}
+            <a class="section-link" href="{% url 'businesses:historial_empresa' %}">
+                <span class="section-icon-wrap"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                <span class="section-card-copy"><span class="section-nom">Historiales</span><span class="section-description">Consultá los historiales de tu empresa.</span></span>
+                <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+            </a>
+        {% endif %}
+        {% if user.rol == "propietario" %}
+            <a class="section-link" href="{% url 'businesses:identidad_visual' %}">
+                <span class="section-icon-wrap"><i class="bi bi-palette2" aria-hidden="true"></i></span>
+                <span class="section-card-copy"><span class="section-nom">Identidad visual</span><span class="section-description">Personalizá el logo y favicon de tu empresa.</span></span>
+                <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
             </a>
         {% endif %}
     {% endif %}
 
-    <a class="section-link" href="{% url 'accounts:cambiar_password' %}">
-        <img class="section-img" src="{% static 'core/img/caja.webp' %}" alt="Cambiar contraseña">
-        <p class="section-nom">Cambiar mi contraseña</p>
-    </a>
-
+    {% if cantidad_sucursales_disponibles > 0 %}
+        <a class="section-link" href="#">
+            <span class="section-icon-wrap"><i class="bi bi-question-circle" aria-hidden="true"></i></span>
+            <span class="section-card-copy"><span class="section-nom">Ayuda</span><span class="section-description">Encontrá asistencia y orientación.</span></span>
+            <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+        </a>
+    {% endif %}
+    {% if user.is_authenticated %}
+        <form class="section-link-form" method="post" action="{% url 'core:logout' %}">
+            {% csrf_token %}
+            <button class="section-link section-logout-link" type="submit">
+                <span class="section-icon-wrap"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></span>
+                <span class="section-card-copy"><span class="section-nom">Cerrar sesión</span><span class="section-description">Salir de tu cuenta de Gestia.</span></span>
+                <i class="bi bi-chevron-right section-arrow" aria-hidden="true"></i>
+            </button>
+        </form>
+    {% endif %}
 </div>

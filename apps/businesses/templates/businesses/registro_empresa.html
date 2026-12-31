@@ -1,18 +1,107 @@
 {% extends 'core/base.html' %}
+{% load static %}
+
 {% block title %}Registro de empresa | Gestia{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'core/css/registro_empresa.css' %}">
+{% endblock %}
+
 {% block section %}
-<div class="section-titulo-container"><div class="section-titulo-btn-container"><h2 class="section-titulo">Registrar empresa</h2></div><hr class="section-linea"></div>
-<p>La empresa y su primera sucursal quedarán inactivas hasta que Gestia complete la activación.</p>
-<form method="post">{% csrf_token %}
-{% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
-<h3>Datos de la empresa</h3>
-{% for field in form %}
-{% if field.name == "nombre_sucursal" %}<h3>Primera sucursal</h3>{% endif %}
-{% if field.name == "subdominio" %}<h3>Dominio</h3>{% endif %}
-{% if field.name == "username" %}<h3>Cuenta del primer Propietario</h3>{% endif %}
-<p><label for="{{ field.id_for_label }}">{{ field.label }}</label><br>{{ field }}{% for error in field.errors %}<span role="alert">{{ error }}</span>{% endfor %}</p>
-{% if field.name == "subdominio" %}<p>.{{ dominio_base }}</p>{% endif %}
-{% endfor %}
-<button type="submit">Registrar empresa</button>
-</form>
+<div class="dashboard-heading">
+    <div class="dashboard-heading-title">
+        <i class="bi bi-building-add" aria-hidden="true"></i>
+        <h1>Registrar empresa</h1>
+    </div>
+</div>
+
+<div class="registro-empresa-contenido">
+    <div class="registro-empresa-intro">
+        <p>Completá los datos para registrar tu empresa en Gestia.</p>
+        <p class="registro-empresa-nota">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            La empresa y su primera sucursal quedarán pendientes de activación central.
+        </p>
+    </div>
+
+    <form class="registro-empresa-form" method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="registro-empresa-error-general" role="alert">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <section class="registro-empresa-grupo">
+            <h2><i class="bi bi-building" aria-hidden="true"></i> Datos de la empresa</h2>
+            <div class="registro-empresa-grid">
+                {% for field in form %}
+                    {% if field.name == "nombre" or field.name == "razon_social" or field.name == "cuit" or field.name == "nombre_contacto" or field.name == "email_contacto" or field.name == "telefono_contacto" %}
+                    <div class="registro-empresa-campo">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<span class="registro-empresa-error" role="alert">{{ error }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="registro-empresa-grupo">
+            <h2><i class="bi bi-shop" aria-hidden="true"></i> Primera sucursal</h2>
+            <div class="registro-empresa-grid">
+                {% for field in form %}
+                    {% if field.name == "nombre_sucursal" or field.name == "direccion" or field.name == "telefono_sucursal" or field.name == "email_sucursal" %}
+                    <div class="registro-empresa-campo">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<span class="registro-empresa-error" role="alert">{{ error }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="registro-empresa-grupo">
+            <h2><i class="bi bi-globe2" aria-hidden="true"></i> Dominio</h2>
+            {% for field in form %}
+                {% if field.name == "subdominio" %}
+                <div class="registro-empresa-campo registro-empresa-dominio">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}<span aria-hidden="true"> *</span></label>
+                    <div class="registro-empresa-dominio-input">
+                        {{ field }}
+                        <span>.{{ dominio_base }}</span>
+                    </div>
+                    <small>Este será el acceso web de tu empresa. Usá letras minúsculas, números y guiones.</small>
+                    {% for error in field.errors %}<span class="registro-empresa-error" role="alert">{{ error }}</span>{% endfor %}
+                </div>
+                {% endif %}
+            {% endfor %}
+        </section>
+
+        <section class="registro-empresa-grupo">
+            <h2><i class="bi bi-person-badge" aria-hidden="true"></i> Cuenta del primer Propietario</h2>
+            <div class="registro-empresa-grid">
+                {% for field in form %}
+                    {% if field.name == "username" or field.name == "first_name" or field.name == "last_name" or field.name == "email" or field.name == "password" or field.name == "password_confirm" %}
+                    <div class="registro-empresa-campo">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<span class="registro-empresa-error" role="alert">{{ error }}</span>{% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+
+        <p class="registro-empresa-obligatorios">* Campos obligatorios</p>
+        <div class="registro-empresa-acciones">
+            <button type="submit" class="registro-empresa-submit">
+                Registrar empresa
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </button>
+        </div>
+    </form>
+</div>
 {% endblock %}

@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const buscador = document.getElementById("buscar-usuarios");
     const selector = document.getElementById("usuarios");
+    const textoFiltro = document.getElementById("usuarios-filtro-texto");
     const usuarios = document.querySelectorAll(".usuario-item");
     const mensajeVacio = document.getElementById("usuarios-sin-resultados");
 
@@ -77,7 +78,19 @@ document.addEventListener("DOMContentLoaded", () => {
     // Buscar mientras se escribe.
     buscador.addEventListener("input", filtrarUsuarios);
 
+    // Actualizar el texto visible del control personalizado.
+    function actualizarTextoFiltro() {
+        if (textoFiltro) {
+            textoFiltro.textContent = selector.options[selector.selectedIndex].text;
+        }
+    }
+
     // Actualizar cuando cambia el filtro.
-    selector.addEventListener("change", filtrarUsuarios);
+    selector.addEventListener("change", () => {
+        actualizarTextoFiltro();
+        filtrarUsuarios();
+    });
+
+    actualizarTextoFiltro();
 
 });

@@ -1,9 +1,85 @@
 {% extends 'core/base.html' %}
+{% load static %}
+
 {% block title %}Nueva sucursal | Gestia{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'core/css/crear_sucursal.css' %}">
+{% endblock %}
+
 {% block section %}
-<div class="section-titulo-container"><div class="section-titulo-btn-container"><h2 class="section-titulo">Sucursales de {{ empresa.nombre }}</h2></div><hr class="section-linea"></div>
-<p>Las sucursales nuevas se crean inactivas y requieren activación del administrador central.</p>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Registrar sucursal</button></form>
-<h3>Sucursales registradas</h3>
-<ul>{% for sucursal in sucursales %}<li>{{ sucursal.nombre }} — {% if sucursal.activa %}Activa{% else %}Pendiente de activación{% endif %}</li>{% empty %}<li>No hay sucursales.</li>{% endfor %}</ul>
+<div class="dashboard-heading">
+    <div class="dashboard-heading-title">
+        <i class="bi bi-shop-window" aria-hidden="true"></i>
+        <h1>Nueva sucursal</h1>
+    </div>
+</div>
+
+<div class="crear-sucursal-contenido">
+    <p class="crear-sucursal-descripcion">
+        Registrá una nueva sucursal para <strong>{{ empresa.nombre }}</strong>.
+    </p>
+
+    <div class="crear-sucursal-aviso">
+        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+        <p>Las sucursales nuevas quedan pendientes de activación central. No estarán disponibles para operar hasta ser activadas.</p>
+    </div>
+
+    <section class="crear-sucursal-card">
+        <h2><i class="bi bi-building-add" aria-hidden="true"></i> Datos de la sucursal</h2>
+
+        <form method="post" class="crear-sucursal-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="crear-sucursal-error-general" role="alert">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="crear-sucursal-grid">
+                {% for field in form %}
+                <div class="crear-sucursal-campo">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<span class="crear-sucursal-error" role="alert">{{ error }}</span>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <p class="crear-sucursal-obligatorios">* Campos obligatorios</p>
+
+            <div class="crear-sucursal-acciones">
+                <button type="submit" class="crear-sucursal-submit">
+                    Registrar sucursal
+                    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <section class="crear-sucursal-listado">
+        <div class="crear-sucursal-listado-titulo">
+            <h2><i class="bi bi-diagram-3-fill" aria-hidden="true"></i> Sucursales registradas</h2>
+            <span>{{ sucursales|length }}</span>
+        </div>
+
+        {% for sucursal in sucursales %}
+        <div class="crear-sucursal-fila">
+            <div class="crear-sucursal-fila-icono">
+                <i class="bi bi-shop" aria-hidden="true"></i>
+            </div>
+            <div class="crear-sucursal-fila-datos">
+                <strong>{{ sucursal.nombre }}</strong>
+                {% if sucursal.direccion %}<span>{{ sucursal.direccion }}</span>{% endif %}
+            </div>
+            {% if sucursal.activa %}
+            <span class="crear-sucursal-estado activa"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Activa</span>
+            {% else %}
+            <span class="crear-sucursal-estado pendiente"><i class="bi bi-clock-fill" aria-hidden="true"></i> Pendiente de activación</span>
+            {% endif %}
+        </div>
+        {% empty %}
+        <p class="crear-sucursal-vacio">Todavía no hay sucursales registradas.</p>
+        {% endfor %}
+    </section>
+</div>
 {% endblock %}

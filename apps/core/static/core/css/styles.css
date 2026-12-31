@@ -1,13 +1,30 @@
-/* Reset general */
+/* =====================================================
+   IDENTIDAD VISUAL GESTIA
+   Estructura global de la aplicación
+===================================================== */
+:root {
+    color-scheme: light;
+    --gestia-navy: #123653;
+    --gestia-blue: #17618f;
+    --gestia-blue-soft: #e3f1fb;
+    --gestia-accent: #2f83b8;
+    --gestia-page: #e5f2fc;
+    --gestia-surface: #ffffff;
+    --gestia-border: #d3e4f0;
+    --gestia-text: #18354e;
+    --gestia-muted: #657f94;
+    --gestia-shadow: 0 4px 16px rgba(18, 54, 83, 0.09);
+    --gestia-radius: 17px;
+}
+
 * {
     padding: 0;
     margin: 0;
     box-sizing: border-box;
     text-decoration: none;
-    list-style-type: none;
+    list-style: none;
 }
 
-/* Documento */
 html,
 body {
     width: 100%;
@@ -15,52 +32,77 @@ body {
 }
 
 body {
-    font-family: 'Google Sans', sans-serif;
-    background-color: #dbebf9;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--gestia-text);
+    background: #dcebf7;
     overflow: hidden;
 }
 
-/* Estructura general de Gestia */
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+    outline: 3px solid rgba(47, 131, 184, 0.5);
+    outline-offset: 3px;
+}
+
 .app-container {
     display: flex;
     flex-direction: column;
-
     height: 100vh;
     height: 100dvh;
-
-    padding: 5px;
-    gap: 5px;
-
+    padding: 0 8px;
     overflow: hidden;
+    background: var(--gestia-surface);
+    border: 1px solid rgba(18, 54, 83, 0.08);
+    border-radius: 19px;
+    box-shadow: 0 8px 28px rgba(18, 54, 83, 0.10);
 }
 
-/* Header y footer no se comprimen */
 .header-container,
 .footer-container {
     flex-shrink: 0;
 }
 
-/* Área principal */
 .main-container {
     display: flex;
     flex: 1;
     min-height: 0;
-    gap: 10px;
-    padding-right: 5px;
-    padding-left: 5px;
+    min-width: 0;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--gestia-border);
+    border-top: 0;
+    border-radius: 10px;
 }
 
 .menu-container,
 .section-container {
     min-height: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #b7ccdc transparent;
 }
 
-/* Ajustes para dispositivos pequeños */
-@media screen and (max-width: 1024px) {
-
+@media screen and (max-width: 1100px) {
     .main-container {
         flex-direction: column;
     }
+}
 
+@media screen and (max-width: 600px) {
+    .app-container {
+        padding: 5px;
+        border-radius: 13px;
+    }
 }

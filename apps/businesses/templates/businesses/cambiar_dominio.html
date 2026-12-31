@@ -1,48 +1,112 @@
 {% extends 'core/base.html' %}
+{% load static %}
+
 {% block title %}Cambiar dominio | Gestia{% endblock title %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'core/css/cambiar_dominio.css' %}">
+{% endblock css %}
+
 {% block section %}
-<div class="section-titulo-container">
-    <div class="section-titulo-btn-container">
-        <h2 class="section-titulo">Dominio de la empresa</h2>
+<div class="dashboard-heading">
+    <div class="dashboard-heading-title">
+        <i class="bi bi-globe2" aria-hidden="true"></i>
+        <h2>Cambiar dominio</h2>
     </div>
-    <hr class="section-linea">
 </div>
 
-<section>
-    <h3>Dominio vigente</h3>
-    <p><strong>{{ dominio_actual.subdominio }}.{{ dominio_base }}</strong></p>
-    <p>El cambio reserva el dominio anterior para que no pueda ser utilizado por otra empresa. Una vez confirmado, el acceso se realizará con el nuevo subdominio.</p>
+<div class="dominio-contenido">
+    <section class="dominio-card dominio-actual-card" aria-labelledby="dominio-actual-titulo">
+        <div class="dominio-card-heading">
+            <span class="dominio-icono"><i class="bi bi-globe-americas" aria-hidden="true"></i></span>
+            <div>
+                <h3 id="dominio-actual-titulo">Dominio vigente</h3>
+                <p>Esta es la dirección actual de acceso de tu empresa.</p>
+            </div>
+            <span class="dominio-estado"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Vigente</span>
+        </div>
+        <div class="dominio-actual-direccion">
+            <strong>{{ dominio_actual.subdominio }}</strong><span>.{{ dominio_base }}</span>
+        </div>
+        <div class="dominio-aviso">
+            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+            <p>Al cambiar el dominio, la dirección anterior quedará reservada para esta empresa y no podrá ser utilizada por otra.</p>
+        </div>
+    </section>
 
-    <h3>Solicitar cambio</h3>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.non_field_errors }}
-        <label for="{{ form.subdominio.id_for_label }}">{{ form.subdominio.label }}</label>
-        {{ form.subdominio }}
-        {% for error in form.subdominio.errors %}<p role="alert">{{ error }}</p>{% endfor %}
-        <p>.{{ dominio_base }}</p>
-        <button type="submit">Cambiar dominio</button>
-    </form>
-</section>
+    <section class="dominio-card" aria-labelledby="solicitar-dominio-titulo">
+        <div class="dominio-card-heading">
+            <span class="dominio-icono"><i class="bi bi-pencil-square" aria-hidden="true"></i></span>
+            <div>
+                <h3 id="solicitar-dominio-titulo">Solicitar cambio de dominio</h3>
+                <p>Elegí el nuevo subdominio para ingresar a Gestia.</p>
+            </div>
+        </div>
 
-<section>
-    <h3>Historial de cambios</h3>
-    {% if historial %}
-        <table>
-            <thead><tr><th>Fecha</th><th>Dominio anterior</th><th>Dominio nuevo</th><th>Responsable</th></tr></thead>
-            <tbody>
-            {% for cambio in historial %}
-                <tr>
-                    <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
-                    <td>{{ cambio.subdominio_anterior }}.{{ dominio_base }}</td>
-                    <td>{{ cambio.subdominio_nuevo }}.{{ dominio_base }}</td>
-                    <td>{{ cambio.actor.username }}</td>
-                </tr>
+        <form method="post" class="dominio-form">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <label for="{{ form.subdominio.id_for_label }}">{{ form.subdominio.label }}</label>
+            <div class="dominio-input-group">
+                {{ form.subdominio }}
+                <span>.{{ dominio_base }}</span>
+            </div>
+            {% for error in form.subdominio.errors %}
+                <p class="dominio-error" role="alert">{{ error }}</p>
             {% endfor %}
-            </tbody>
-        </table>
-    {% else %}
-        <p>Todavía no hay cambios registrados.</p>
-    {% endif %}
-</section>
+            <p class="dominio-ayuda">Usá letras minúsculas, números y guiones. No puede comenzar ni terminar con guion.</p>
+
+            <div class="dominio-alerta-seguridad">
+                <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+                <p><strong>Importante:</strong> al confirmar el cambio, se cerrarán las sesiones de todos los usuarios de la empresa. Para continuar trabajando, deberán volver a ingresar usando el nuevo dominio.</p>
+            </div>
+
+            <button type="submit" class="dominio-submit">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                Cambiar dominio
+            </button>
+        </form>
+    </section>
+
+    <section class="dominio-card dominio-historial-card" aria-labelledby="historial-dominio-titulo">
+        <div class="dominio-card-heading">
+            <span class="dominio-icono"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+            <div>
+                <h3 id="historial-dominio-titulo">Historial de cambios</h3>
+                <p>Registro de los dominios utilizados por la empresa.</p>
+            </div>
+            <span class="dominio-contador">{{ historial|length }}</span>
+        </div>
+
+        {% if historial %}
+            <div class="dominio-tabla-contenedor">
+                <table class="dominio-tabla">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Dominio anterior</th>
+                            <th>Dominio nuevo</th>
+                            <th>Responsable</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cambio in historial %}
+                            <tr>
+                                <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
+                                <td>{{ cambio.subdominio_anterior }}.{{ dominio_base }}</td>
+                                <td><strong>{{ cambio.subdominio_nuevo }}.{{ dominio_base }}</strong></td>
+                                <td>{{ cambio.actor.username }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="dominio-vacio">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+                <p>Todavía no hay cambios de dominio registrados.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
 {% endblock section %}

@@ -1,0 +1,329 @@
+/* =========================================
+   ADMINISTRAR SUCURSALES DE UN USUARIO
+========================================= */
+
+.usuario-sucursales-contenido {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.usuario-sucursales-descripcion {
+    max-width: 760px;
+    margin: 0 0 22px;
+    color: var(--gestia-muted);
+    font-size: 0.9rem;
+    line-height: 1.65;
+}
+
+.usuario-sucursales-card {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 25px;
+    border: 1px solid var(--gestia-border);
+    border-radius: 15px;
+    background: var(--gestia-surface);
+    box-shadow: 0 5px 18px rgba(18, 54, 83, 0.06);
+}
+
+.usuario-sucursales-resumen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--gestia-border);
+}
+
+.usuario-sucursales-resumen-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--gestia-navy);
+    font-size: 0.98rem;
+    font-weight: 700;
+}
+
+.usuario-sucursales-resumen-titulo i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--gestia-blue-soft);
+    color: var(--gestia-blue);
+    font-size: 1rem;
+}
+
+.usuario-sucursales-contador {
+    padding: 6px 11px;
+    border: 1px solid #d7e6f1;
+    border-radius: 20px;
+    background: #f2f8fc;
+    color: var(--gestia-blue);
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.usuario-sucursales-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+    gap: 14px;
+}
+
+.usuario-sucursal-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+    padding: 17px;
+    border: 1px solid #dce6ee;
+    border-radius: 12px;
+    background: #fff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.usuario-sucursal-item:hover {
+    border-color: #b8d2e5;
+    box-shadow: 0 5px 14px rgba(18, 54, 83, 0.07);
+    transform: translateY(-1px);
+}
+
+.usuario-sucursal-identidad {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+}
+
+.usuario-sucursal-icono {
+    display: inline-flex;
+    flex: 0 0 40px;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: #eaf4fb;
+    color: var(--gestia-blue);
+    font-size: 1.1rem;
+}
+
+.usuario-sucursal-datos {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.usuario-sucursal-nombre {
+    color: var(--gestia-navy);
+    font-size: 0.92rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.usuario-sucursal-direccion {
+    color: var(--gestia-muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.usuario-sucursal-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    margin-top: 3px;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.usuario-sucursal-estado.activo {
+    background: #eaf7ef;
+    color: #247346;
+}
+
+.usuario-sucursal-estado.inactivo {
+    background: #fff2e8;
+    color: #a6531b;
+}
+
+.usuario-sucursal-estado.sin-asignacion {
+    background: #eef2f6;
+    color: #5c6c7a;
+}
+
+.usuario-sucursal-accion {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+}
+
+.usuario-sucursal-accion form {
+    margin: 0;
+}
+
+.usuario-sucursal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.usuario-sucursal-btn.asignar {
+    background: var(--gestia-blue);
+    color: #fff;
+}
+
+.usuario-sucursal-btn.asignar:hover {
+    background: var(--gestia-navy);
+}
+
+.usuario-sucursal-btn.desasignar {
+    border-color: #f0d4d0;
+    background: #fff7f6;
+    color: #a33b32;
+}
+
+.usuario-sucursal-btn.desasignar:hover {
+    border-color: #e6b9b3;
+    background: #ffefed;
+}
+
+.usuario-sucursal-no-disponible {
+    color: #9a5b2c;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-align: right;
+}
+
+.usuario-sucursales-vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    padding: 38px 20px;
+    border: 1px dashed #cbdbe7;
+    border-radius: 12px;
+    background: #f8fbfd;
+    color: var(--gestia-muted);
+    text-align: center;
+}
+
+.usuario-sucursales-vacio i {
+    color: #7da9c8;
+    font-size: 1.8rem;
+}
+
+.usuario-sucursales-vacio strong {
+    color: var(--gestia-navy);
+    font-size: 0.92rem;
+}
+
+.usuario-sucursales-automatico {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+    border: 1px solid #cfe5d8;
+    border-radius: 12px;
+    background: #f2faf5;
+    color: #365e47;
+    font-size: 0.88rem;
+    line-height: 1.65;
+}
+
+.usuario-sucursales-automatico i {
+    flex: 0 0 auto;
+    color: #328357;
+    font-size: 1.35rem;
+}
+
+.usuario-sucursales-automatico strong {
+    display: block;
+    margin-bottom: 3px;
+    color: #245c3d;
+}
+
+.usuario-sucursales-footer {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 20px;
+}
+
+.usuario-sucursales-volver {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 9px 15px;
+    border: 1px solid #cbd9e5;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--gestia-navy);
+    font-size: 0.84rem;
+    font-weight: 650;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.usuario-sucursales-volver:hover {
+    border-color: #a9c6dc;
+    background: #f3f8fc;
+}
+
+@media (max-width: 700px) {
+    .usuario-sucursales-card {
+        padding: 17px;
+    }
+
+    .usuario-sucursales-lista {
+        grid-template-columns: 1fr;
+    }
+
+    .usuario-sucursal-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .usuario-sucursal-accion {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .usuario-sucursal-no-disponible {
+        text-align: left;
+    }
+}
+
+@media (max-width: 420px) {
+    .usuario-sucursales-resumen {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .usuario-sucursal-accion,
+    .usuario-sucursal-accion form,
+    .usuario-sucursal-btn {
+        width: 100%;
+    }
+}

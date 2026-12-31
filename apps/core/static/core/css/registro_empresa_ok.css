@@ -1,0 +1,166 @@
+.registro-ok-page {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    padding: 34px 20px 42px;
+    box-sizing: border-box;
+}
+
+.registro-ok-card {
+    width: 100%;
+    max-width: 690px;
+    padding: 34px 38px;
+    box-sizing: border-box;
+    background: #fcfcfc;
+    border: 1px solid #d8e6f1;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(18, 54, 83, 0.08);
+}
+
+.registro-ok-success-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 20px;
+    color: #247b58;
+    background: #e5f4ec;
+    border: 1px solid #cce8d8;
+    border-radius: 50%;
+    font-size: 1.8rem;
+}
+
+.registro-ok-heading {
+    text-align: center;
+}
+
+.registro-ok-eyebrow {
+    display: block;
+    margin-bottom: 8px;
+    color: #63809a;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+}
+
+.registro-ok-heading h2 {
+    margin: 0 0 10px;
+    color: #123653;
+    font-size: 1.55rem;
+    font-weight: 700;
+}
+
+.registro-ok-heading p {
+    margin: 0;
+    color: #536b7f;
+    font-size: 0.94rem;
+    line-height: 1.6;
+}
+
+.registro-ok-heading p strong {
+    color: #123653;
+}
+
+.registro-ok-details {
+    display: grid;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.registro-ok-detail {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 14px 16px;
+    background: #f4f8fc;
+    border: 1px solid #e1ebf4;
+    border-radius: 12px;
+}
+
+.registro-ok-detail-icon {
+    display: flex;
+    flex: 0 0 38px;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    color: #23658f;
+    background: #e2eff9;
+    border-radius: 10px;
+    font-size: 1.05rem;
+}
+
+.registro-ok-detail > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.registro-ok-label {
+    color: #71869a;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.registro-ok-detail strong {
+    overflow-wrap: anywhere;
+    color: #183f5d;
+    font-size: 0.91rem;
+    font-weight: 650;
+}
+
+.registro-ok-pending {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    margin-top: 22px;
+    padding: 16px 17px;
+    color: #76551c;
+    background: #fff8e9;
+    border: 1px solid #f0dfb8;
+    border-radius: 12px;
+}
+
+.registro-ok-pending-icon {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: #ad7a20;
+    font-size: 1.2rem;
+}
+
+.registro-ok-pending strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #77551b;
+    font-size: 0.88rem;
+}
+
+.registro-ok-pending p {
+    margin: 0;
+    color: #806b46;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+@media (max-width: 600px) {
+    .registro-ok-page {
+        padding: 20px 10px 28px;
+    }
+
+    .registro-ok-card {
+        padding: 27px 19px;
+        border-radius: 15px;
+    }
+
+    .registro-ok-heading h2 {
+        font-size: 1.35rem;
+    }
+
+    .registro-ok-detail {
+        padding: 12px;
+    }
+}

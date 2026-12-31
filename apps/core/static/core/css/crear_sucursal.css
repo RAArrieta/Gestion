@@ -1,0 +1,303 @@
+/* Nueva sucursal */
+.crear-sucursal-contenido {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    padding-bottom: 24px;
+}
+
+.crear-sucursal-descripcion {
+    margin: 0 0 15px;
+    color: #526d82;
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.crear-sucursal-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding: 12px 15px;
+    border: 1px solid #d5e7f4;
+    border-radius: 9px;
+    background: #f2f8fc;
+    color: #426783;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.crear-sucursal-aviso i {
+    margin-top: 2px;
+    color: #397da8;
+}
+
+.crear-sucursal-aviso p {
+    margin: 0;
+}
+
+.crear-sucursal-card,
+.crear-sucursal-listado {
+    padding: 22px 24px;
+    border: 1px solid #dce7ef;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(18, 54, 83, 0.045);
+}
+
+.crear-sucursal-card h2,
+.crear-sucursal-listado-titulo h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: #17496b;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.crear-sucursal-card h2 {
+    margin-bottom: 20px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid #e8eff4;
+}
+
+.crear-sucursal-card h2 i,
+.crear-sucursal-listado-titulo h2 i {
+    color: #397fa9;
+    font-size: 1.05rem;
+}
+
+.crear-sucursal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.crear-sucursal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px 20px;
+}
+
+.crear-sucursal-campo {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 7px;
+}
+
+.crear-sucursal-campo label {
+    color: #34566f;
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+.crear-sucursal-campo label span {
+    color: #397fa9;
+}
+
+.crear-sucursal-campo input {
+    width: 100%;
+    min-width: 0;
+    height: 43px;
+    padding: 0 12px;
+    border: 1px solid #cbdce9;
+    border-radius: 8px;
+    outline: none;
+    background: #fbfdff;
+    color: #23445e;
+    font: inherit;
+    font-size: 0.86rem;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.crear-sucursal-campo input:focus {
+    border-color: #438bb8;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(47, 131, 184, 0.12);
+}
+
+.crear-sucursal-error {
+    color: #b42332;
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+
+.crear-sucursal-error-general {
+    padding: 12px 14px;
+    border: 1px solid #f1c4c8;
+    border-radius: 9px;
+    background: #fff2f3;
+    color: #982b36;
+    font-size: 0.83rem;
+}
+
+.crear-sucursal-obligatorios {
+    margin: 0;
+    color: #71879a;
+    font-size: 0.75rem;
+}
+
+.crear-sucursal-acciones {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 2px;
+}
+
+.crear-sucursal-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 20px;
+    border: 1px solid #15577f;
+    border-radius: 9px;
+    background: #17618f;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.crear-sucursal-submit:hover {
+    background: #124e75;
+    transform: translateY(-1px);
+}
+
+.crear-sucursal-submit:focus-visible {
+    outline: 3px solid rgba(47, 131, 184, 0.3);
+    outline-offset: 3px;
+}
+
+.crear-sucursal-listado {
+    margin-top: 18px;
+}
+
+.crear-sucursal-listado-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 15px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid #e8eff4;
+}
+
+.crear-sucursal-listado-titulo > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 27px;
+    height: 27px;
+    padding: 0 8px;
+    border-radius: 14px;
+    background: #edf4f9;
+    color: #426783;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.crear-sucursal-fila {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 2px;
+    border-bottom: 1px solid #edf2f6;
+}
+
+.crear-sucursal-fila:last-child {
+    padding-bottom: 2px;
+    border-bottom: 0;
+}
+
+.crear-sucursal-fila-icono {
+    display: flex;
+    flex: 0 0 38px;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #edf5fb;
+    color: #397fa9;
+    font-size: 1rem;
+}
+
+.crear-sucursal-fila-datos {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 3px;
+}
+
+.crear-sucursal-fila-datos strong {
+    color: #294d68;
+    font-size: 0.86rem;
+}
+
+.crear-sucursal-fila-datos span {
+    color: #7a8e9e;
+    font-size: 0.76rem;
+}
+
+.crear-sucursal-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.crear-sucursal-estado.activa {
+    background: #eaf6ef;
+    color: #287348;
+}
+
+.crear-sucursal-estado.pendiente {
+    background: #fff5df;
+    color: #8b641a;
+}
+
+.crear-sucursal-vacio {
+    margin: 0;
+    padding: 12px 0 4px;
+    color: #758b9c;
+    font-size: 0.83rem;
+}
+
+@media (max-width: 680px) {
+    .crear-sucursal-card,
+    .crear-sucursal-listado {
+        padding: 18px 16px;
+    }
+
+    .crear-sucursal-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .crear-sucursal-acciones {
+        justify-content: stretch;
+    }
+
+    .crear-sucursal-submit {
+        width: 100%;
+    }
+
+    .crear-sucursal-fila {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .crear-sucursal-estado {
+        margin-left: 50px;
+    }
+}

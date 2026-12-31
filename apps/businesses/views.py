@@ -17,6 +17,8 @@ from .models import (
     RegistroCambioAsignacionSucursal,
 )
 from .services import cambiar_dominio_empresa
+from .branding_forms import IdentidadVisualForm
+from .models import Empresa
 
 
 class CambiarDominioForm(forms.Form):
@@ -122,4 +124,51 @@ def historial_empresa(request):
         "cambios_estado": cambios_estado,
         "cambios_dominio": cambios_dominio,
         "dominio_base": getattr(settings, "GESTIA_DOMINIO_BASE", "gestia.com"),
+    })
+
+
+
+@login_required(login_url="core:login")
+@require_http_methods(["GET", "POST"])
+def identidad_visual(request):
+    actor = request.user
+    if (
+        not actor.is_active
+        or actor.empresa_id is None
+        or actor.rol != Usuario.Rol.PROPIETARIO
+    ):
+        raise PermissionDenied("Solo el Propietario puede modificar la identidad visual.")
+
+    empresa = obtener_empresa_por_request(request)
+    if empresa is None or empresa.pk != actor.empresa_id:
+        raise PermissionDenied("El dominio no corresponde a tu empresa.")
+
+    form = IdentidadVisualForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        logo_anterior = empresa.logo.name if empresa.logo else ""
+        favicon_anterior = empresa.favicon.name if empresa.favicon else ""
+
+        if form.cleaned_data.get("limpiar_logo"):
+            empresa.logo = ""
+        elif form.cleaned_data.get("logo"):
+            empresa.logo = form.cleaned_data["logo"]
+
+        if form.cleaned_data.get("limpiar_favicon"):
+            empresa.favicon = ""
+        elif form.cleaned_data.get("favicon"):
+            empresa.favicon = form.cleaned_data["favicon"]
+
+        empresa.save(update_fields=["logo", "favicon"])
+
+        if logo_anterior and logo_anterior != (empresa.logo.name if empresa.logo else ""):
+            empresa.logo.storage.delete(logo_anterior)
+        if favicon_anterior and favicon_anterior != (empresa.favicon.name if empresa.favicon else ""):
+            empresa.favicon.storage.delete(favicon_anterior)
+
+        messages.success(request, "La identidad visual de tu empresa se actualizó correctamente.")
+        return redirect("businesses:identidad_visual")
+
+    return render(request, "businesses/identidad_visual.html", {
+        "empresa": empresa,
+        "form": form,
     })

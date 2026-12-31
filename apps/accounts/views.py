@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.db.models import Prefetch
 from django.views.decorators.http import require_POST
 
 from apps.core.views import obtener_empresa_del_subdominio
@@ -136,11 +137,41 @@ def puede_editar_datos_usuario(actor, usuario):
 def lista_usuarios(request):
     empresa = verificar_acceso_gestion_usuarios(request)
 
-    usuarios = (
+    usuarios = list(
         Usuario.objects
         .filter(empresa_id=empresa.pk)
         .order_by("username")
+        .prefetch_related(
+            Prefetch(
+                "asignaciones_sucursal",
+                queryset=AsignacionSucursal.objects.filter(
+                    activa=True,
+                    sucursal__activa=True,
+                ).select_related("sucursal"),
+            )
+        )
     )
+
+    sucursales_activas = list(
+        Sucursal.objects.filter(
+            empresa_id=empresa.pk,
+            activa=True,
+        ).order_by("nombre")
+    )
+
+    for usuario in usuarios:
+        if usuario.rol == Usuario.Rol.PROPIETARIO:
+            # El Propietario accede automáticamente a todas las sucursales activas.
+            usuario.sucursales_listado = sucursales_activas
+        else:
+            # Los demás usuarios solo ven sus asignaciones activas a sucursales activas.
+            usuario.sucursales_listado = [
+                asignacion.sucursal
+                for asignacion in usuario.asignaciones_sucursal.all()
+            ]
+        usuario.sucursales_listado_texto = " ".join(
+            sucursal.nombre for sucursal in usuario.sucursales_listado
+        )
 
     return render(
         request,

@@ -1,38 +1,202 @@
-
-/* =========================
-   MENÚ LATERAL
-========================= */
-
-
+/* =====================================================
+   NAVEGACIÓN LATERAL
+===================================================== */
 .menu-container {
-    width: 220px;
-    min-width: 180px;
-    max-width: 220px;
-    flex: 0 1 220px;
-
+    position: relative;
+    isolation: isolate;
+    width: 200px;
+    min-width: 200px;
+    max-width: 200px;
+    flex: 0 0 200px;
     min-height: 0;
-    padding: 18px;
-
-    border-radius: 5px;
-    background-color: #fcfcfc;
-
+    padding: 20px 9px 28px;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(180deg, #123653 0%, #0f304c 72%, #102f4b 100%);
+    box-shadow: inset -1px 0 rgba(255, 255, 255, 0.06);
     overflow-y: auto;
     overflow-x: hidden;
+    scrollbar-color: #52718b transparent;
 }
 
-
-
-/* =========================
-   LISTA DE NAVEGACIÓN
-========================= */
+.menu-container::after {
+    position: absolute;
+    z-index: -1;
+    right: -58px;
+    bottom: -68px;
+    width: 245px;
+    height: 155px;
+    border: 1px solid rgba(75, 157, 207, 0.24);
+    border-radius: 50% 50% 0 0;
+    background: linear-gradient(145deg, rgba(34, 111, 159, 0.38), rgba(20, 78, 119, 0.08));
+    content: "";
+    transform: rotate(-17deg);
+}
 
 .menu-list {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 5px;
 }
 
-.menu-list li a {
-    display: block;
-    color: #333;
+.menu-list li a,
+.menu-list li button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 39px;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #e5eff7;
+    font-size: 0.83rem;
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+    transition: color 0.18s ease, background-color 0.18s ease, padding 0.18s ease;
+}
+
+.menu-list li a i {
+    width: 18px;
+    flex: 0 0 18px;
+    color: #c4dced;
+    font-size: 1rem;
+    text-align: center;
+}
+
+.menu-list li a:hover,
+.menu-list li button:hover {
+    color: #ffffff;
+    background: rgba(75, 151, 198, 0.24);
+}
+
+.menu-list li a:hover i {
+    color: #ffffff;
+}
+
+.menu-list li a.menu-active {
+    color: #ffffff;
+    background: linear-gradient(90deg, #287eae, #236c99);
+    box-shadow: inset 3px 0 #a8d9f5;
+}
+
+.menu-list li a.menu-active i {
+    color: #ffffff;
+}
+
+.menu-list li a:focus-visible,
+.menu-list li button:focus-visible {
+    outline-color: #9bc8e8;
+    outline-offset: 2px;
+}
+
+.menu-list li form {
+    width: 100%;
+}
+
+.menu-list li .link-cerrar-sesion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    color: #e4edf5;
+    font-size: 0.9rem;
+    text-align: left;
+}
+
+
+/* Grupo desplegable de administración */
+.menu-list .menu-group {
+    width: 100%;
+}
+
+.menu-dropdown > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 39px;
+    padding: 9px 10px;
+    border-radius: 7px;
+    color: #e5eff7;
+    font-size: 0.83rem;
+    font-weight: 550;
+    text-align: left;
+    cursor: pointer;
+    list-style: none;
+    transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.menu-dropdown > summary::-webkit-details-marker {
+    display: none;
+}
+
+.menu-dropdown > summary > i:first-child {
+    width: 18px;
+    flex: 0 0 18px;
+    color: #c4dced;
+    font-size: 1rem;
+    text-align: center;
+}
+
+.menu-dropdown > summary:hover {
+    color: #ffffff;
+    background: rgba(75, 151, 198, 0.24);
+}
+
+.menu-dropdown[open] > summary {
+    color: #ffffff;
+    background: rgba(75, 151, 198, 0.16);
+}
+
+.menu-dropdown > summary .menu-chevron {
+    margin-left: auto;
+    font-size: 0.72rem;
+    transition: transform 0.18s ease;
+}
+
+.menu-dropdown[open] > summary .menu-chevron {
+    transform: rotate(180deg);
+}
+
+.menu-dropdown > summary:focus-visible {
+    outline: 2px solid #9bc8e8;
+    outline-offset: 2px;
+}
+
+.submenu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 4px 0 5px 12px;
+    padding: 4px 0 4px 9px;
+    border-left: 1px solid rgba(196, 220, 237, 0.28);
+}
+
+.menu-list .submenu-list li a {
+    min-height: 35px;
+    gap: 9px;
+    padding: 7px 8px;
+    color: #cbdce9;
+    font-size: 0.77rem;
+    font-weight: 500;
+}
+
+.menu-list .submenu-list li a i {
+    width: 16px;
+    flex-basis: 16px;
+    font-size: 0.88rem;
+}
+
+.menu-list .submenu-list li a:hover {
+    color: #ffffff;
+    background: rgba(75, 151, 198, 0.24);
+}
+
+@media screen and (max-width: 1100px) {
+    .menu-container {
+        display: none;
+    }
 }

@@ -3,36 +3,54 @@
 <nav class="menu-container" aria-label="Navegación principal">
     <ul class="menu-list">
         {% if cantidad_sucursales_disponibles > 0 %}
-        <li><a href="#">Escritorio</a></li>
-        <li><a href="#">Caja</a></li>
-        <li><a href="#">Pedidos</a></li>
-        <li><a href="#">Productos</a></li>
-        <li><a href="#">Estadísticas</a></li>
-        <li><a href="#">Facturación</a></li>
-        <li><a href="#">Pagos</a></li>
-        <li><a href="#">Tesorería</a></li>
-        <li><a href="#">Notificaciones</a></li>
-        <li><a href="#">Ayuda</a></li>
+            <li><a class="menu-active" href="{% url 'core:home' %}" aria-current="page"><i class="bi bi-house-door-fill" aria-hidden="true"></i><span>Escritorio</span></a></li>
+            <li><a href="#"><i class="bi bi-cash-stack" aria-hidden="true"></i><span>Caja</span></a></li>
+            <li><a href="#"><i class="bi bi-receipt" aria-hidden="true"></i><span>Pedidos</span></a></li>
+            <li><a href="#"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Productos</span></a></li>
+            <li><a href="#"><i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i><span>Estadísticas</span></a></li>
+            <li><a href="#"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i><span>Facturación</span></a></li>
+            <li><a href="#"><i class="bi bi-credit-card" aria-hidden="true"></i><span>Pagos</span></a></li>
+            <li><a href="#"><i class="bi bi-wallet2" aria-hidden="true"></i><span>Tesorería</span></a></li>
+            <li><a href="#"><i class="bi bi-bell" aria-hidden="true"></i><span>Notificaciones</span></a></li>
         {% endif %}
+
         {% if user.is_authenticated %}
-            {% if user.rol == "propietario" or user.rol == "administrador" %}
-                <li><a href="{% url 'accounts:lista_usuarios' %}">Usuarios</a></li>
-            {% endif %}
-            {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
-                <li><a href="{% url 'businesses:cambiar_dominio' %}">Cambiar dominio</a></li>
-            {% endif %}
-            {% if user.rol == "propietario" or user.puede_crear_sucursales %}
-                <li><a href="{% url 'businesses:crear_sucursal' %}">Administrar sucursales</a></li>
-            {% endif %}
-            {% if user.rol == "propietario" or user.rol == "administrador" %}
-                <li><a href="{% url 'businesses:historial_empresa' %}">Historiales</a></li>
-            {% endif %}
+            <li class="menu-group">
+                <details class="menu-dropdown">
+                    <summary>
+                        <i class="bi bi-gear" aria-hidden="true"></i>
+                        <span>Administración</span>
+                        <i class="bi bi-chevron-down menu-chevron" aria-hidden="true"></i>
+                    </summary>
+                    <ul class="submenu-list">
+                        <li><a href="{% url 'accounts:cambiar_password' %}"><i class="bi bi-shield-lock" aria-hidden="true"></i><span>Cambiar contraseña</span></a></li>
+                        {% if user.rol == "propietario" or user.rol == "administrador" %}
+                            <li><a href="{% url 'accounts:lista_usuarios' %}"><i class="bi bi-people-fill" aria-hidden="true"></i><span>Usuarios</span></a></li>
+                        {% endif %}
+                        {% if user.rol == "propietario" or user.puede_crear_sucursales %}
+                            <li><a href="{% url 'businesses:crear_sucursal' %}"><i class="bi bi-shop" aria-hidden="true"></i><span>Administrar sucursales</span></a></li>
+                        {% endif %}
+                        {% if user.rol == "propietario" or user.puede_cambiar_dominio %}
+                            <li><a href="{% url 'businesses:cambiar_dominio' %}"><i class="bi bi-globe2" aria-hidden="true"></i><span>Cambiar dominio</span></a></li>
+                        {% endif %}
+                        {% if user.rol == "propietario" or user.rol == "administrador" %}
+                            <li><a href="{% url 'businesses:historial_empresa' %}"><i class="bi bi-clock-history" aria-hidden="true"></i><span>Historiales</span></a></li>
+                        {% endif %}
+                        {% if user.rol == "propietario" %}
+                            <li><a href="{% url 'businesses:identidad_visual' %}"><i class="bi bi-palette2" aria-hidden="true"></i><span>Identidad visual</span></a></li>
+                        {% endif %}
+                    </ul>
+                </details>
+            </li>
         {% endif %}
-        <li><a href="{% url 'accounts:cambiar_password' %}">Cambiar mi contraseña</a></li>
+
+        {% if cantidad_sucursales_disponibles > 0 %}
+            <li><a href="#"><i class="bi bi-question-circle" aria-hidden="true"></i><span>Ayuda</span></a></li>
+        {% endif %}
         <li>
             <form method="post" action="{% url 'core:logout' %}">
                 {% csrf_token %}
-                <button type="submit" class="link-cerrar-sesion">Cerrar sesión</button>
+                <button type="submit" class="link-cerrar-sesion"><i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Cerrar sesión</span></button>
             </form>
         </li>
     </ul>
