@@ -1,0 +1,97 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Identidad visual{% endblock title %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'core/css/identidad_visual.css' %}">
+{% endblock css %}
+
+{% block section %}
+<div class="dashboard-heading">
+    <div class="dashboard-heading-title">
+        <i class="bi bi-palette2" aria-hidden="true"></i>
+        <h1>Identidad visual</h1>
+    </div>
+</div>
+
+<div class="identidad-contenido">
+    <p class="identidad-descripcion">
+        Personalizá cómo se identifica <strong>{{ empresa.nombre }}</strong> en Gestia.
+        Cada elemento puede usar una imagen propia o conservar la de Gestia.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" class="identidad-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="identidad-error-general" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <section class="identidad-card" aria-labelledby="identidad-logo-titulo">
+            <div class="identidad-card-heading">
+                <span class="identidad-icono"><i class="bi bi-image" aria-hidden="true"></i></span>
+                <div>
+                    <h2 id="identidad-logo-titulo">Logo de la empresa</h2>
+                    <p>Se mostrará en el encabezado y en la pantalla de inicio de sesión.</p>
+                </div>
+            </div>
+
+            <div class="identidad-vista-previa">
+                {% if empresa.logo %}
+                    <img src="{{ empresa.logo.url }}" alt="Logo actual de {{ empresa.nombre }}">
+                {% else %}
+                    <img src="{% static 'core/img/logo.png' %}" alt="Logo de Gestia">
+                {% endif %}
+            </div>
+
+            <label class="identidad-label" for="{{ form.logo.id_for_label }}">Seleccionar logo</label>
+            {{ form.logo }}
+            {% for error in form.logo.errors %}<p class="identidad-error" role="alert">{{ error }}</p>{% endfor %}
+            <p class="identidad-ayuda">Formatos PNG, JPG o WEBP. Máximo 2 MB y 1600 × 800 píxeles.</p>
+
+            <label class="identidad-restaurar">
+                {{ form.limpiar_logo }}
+                <span>Usar el logo predeterminado de Gestia</span>
+            </label>
+            {% for error in form.limpiar_logo.errors %}<p class="identidad-error" role="alert">{{ error }}</p>{% endfor %}
+        </section>
+
+        <section class="identidad-card" aria-labelledby="identidad-favicon-titulo">
+            <div class="identidad-card-heading">
+                <span class="identidad-icono"><i class="bi bi-app-indicator" aria-hidden="true"></i></span>
+                <div>
+                    <h2 id="identidad-favicon-titulo">Favicon</h2>
+                    <p>Es el pequeño ícono que aparece en la pestaña del navegador.</p>
+                </div>
+            </div>
+
+            <div class="identidad-vista-previa identidad-vista-previa-favicon">
+                {% if empresa.favicon %}
+                    <img src="{{ empresa.favicon.url }}" alt="Favicon actual de {{ empresa.nombre }}">
+                {% else %}
+                    <img src="{% static 'core/img/icono.webp' %}" alt="Favicon de Gestia">
+                {% endif %}
+            </div>
+
+            <label class="identidad-label" for="{{ form.favicon.id_for_label }}">Seleccionar favicon</label>
+            {{ form.favicon }}
+            {% for error in form.favicon.errors %}<p class="identidad-error" role="alert">{{ error }}</p>{% endfor %}
+            <p class="identidad-ayuda">Formatos ICO, PNG o WEBP. Máximo 512 KB y 512 × 512 píxeles.</p>
+
+            <label class="identidad-restaurar">
+                {{ form.limpiar_favicon }}
+                <span>Usar el favicon predeterminado de Gestia</span>
+            </label>
+            {% for error in form.limpiar_favicon.errors %}<p class="identidad-error" role="alert">{{ error }}</p>{% endfor %}
+        </section>
+
+        <div class="identidad-acciones">
+            <button type="submit" class="identidad-guardar">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                Guardar identidad visual
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock section %}
