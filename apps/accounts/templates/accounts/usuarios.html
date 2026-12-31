@@ -33,9 +33,7 @@
         </div>
 
         <!-- ACCIONES -->
-        {% if request.user.rol == "propietario" or request.user.rol == "administrador" and request.user.puede_crear_usuarios %}
-
-            <div class="usuarios-acciones">
+        <div class="usuarios-acciones">
 
                 <label class="usuarios-filtro-container" for="usuarios">
                     <i class="bi bi-funnel" aria-hidden="true"></i>
@@ -49,14 +47,14 @@
                     <i class="bi bi-chevron-down usuarios-filtro-chevron" aria-hidden="true"></i>
                 </label>
 
-                <a href="{% url 'accounts:crear_usuario' %}" class="usuarios-btn-crear">
-                    <i class="bi bi-person-plus"></i>
-                    Crear usuario
-                </a>
+                {% if request.user.rol == "propietario" or request.user.rol == "administrador" and request.user.puede_crear_usuarios %}
+                    <a href="{% url 'accounts:crear_usuario' %}" class="usuarios-btn-crear">
+                        <i class="bi bi-person-plus"></i>
+                        Crear usuario
+                    </a>
+                {% endif %}
 
-            </div>
-
-        {% endif %}
+        </div>
 
     </div>
 
