@@ -1,67 +1,153 @@
 {% extends 'core/base.html' %}
-{% block title %}Historiales de la empresa | Gestia{% endblock %}
+{% load static %}
+
+{% block title %}Historiales de la empresa | Gestia{% endblock title %}
+
+{% block css %}
+    <link rel="stylesheet" href="{% static 'core/css/historial_empresa.css' %}">
+{% endblock css %}
+
 {% block section %}
-<div class="section-titulo-container">
-    <div class="section-titulo-btn-container"><h2 class="section-titulo">Historiales de la empresa</h2></div>
-    <hr class="section-linea">
+<div class="dashboard-heading">
+    <div class="dashboard-heading-title">
+        <i class="bi bi-clock-history" aria-hidden="true"></i>
+        <h2>Historiales de la empresa</h2>
+    </div>
 </div>
 
-<section>
-    <h3>Cambios de asignaciones de sucursales</h3>
-    {% if cambios_asignacion %}
-        <table>
-            <thead><tr><th>Fecha</th><th>Usuario</th><th>Sucursal</th><th>Responsable</th><th>Resultado</th></tr></thead>
-            <tbody>
-            {% for cambio in cambios_asignacion %}
-                <tr>
-                    <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
-                    <td>{{ cambio.usuario.username }}</td>
-                    <td>{{ cambio.sucursal.nombre }}</td>
-                    <td>{{ cambio.actor.username }}</td>
-                    <td>{% if cambio.estado_nuevo %}Asignada{% else %}Desasignada{% endif %}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    {% else %}<p>No hay cambios de asignaciones registrados.</p>{% endif %}
-</section>
+<div class="historiales-contenido">
+    <section class="historial-card" aria-labelledby="historial-asignaciones-titulo">
+        <div class="historial-card-heading">
+            <span class="historial-icono"><i class="bi bi-diagram-3-fill" aria-hidden="true"></i></span>
+            <div>
+                <h3 id="historial-asignaciones-titulo">Cambios de asignaciones de sucursales</h3>
+                <p>Movimientos de asignación y desasignación de usuarios.</p>
+            </div>
+            <span class="historial-contador">{{ cambios_asignacion|length }}</span>
+        </div>
 
-<section>
-    <h3>Activaciones y desactivaciones</h3>
-    {% if cambios_estado %}
-        <table>
-            <thead><tr><th>Fecha</th><th>Elemento</th><th>Responsable central</th><th>Estado anterior</th><th>Estado nuevo</th></tr></thead>
-            <tbody>
-            {% for cambio in cambios_estado %}
-                <tr>
-                    <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
-                    <td>{% if cambio.sucursal %}Sucursal: {{ cambio.sucursal.nombre }}{% else %}Empresa{% endif %}</td>
-                    <td>{{ cambio.actor.username }}</td>
-                    <td>{% if cambio.estado_anterior %}Activa{% else %}Inactiva{% endif %}</td>
-                    <td>{% if cambio.estado_nuevo %}Activa{% else %}Inactiva{% endif %}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    {% else %}<p>No hay cambios de estado registrados.</p>{% endif %}
-</section>
+        {% if cambios_asignacion %}
+            <div class="historial-tabla-contenedor">
+                <table class="historial-tabla">
+                    <thead>
+                        <tr><th>Fecha</th><th>Usuario</th><th>Sucursal</th><th>Responsable</th><th>Resultado</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for cambio in cambios_asignacion %}
+                            <tr>
+                                <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
+                                <td><strong>{{ cambio.usuario.username }}</strong></td>
+                                <td>{{ cambio.sucursal.nombre }}</td>
+                                <td>{{ cambio.actor.username }}</td>
+                                <td>
+                                    {% if cambio.estado_nuevo %}
+                                        <span class="historial-estado historial-estado-activo">Asignada</span>
+                                    {% else %}
+                                        <span class="historial-estado historial-estado-inactivo">Desasignada</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="historial-vacio">
+                <i class="bi bi-inbox" aria-hidden="true"></i>
+                <p>No hay cambios de asignaciones registrados.</p>
+            </div>
+        {% endif %}
+    </section>
 
-<section>
-    <h3>Cambios de dominio</h3>
-    {% if cambios_dominio %}
-        <table>
-            <thead><tr><th>Fecha</th><th>Dominio anterior</th><th>Dominio nuevo</th><th>Responsable</th></tr></thead>
-            <tbody>
-            {% for cambio in cambios_dominio %}
-                <tr>
-                    <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
-                    <td>{{ cambio.subdominio_anterior }}.{{ dominio_base }}</td>
-                    <td>{{ cambio.subdominio_nuevo }}.{{ dominio_base }}</td>
-                    <td>{{ cambio.actor.username }}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    {% else %}<p>No hay cambios de dominio registrados.</p>{% endif %}
-</section>
-{% endblock %}
+    <section class="historial-card" aria-labelledby="historial-estados-titulo">
+        <div class="historial-card-heading">
+            <span class="historial-icono"><i class="bi bi-toggle-on" aria-hidden="true"></i></span>
+            <div>
+                <h3 id="historial-estados-titulo">Activaciones y desactivaciones</h3>
+                <p>Registro de cambios de estado de la empresa y sus sucursales.</p>
+            </div>
+            <span class="historial-contador">{{ cambios_estado|length }}</span>
+        </div>
+
+        {% if cambios_estado %}
+            <div class="historial-tabla-contenedor">
+                <table class="historial-tabla">
+                    <thead>
+                        <tr><th>Fecha</th><th>Elemento</th><th>Responsable central</th><th>Estado anterior</th><th>Estado nuevo</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for cambio in cambios_estado %}
+                            <tr>
+                                <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    {% if cambio.sucursal %}
+                                        Sucursal: {{ cambio.sucursal.nombre }}
+                                    {% else %}
+                                        Empresa
+                                    {% endif %}
+                                </td>
+                                <td>{{ cambio.actor.username }}</td>
+                                <td>
+                                    {% if cambio.estado_anterior %}
+                                        <span class="historial-estado historial-estado-activo">Activa</span>
+                                    {% else %}
+                                        <span class="historial-estado historial-estado-inactivo">Inactiva</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if cambio.estado_nuevo %}
+                                        <span class="historial-estado historial-estado-activo">Activa</span>
+                                    {% else %}
+                                        <span class="historial-estado historial-estado-inactivo">Inactiva</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="historial-vacio">
+                <i class="bi bi-inbox" aria-hidden="true"></i>
+                <p>No hay cambios de estado registrados.</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="historial-card" aria-labelledby="historial-dominios-titulo">
+        <div class="historial-card-heading">
+            <span class="historial-icono"><i class="bi bi-globe2" aria-hidden="true"></i></span>
+            <div>
+                <h3 id="historial-dominios-titulo">Cambios de dominio</h3>
+                <p>Dominios anteriores y actuales registrados para la empresa.</p>
+            </div>
+            <span class="historial-contador">{{ cambios_dominio|length }}</span>
+        </div>
+
+        {% if cambios_dominio %}
+            <div class="historial-tabla-contenedor">
+                <table class="historial-tabla">
+                    <thead>
+                        <tr><th>Fecha</th><th>Dominio anterior</th><th>Dominio nuevo</th><th>Responsable</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for cambio in cambios_dominio %}
+                            <tr>
+                                <td>{{ cambio.fecha_hora|date:"d/m/Y H:i" }}</td>
+                                <td>{{ cambio.subdominio_anterior }}.{{ dominio_base }}</td>
+                                <td><strong>{{ cambio.subdominio_nuevo }}.{{ dominio_base }}</strong></td>
+                                <td>{{ cambio.actor.username }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="historial-vacio">
+                <i class="bi bi-inbox" aria-hidden="true"></i>
+                <p>No hay cambios de dominio registrados.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock section %}
