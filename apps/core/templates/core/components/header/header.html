@@ -3,7 +3,7 @@
 <header class="header-container">
 
     <a href="{% url 'core:home' %}" class="logo-link">
-        <img class="logo" src="{% static 'core/img/logo.png' %}" alt="Gestia">
+        <img class="logo" src="{% if empresa_actual and empresa_actual.logo %}{{ empresa_actual.logo.url }}{% else %}{% static 'core/img/logo.png' %}{% endif %}" alt="{{ empresa_actual.nombre|default:'Gestia' }}">
     </a>
 
     <div class="user-nav-container">
