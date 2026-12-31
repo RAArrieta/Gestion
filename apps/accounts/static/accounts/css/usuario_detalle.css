@@ -213,7 +213,7 @@
 .usuario-detalle-valor {
     font-size: 0.92rem;
     font-weight: 600;
-    color: #2c3e50;
+    color: #123653;
 
     overflow-wrap: anywhere;
 }
@@ -241,8 +241,8 @@
 
     padding: 0 18px;
 
-    border: 1px solid transparent;
-    border-radius: 10px;
+    border: 1px solid #c1d7e7;
+    border-radius: 8px;
 
     font-family: inherit;
     font-size: 0.88rem;
