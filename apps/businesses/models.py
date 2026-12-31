@@ -16,6 +16,8 @@ from django.conf import settings
 
 from django.contrib.auth import get_user_model
 
+from .branding_validators import validar_favicon_empresa, validar_logo_empresa
+
 
 def validar_cuit(valor):
     """Valida el formato y el dígito verificador de un CUIT."""
@@ -93,6 +95,18 @@ class Empresa(models.Model):
 
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     activa = models.BooleanField(default=False)
+    logo = models.ImageField(
+        upload_to="empresas/identidad/logos/",
+        blank=True,
+        validators=[validar_logo_empresa],
+        verbose_name="logo de la empresa",
+    )
+    favicon = models.ImageField(
+        upload_to="empresas/identidad/favicons/",
+        blank=True,
+        validators=[validar_favicon_empresa],
+        verbose_name="favicon de la empresa",
+    )
 
     class Meta:
         verbose_name = "Empresa"
