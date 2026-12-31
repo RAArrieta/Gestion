@@ -37,6 +37,9 @@
                         {% if user.rol == "propietario" or user.rol == "administrador" %}
                             <li><a href="{% url 'businesses:historial_empresa' %}"><i class="bi bi-clock-history" aria-hidden="true"></i><span>Historiales</span></a></li>
                         {% endif %}
+                        {% if user.rol == "propietario" %}
+                            <li><a href="{% url 'businesses:identidad_visual' %}"><i class="bi bi-palette2" aria-hidden="true"></i><span>Identidad visual</span></a></li>
+                        {% endif %}
                     </ul>
                 </details>
             </li>
