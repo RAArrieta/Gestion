@@ -1,4 +1,3 @@
-
 {% extends 'core/base.html' %}
 {% load static %}
 
@@ -11,70 +10,75 @@
 
 {% block section %}
 
-    <div class="section-titulo-container">
-        <div class="section-titulo-btn-container">
-            <h2 class="section-titulo">Usuario creado</h2>
+    <div class="dashboard-heading">
+        <div class="dashboard-heading-title">
+            <span class="dashboard-heading-icon">
+                <i class="bi bi-person-check-fill" aria-hidden="true"></i>
+            </span>
+            <h1>Usuario creado</h1>
         </div>
-        <hr class="section-linea">
     </div>
 
-    <div class="usuario-detalle-container">
-
+    <div class="usuario-detalle-container usuario-creado-container">
         <div class="usuario-detalle-card usuario-creado-card">
 
-            <div class="usuario-creado-icono">
-                <i class="bi bi-check-circle-fill"></i>
+            <div class="usuario-creado-confirmacion">
+                <span class="usuario-creado-icono" aria-hidden="true">
+                    <i class="bi bi-check-lg"></i>
+                </span>
+                <div class="usuario-creado-encabezado">
+                    <span class="usuario-creado-etiqueta">OPERACIÓN COMPLETADA</span>
+                    <h2>¡La cuenta fue creada correctamente!</h2>
+                    <p>El nuevo usuario ya tiene sus credenciales para ingresar a Gestia.</p>
+                </div>
             </div>
 
-            <h3 class="usuario-detalle-titulo">
-                ¡La cuenta fue creada correctamente!
-            </h3>
-
-            <p class="usuario-creado-descripcion">
-                Compartí estos datos con el nuevo usuario para que pueda ingresar a Gestia.
-            </p>
-
             <div class="usuario-creado-datos">
-
-                <div class="usuario-detalle-dato">
-                    <span class="usuario-detalle-label">Nombre de usuario</span>
-                    <strong class="usuario-detalle-valor">@{{ usuario.username }}</strong>
+                <div class="usuario-creado-dato">
+                    <span class="usuario-detalle-label">
+                        <i class="bi bi-person" aria-hidden="true"></i>
+                        Nombre de usuario
+                    </span>
+                    <strong class="usuario-creado-username">@{{ usuario.username }}</strong>
                 </div>
 
-                <div class="usuario-detalle-dato">
-                    <span class="usuario-detalle-label">Contraseña temporal</span>
-
+                <div class="usuario-creado-dato">
+                    <span class="usuario-detalle-label">
+                        <i class="bi bi-key" aria-hidden="true"></i>
+                        Contraseña temporal
+                    </span>
                     <div class="usuario-creado-password">
                         <code id="contrasena-temporal">{{ contrasena_temporal }}</code>
-
                         <button type="button"
                                 class="usuario-creado-copiar"
                                 id="copiar-contrasena"
-                                aria-label="Copiar contraseña">
-                            <i class="bi bi-copy"></i>
+                                aria-label="Copiar contraseña"
+                                title="Copiar contraseña">
+                            <i class="bi bi-copy" aria-hidden="true"></i>
                         </button>
                     </div>
+                    <span class="usuario-creado-ayuda-copiar">Podés copiarla para compartirla de forma segura con el usuario.</span>
                 </div>
-
             </div>
 
-            <div class="usuario-editar-ayuda">
-                <strong>Atención:</strong>
-                esta contraseña solamente se muestra en esta pantalla.
-                Copiala y entregásela al usuario. En su primer ingreso deberá cambiarla obligatoriamente.
-                Si abandonás esta pantalla, no podrás volver a consultar la contraseña.
+            <div class="usuario-creado-aviso" role="note">
+                <span class="usuario-creado-aviso-icono" aria-hidden="true">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </span>
+                <div>
+                    <strong>Importante: contraseña de un solo uso</strong>
+                    <p>Esta contraseña solamente se muestra en esta pantalla. Copiala y entregásela al usuario. En su primer ingreso deberá establecer una contraseña personal. Si abandonás esta pantalla, no podrás volver a consultar la contraseña temporal.</p>
+                </div>
             </div>
 
-            <div class="usuario-detalle-acciones">
-                <a href="{% url 'accounts:lista_usuarios' %}"
-                   class="usuario-detalle-btn volver">
-                    <i class="bi bi-people"></i>
+            <div class="usuario-detalle-acciones usuario-creado-acciones">
+                <a href="{% url 'accounts:lista_usuarios' %}" class="usuario-detalle-btn volver">
+                    <i class="bi bi-people" aria-hidden="true"></i>
                     Volver a usuarios
                 </a>
             </div>
 
         </div>
-
     </div>
 
     <script src="{% static 'accounts/js/usuario_creado.js' %}" defer></script>
