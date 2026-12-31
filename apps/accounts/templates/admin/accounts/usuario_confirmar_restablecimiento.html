@@ -1,51 +1,50 @@
-
 {% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'core/css/admin_gestia.css' %}">
+{% endblock %}
 
 {% block content %}
+<div class="gestia-admin-page">
+    <div class="gestia-admin-heading">
+        <span class="gestia-admin-heading-icon"><i class="bi bi-shield-lock"></i></span>
+        <div>
+            <h1>Restablecer contraseña</h1>
+            <p>Confirmá la operación para generar una nueva contraseña temporal.</p>
+        </div>
+    </div>
 
-    <h1>Restablecer contraseña</h1>
+    <section class="gestia-admin-card">
+        <div class="gestia-admin-card-heading">
+            <i class="bi bi-person-vcard"></i>
+            <h2>Cuenta seleccionada</h2>
+        </div>
 
-    <p>
-        ¿Estás seguro de que querés restablecer la contraseña
-        de este usuario?
-    </p>
+        <dl class="gestia-admin-details">
+            <div><dt>Usuario</dt><dd>{{ usuario.username }}</dd></div>
+            <div><dt>Empresa</dt><dd>{{ usuario.empresa.nombre }}</dd></div>
+        </dl>
 
-    <p>
-        <strong>Usuario:</strong> {{ usuario.username }}
-    </p>
+        <div class="gestia-admin-notice gestia-admin-notice-info">
+            <i class="bi bi-info-circle"></i>
+            <p>Se generará una contraseña temporal nueva. El usuario deberá cambiarla obligatoriamente en su próximo inicio de sesión.</p>
+        </div>
+        <div class="gestia-admin-notice gestia-admin-notice-warning">
+            <i class="bi bi-exclamation-triangle"></i>
+            <p>Esta operación no desbloquea cuentas ni reactiva usuarios desactivados.</p>
+        </div>
 
-    <p>
-        <strong>Empresa:</strong> {{ usuario.empresa.nombre }}
-    </p>
-
-    <p>
-        Se generará una contraseña temporal nueva.
-        El usuario deberá cambiarla obligatoriamente
-        en su próximo inicio de sesión.
-    </p>
-
-    <p>
-        Esta operación no desbloquea cuentas ni reactiva
-        usuarios desactivados.
-    </p>
-
-    <form method="post">
-        {% csrf_token %}
-
-        <div class="submit-row">
-            <input
-                type="submit"
-                value="Confirmar restablecimiento"
-                class="default"
-            >
-
-            <a
-                href="{% url 'admin:accounts_usuario_change' usuario.pk %}"
-                class="closelink"
-            >
+        <form method="post" class="gestia-admin-actions">
+            {% csrf_token %}
+            <button type="submit" class="gestia-admin-button gestia-admin-button-primary">
+                <i class="bi bi-check2-circle"></i> Confirmar restablecimiento
+            </button>
+            <a href="{% url 'admin:accounts_usuario_change' usuario.pk %}" class="gestia-admin-button gestia-admin-button-secondary">
                 Cancelar
             </a>
-        </div>
-    </form>
-
+        </form>
+    </section>
+</div>
 {% endblock %}
