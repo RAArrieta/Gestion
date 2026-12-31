@@ -7,3 +7,10 @@ def contexto_sucursales(request):
     return {
         "cantidad_sucursales_disponibles": sucursales_disponibles(usuario).count()
     }
+
+
+def contexto_empresa_actual(request):
+    """Expone la empresa asociada al subdominio de la solicitud."""
+    from apps.businesses.domain_services import obtener_empresa_por_request
+
+    return {"empresa_actual": obtener_empresa_por_request(request)}
