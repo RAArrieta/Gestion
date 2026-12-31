@@ -5,9 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Ingresar | Gestia</title>
+    <title>Ingresar | {{ empresa_actual.nombre|default:'Gestia' }}</title>
 
+    {% if empresa_actual and empresa_actual.favicon %}
+    <link rel="icon" href="{{ empresa_actual.favicon.url }}">
+    {% else %}
     <link rel="icon" href="{% static 'core/img/icono.webp' %}" type="image/webp">
+    {% endif %}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
     <link rel="stylesheet" href="{% static 'core/css/login.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/mensajes.css' %}">
@@ -22,8 +26,8 @@
 
             <header class="login-header">
                 <img
-                    src="{% static 'core/img/logo.png' %}"
-                    alt="Gestia"
+                    src="{% if empresa_actual and empresa_actual.logo %}{{ empresa_actual.logo.url }}{% else %}{% static 'core/img/logo.png' %}{% endif %}"
+                    alt="{{ empresa_actual.nombre|default:'Gestia' }}"
                     class="login-logo"
                 >
             </header>
