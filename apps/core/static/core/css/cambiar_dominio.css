@@ -1,0 +1,345 @@
+.dominio-contenido {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 2px 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    box-sizing: border-box;
+}
+
+.dominio-card {
+    width: 100%;
+    padding: 24px 26px;
+    box-sizing: border-box;
+    background: var(--gestia-surface, #fcfcfc);
+    border: 1px solid var(--gestia-border, #cbddec);
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(18, 54, 83, 0.055);
+}
+
+.dominio-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 21px;
+}
+
+.dominio-icono {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: grid;
+    place-items: center;
+    color: #17618f;
+    background: #e7f2fb;
+    border-radius: 13px;
+    font-size: 1.25rem;
+}
+
+.dominio-card-heading h3 {
+    margin: 0 0 4px;
+    color: #173e5b;
+    font-size: 1.08rem;
+    font-weight: 700;
+}
+
+.dominio-card-heading p {
+    margin: 0;
+    color: #718497;
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+.dominio-estado {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    color: #26734b;
+    background: #e9f6ee;
+    border: 1px solid #cce8d6;
+    border-radius: 20px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dominio-actual-direccion {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 16px 18px;
+    color: #17618f;
+    background: #f1f7fc;
+    border: 1px solid #d9e9f6;
+    border-radius: 11px;
+    overflow-wrap: anywhere;
+}
+
+.dominio-actual-direccion strong {
+    font-size: 1.18rem;
+    font-weight: 700;
+}
+
+.dominio-actual-direccion span {
+    color: #52728b;
+    font-size: 1rem;
+}
+
+.dominio-aviso,
+.dominio-alerta-seguridad {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 17px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+
+.dominio-aviso {
+    color: #45647b;
+    background: #f0f6fb;
+    border: 1px solid #dceaf5;
+}
+
+.dominio-alerta-seguridad {
+    color: #765b27;
+    background: #fff8e9;
+    border: 1px solid #f0dfb8;
+}
+
+.dominio-aviso i,
+.dominio-alerta-seguridad i {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    font-size: 1rem;
+}
+
+.dominio-aviso p,
+.dominio-alerta-seguridad p {
+    margin: 0;
+}
+
+.dominio-form {
+    max-width: 720px;
+}
+
+.dominio-form > label {
+    display: block;
+    margin-bottom: 8px;
+    color: #294b66;
+    font-size: 0.88rem;
+    font-weight: 650;
+}
+
+.dominio-input-group {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+}
+
+.dominio-input-group input {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 13px;
+    color: #294b66;
+    background: #fff;
+    border: 1px solid #bfd4e6;
+    border-right: 0;
+    border-radius: 9px 0 0 9px;
+    outline: none;
+    font: inherit;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dominio-input-group input:focus {
+    border-color: #4389b7;
+    box-shadow: 0 0 0 3px rgba(47, 131, 184, 0.13);
+}
+
+.dominio-input-group span {
+    display: flex;
+    align-items: center;
+    padding: 0 13px;
+    color: #58758c;
+    background: #edf4fa;
+    border: 1px solid #bfd4e6;
+    border-radius: 0 9px 9px 0;
+    font-size: 0.88rem;
+    white-space: nowrap;
+}
+
+.dominio-ayuda {
+    margin: 7px 0 0;
+    color: #7b8d9d;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.dominio-error,
+.dominio-form .errorlist {
+    margin: 7px 0 0;
+    padding: 0;
+    color: #b33d3d;
+    font-size: 0.82rem;
+    list-style: none;
+}
+
+.dominio-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 19px;
+    padding: 11px 19px;
+    color: #fff;
+    background: #17618f;
+    border: 1px solid #17618f;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dominio-submit:hover {
+    background: #124d73;
+    box-shadow: 0 4px 11px rgba(18, 54, 83, 0.16);
+    transform: translateY(-1px);
+}
+
+.dominio-submit:focus-visible {
+    outline: 3px solid rgba(47, 131, 184, 0.3);
+    outline-offset: 3px;
+}
+
+.dominio-contador {
+    min-width: 30px;
+    height: 30px;
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    padding: 0 8px;
+    color: #17618f;
+    background: #e7f2fb;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.dominio-tabla-contenedor {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.dominio-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.83rem;
+}
+
+.dominio-tabla th {
+    padding: 11px 13px;
+    color: #557187;
+    background: #f1f6fa;
+    border-bottom: 1px solid #dce7ef;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dominio-tabla td {
+    padding: 13px;
+    color: #496276;
+    border-bottom: 1px solid #edf1f5;
+    vertical-align: middle;
+}
+
+.dominio-tabla tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.dominio-tabla td strong {
+    color: #17618f;
+    font-weight: 650;
+}
+
+.dominio-vacio {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 18px;
+    color: #718497;
+    background: #f6f9fc;
+    border: 1px dashed #cfdeea;
+    border-radius: 10px;
+    font-size: 0.86rem;
+}
+
+.dominio-vacio i {
+    color: #6791ae;
+    font-size: 1.15rem;
+}
+
+.dominio-vacio p {
+    margin: 0;
+}
+
+@media (max-width: 700px) {
+    .dominio-contenido {
+        gap: 14px;
+        padding-bottom: 16px;
+    }
+
+    .dominio-card {
+        padding: 19px 16px;
+        border-radius: 13px;
+    }
+
+    .dominio-card-heading {
+        gap: 11px;
+        flex-wrap: wrap;
+    }
+
+    .dominio-icono {
+        width: 40px;
+        height: 40px;
+        flex-basis: 40px;
+    }
+
+    .dominio-card-heading h3 {
+        font-size: 1rem;
+    }
+
+    .dominio-estado {
+        margin-left: 51px;
+    }
+
+    .dominio-input-group span {
+        padding: 0 9px;
+        font-size: 0.78rem;
+    }
+
+    .dominio-submit {
+        width: 100%;
+    }
+
+    .dominio-tabla {
+        min-width: 650px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dominio-input-group input,
+    .dominio-submit {
+        transition: none;
+    }
+}
