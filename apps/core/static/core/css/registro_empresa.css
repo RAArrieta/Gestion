@@ -1,0 +1,233 @@
+/* Registro de empresa */
+.registro-empresa-contenido {
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding-bottom: 24px;
+}
+
+.registro-empresa-intro {
+    margin: 0 0 18px;
+    color: #526d82;
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.registro-empresa-intro > p:first-child {
+    margin-bottom: 10px;
+}
+
+.registro-empresa-nota {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 0;
+    padding: 11px 14px;
+    border: 1px solid #d5e7f4;
+    border-radius: 9px;
+    background: #f2f8fc;
+    color: #426783;
+    font-size: 0.82rem;
+}
+
+.registro-empresa-nota i {
+    margin-top: 1px;
+    color: #397da8;
+}
+
+.registro-empresa-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.registro-empresa-grupo {
+    min-width: 0;
+    padding: 21px 23px 23px;
+    border: 1px solid #dce7ef;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(18, 54, 83, 0.045);
+}
+
+.registro-empresa-grupo h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 19px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e8eff4;
+    color: #17496b;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.registro-empresa-grupo h2 i {
+    color: #397fa9;
+    font-size: 1.05rem;
+}
+
+.registro-empresa-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px 20px;
+}
+
+.registro-empresa-campo {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 7px;
+}
+
+.registro-empresa-campo label {
+    color: #34566f;
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+.registro-empresa-campo label span {
+    color: #397fa9;
+}
+
+.registro-empresa-campo input {
+    width: 100%;
+    min-width: 0;
+    height: 43px;
+    padding: 0 12px;
+    border: 1px solid #cbdce9;
+    border-radius: 8px;
+    outline: none;
+    background: #fbfdff;
+    color: #23445e;
+    font: inherit;
+    font-size: 0.86rem;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.registro-empresa-campo input:focus {
+    border-color: #438bb8;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(47, 131, 184, 0.12);
+}
+
+.registro-empresa-campo input::placeholder {
+    color: #9aabba;
+}
+
+.registro-empresa-dominio {
+    max-width: 620px;
+}
+
+.registro-empresa-dominio-input {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.registro-empresa-dominio-input input {
+    flex: 1;
+    width: 1%;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.registro-empresa-dominio-input > span {
+    display: flex;
+    align-items: center;
+    padding: 0 13px;
+    border: 1px solid #cbdce9;
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+    background: #edf4f9;
+    color: #52738b;
+    font-size: 0.83rem;
+    white-space: nowrap;
+}
+
+.registro-empresa-campo small {
+    color: #758b9c;
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
+
+.registro-empresa-error {
+    color: #b42332;
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+
+.registro-empresa-error-general {
+    padding: 12px 14px;
+    border: 1px solid #f1c4c8;
+    border-radius: 9px;
+    background: #fff2f3;
+    color: #982b36;
+    font-size: 0.83rem;
+}
+
+.registro-empresa-obligatorios {
+    margin: 0;
+    color: #71879a;
+    font-size: 0.75rem;
+}
+
+.registro-empresa-acciones {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 2px;
+}
+
+.registro-empresa-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 20px;
+    border: 1px solid #15577f;
+    border-radius: 9px;
+    background: #17618f;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.registro-empresa-submit:hover {
+    background: #124e75;
+    transform: translateY(-1px);
+}
+
+.registro-empresa-submit:focus-visible {
+    outline: 3px solid rgba(47, 131, 184, 0.3);
+    outline-offset: 3px;
+}
+
+@media (max-width: 680px) {
+    .registro-empresa-grupo {
+        padding: 18px 16px 19px;
+    }
+
+    .registro-empresa-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .registro-empresa-acciones {
+        justify-content: stretch;
+    }
+
+    .registro-empresa-submit {
+        width: 100%;
+    }
+}
+
+@media (max-width: 420px) {
+    .registro-empresa-dominio-input > span {
+        padding: 0 8px;
+        font-size: 0.73rem;
+    }
+}
