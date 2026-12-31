@@ -15,7 +15,7 @@
 
 <body>
     <main class="login-container">
-        <section class="login-box" aria-labelledby="login-titulo">
+        <section class="login-box" aria-label="Inicio de sesión">
             <div class="login-acento" aria-hidden="true"></div>
 
             {% include 'core/includes/mensajes.html' %}
@@ -26,15 +26,7 @@
                     alt="Gestia"
                     class="login-logo"
                 >
-                <span class="login-header-linea" aria-hidden="true"></span>
-                <p class="login-subtitulo">Tu gestión, en un solo lugar.</p>
             </header>
-
-            <div class="login-intro">
-                <span class="login-etiqueta">ACCESO A TU CUENTA</span>
-                <h1 id="login-titulo">¡Qué bueno verte!</h1>
-                <p>Ingresá tus datos para continuar trabajando en Gestia.</p>
-            </div>
 
             <form class="login-form" method="post">
                 {% csrf_token %}
@@ -67,10 +59,6 @@
                         autocomplete="current-password"
                         required
                     >
-                </div>
-
-                <div class="login-forgot">
-                    <a href="#">¿Olvidaste tu contraseña?</a>
                 </div>
 
                 <button type="submit" class="login-button">
