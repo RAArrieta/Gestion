@@ -1,6 +1,16 @@
 {% extends "admin/change_list.html" %}
-{% load i18n %}
+{% load i18n static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'core/css/admin_gestia.css' %}">
+{% endblock %}
+
 {% block object-tools-items %}
-    <li><a href="{% url 'businesses:registro_empresa' %}" class="addlink">Registrar empresa y Propietario</a></li>
+    <li>
+        <a href="{% url 'businesses:registro_empresa' %}" class="gestia-admin-tool-link">
+            <i class="bi bi-building-add"></i> Registrar empresa y Propietario
+        </a>
+    </li>
     {{ block.super }}
 {% endblock %}
