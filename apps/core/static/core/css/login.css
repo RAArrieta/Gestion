@@ -72,9 +72,9 @@ body {
 
 .login-header {
     display: flex;
-    flex-direction: column;
+    justify-content: center;
     align-items: center;
-    margin-bottom: 29px;
+    margin-bottom: 32px;
 }
 
 .login-logo {
@@ -259,16 +259,16 @@ body {
     align-items: center;
     justify-content: center;
     gap: 7px;
-    margin-top: 25px;
+    margin-top: 32px;
     padding-top: 17px;
     border-top: 1px solid #e8eff4;
     color: #8194a4;
-    font-size: 0.71rem;
+    font-size: 0.67rem;
 }
 
 .login-footer i {
     color: #5286a8;
-    font-size: 0.8rem;
+    font-size: 0.74rem;
 }
 
 /* ========================================
