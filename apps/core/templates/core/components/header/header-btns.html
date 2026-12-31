@@ -44,6 +44,10 @@
                             {% if user.rol == "propietario" or user.rol == "administrador" %}
                                 <li><a href="{% url 'businesses:historial_empresa' %}">Historiales</a></li>
                             {% endif %}
+                            {% if user.rol == "propietario" %}
+                                <li><a href="{% url 'businesses:identidad_visual' %}">Identidad visual</a></li>
+                            {% if user.rol == "propietario" or user.rol == "administrador" %}
+                            {% endif %}
                         </ul>
                     </details>
                 </li>
