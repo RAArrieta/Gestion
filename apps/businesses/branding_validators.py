@@ -32,6 +32,18 @@ def _validar_imagen(archivo, *, formatos, peso_maximo, ancho_maximo, alto_maximo
             f"El archivo de {etiqueta} debe estar en formato {formatos_texto}."
         )
 
+    extensiones_por_formato = {
+        "PNG": {"png"},
+        "JPEG": {"jpg", "jpeg"},
+        "WEBP": {"webp"},
+        "ICO": {"ico"},
+    }
+    extension = str(getattr(archivo, "name", "")).rsplit(".", 1)[-1].lower()
+    if extension not in extensiones_por_formato.get(formato, set()):
+        raise ValidationError(
+            f"La extensión del archivo de {etiqueta} no coincide con su formato."
+        )
+
     if ancho > ancho_maximo or alto > alto_maximo:
         raise ValidationError(
             f"La imagen de {etiqueta} no puede superar "
