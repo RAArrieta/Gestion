@@ -9,7 +9,7 @@
     align-items: center;
 
     width: 100%;
-    padding: 15px 20px 30px;
+    padding: 12px 20px 30px;
 }
 
 
@@ -20,18 +20,18 @@
 .usuario-detalle-card {
     display: flex;
     flex-direction: column;
-    gap: 25px;
+    gap: 23px;
 
     width: 100%;
     max-width: 950px;
 
     padding: 30px;
 
-    background-color: #ffffff;
-    border: 1px solid #e0eaf3;
-    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid rgba(193, 215, 231, 0.95);
+    border-radius: 15px;
 
-    box-shadow: 0 4px 15px rgba(44, 62, 80, 0.05);
+    box-shadow: 0 3px 7px rgba(24, 70, 103, 0.08), 0 1px 2px rgba(24, 70, 103, 0.04);
 }
 
 
@@ -66,8 +66,8 @@
 
     border-radius: 50%;
 
-    background-color: #dcecfb;
-    color: #24577f;
+    background-color: #dceefa;
+    color: #145a87;
 
     font-size: 1.5rem;
     font-weight: 700;
@@ -76,7 +76,7 @@
 .usuario-detalle-nombre {
     font-size: 1.25rem;
     font-weight: 700;
-    color: #2c3e50;
+    color: #123653;
 
     overflow-wrap: anywhere;
 }
@@ -134,8 +134,8 @@
 .usuario-detalle-badge.rol {
     margin-top: 8px;
 
-    background-color: #e5f0fc;
-    color: #356b9c;
+    background-color: #dceefa;
+    color: #145a87;
 }
 
 
@@ -149,7 +149,7 @@
 
     border: none;
 
-    background-color: #e7eef5;
+    background-color: #e3edf5;
 }
 
 
@@ -164,9 +164,25 @@
 }
 
 .usuario-detalle-titulo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
     font-size: 1rem;
     font-weight: 700;
-    color: #34536e;
+    color: #123653;
+}
+
+.usuario-detalle-titulo i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 9px;
+    background: #e7f2fa;
+    color: #24658f;
+    font-size: 0.9rem;
 }
 
 
@@ -248,26 +264,26 @@
 /* VOLVER */
 
 .usuario-detalle-btn.volver {
-    background-color: #f1f5f9;
-    border-color: #dce5ed;
-    color: #52677b;
+    background-color: #ffffff;
+    border-color: #c1d7e7;
+    color: #123653;
 }
 
 .usuario-detalle-btn.volver:hover {
-    background-color: #e5edf5;
+    background-color: #eef6fc;
 }
 
 
 /* EDITAR */
 
 .usuario-detalle-btn.editar {
-    background-color: #dcecfb;
-    border-color: #c4ddf4;
-    color: #24577f;
+    background-color: #dceefa;
+    border-color: #a9cde5;
+    color: #123653;
 }
 
 .usuario-detalle-btn.editar:hover {
-    background-color: #c9e1f7;
+    background-color: #c8e4f6;
 }
 
 
