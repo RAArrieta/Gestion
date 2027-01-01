@@ -217,6 +217,7 @@
 .mobile-menu-group details > summary {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 9px;
     width: 100%;
     color: #e8f1f8;
@@ -234,7 +235,6 @@
 }
 
 .mobile-menu-chevron {
-    margin-left: auto;
     font-size: 0.72rem;
     transition: transform 0.18s ease;
 }

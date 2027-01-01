@@ -9,25 +9,20 @@
         <button class="cerrar-menu" type="button" aria-label="Cerrar menú"><i class="bi bi-x"></i></button>
         <ul class="nav-list">
             {% if cantidad_sucursales_disponibles > 0 %}
-                <li><a href="{% url 'core:home' %}"><i class="bi bi-house-door-fill" aria-hidden="true"></i> Escritorio</a></li>
-                <li><a href="#"><i class="bi bi-cash-stack" aria-hidden="true"></i> Caja</a></li>
-                <li><a href="#"><i class="bi bi-receipt" aria-hidden="true"></i> Pedidos</a></li>
-                <li><a href="#"><i class="bi bi-box-seam" aria-hidden="true"></i> Productos</a></li>
-                <li><a href="#"><i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i> Estadísticas</a></li>
-                <li><a href="#"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i> Facturación</a></li>
-                <li><a href="#"><i class="bi bi-credit-card" aria-hidden="true"></i> Pagos</a></li>
-                <li><a href="#"><i class="bi bi-wallet2" aria-hidden="true"></i> Tesorería</a></li>
-                <li><a href="#"><i class="bi bi-bell" aria-hidden="true"></i> Notificaciones</a></li>
+                <li><a href="{% url 'core:home' %}">Escritorio</a></li>
+                <li><a href="#">Caja</a></li>
+                <li><a href="#">Pedidos</a></li>
+                <li><a href="#">Productos</a></li>
+                <li><a href="#">Estadísticas</a></li>
+                <li><a href="#">Facturación</a></li>
+                <li><a href="#">Pagos</a></li>
+                <li><a href="#">Tesorería</a></li>
             {% endif %}
 
             {% if user.is_authenticated %}
                 <li class="mobile-menu-group">
                     <details>
-                        <summary>
-                            <i class="bi bi-gear" aria-hidden="true"></i>
-                            Administración
-                            <i class="bi bi-chevron-down mobile-menu-chevron" aria-hidden="true"></i>
-                        </summary>
+                        <summary>Administración<i class="bi bi-chevron-down mobile-menu-chevron" aria-hidden="true"></i></summary>
                         <ul class="mobile-submenu-list">
                             <li><a href="{% url 'accounts:cambiar_password' %}">Cambiar contraseña</a></li>
                             {% if user.rol == "propietario" or user.rol == "administrador" %}
@@ -49,15 +44,12 @@
                     </details>
                 </li>
             {% endif %}
-
-            {% if cantidad_sucursales_disponibles > 0 %}
-                <li><a href="#"><i class="bi bi-question-circle" aria-hidden="true"></i> Ayuda</a></li>
-            {% endif %}
+            
             <li>
                 <form method="post" action="{% url 'core:logout' %}">
                     {% csrf_token %}
                     <button type="submit" class="link-cerrar-sesion-header">
-                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Cerrar sesión
+                        Cerrar sesión
                     </button>
                 </form>
             </li>
