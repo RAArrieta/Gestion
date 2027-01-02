@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'apps.accounts.apps.AccountsConfig',
     'apps.businesses.apps.BusinessesConfig',
+    'apps.products.apps.ProductsConfig',
     'apps.core.apps.CoreConfig',
 ]
 
