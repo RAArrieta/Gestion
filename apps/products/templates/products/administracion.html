@@ -55,9 +55,12 @@
             </form>
 
             <h4>Precios por presentación</h4>
-            {% if producto_config.producto.esquema_precio.compartir_precios %}
-                <p>Este producto comparte sus precios con los demás productos de su esquema.</p>
-            {% endif %}
+            {% if producto_config.precios_compartidos_en_otro_producto %}
+                <p>Los precios compartidos se administran en otro producto de este mismo esquema.</p>
+            {% else %}
+                {% if producto_config.producto.esquema_precio.compartir_precios %}
+                    <p>Estos precios se comparten con todos los productos de este esquema.</p>
+                {% endif %}
             {% for presentacion, precio in producto_config.precios_presentaciones %}
                 <form method="post"
                       action="{% url 'products:configurar_precio_producto' producto_config.producto_id presentacion.pk %}">
@@ -73,6 +76,7 @@
             {% empty %}
                 <p>Este producto todavía no tiene presentaciones configuradas.</p>
             {% endfor %}
+            {% endif %}
         </article>
     {% empty %}
         <p>No hay productos en esta categoría.</p>
