@@ -147,12 +147,6 @@ class PresentacionPrecio(models.Model):
         self.nombre = self.nombre.strip().lower()
         if not self.nombre:
             raise ValidationError("La presentación necesita un nombre.")
-
-    def clean(self):
-        super().clean()
-        self.nombre = self.nombre.strip().lower()
-        if not self.nombre:
-            raise ValidationError("La presentación necesita un nombre.")
         if self.esquema_id and self.esquema.modo_calculo == EsquemaPrecio.ModoCalculo.COMPOSICION:
             if self.cantidad_base != self.cantidad_base.to_integral_value():
                 raise ValidationError("Las presentaciones de composición automática deben usar cantidades enteras.")
