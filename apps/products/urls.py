@@ -13,6 +13,7 @@ urlpatterns = [
     path("productos/administracion/grupos-precios/", views.grupos_precios, name="grupos_precios"),
     path("productos/administracion/precios/", views.administrar_precios, name="administrar_precios"),
     path("productos/administracion/categorias-sucursal/<int:configuracion_id>/actualizar/", views.actualizar_categoria_sucursal, name="actualizar_categoria_sucursal"),
+    path("productos/administracion/categorias-sucursal/<int:configuracion_id>/disponibilidad/", views.actualizar_disponibilidad_categoria, name="actualizar_disponibilidad_categoria"),
     path("productos/administracion/productos-sucursal/<int:configuracion_id>/disponibilidad/", views.actualizar_disponibilidad_producto, name="actualizar_disponibilidad_producto"),
     path("productos/administracion/productos-sucursal/<int:configuracion_id>/actualizar/", views.actualizar_producto_sucursal, name="actualizar_producto_sucursal"),
     path("productos/administracion/productos/<int:producto_id>/presentaciones/<int:presentacion_id>/precio/", views.configurar_precio_producto, name="configurar_precio_producto"),
