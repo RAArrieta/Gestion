@@ -16,6 +16,11 @@
         <p>{{ categoria.nombre }} · {{ categoria.unidad_medida }} ·
             {% if categoria.activa %}Activa{% else %}Inactiva{% endif %}
             <a href="{% url 'products:editar_categoria' categoria.pk %}">Editar</a>
+            {% for configuracion in configuraciones_categorias %}
+                {% if configuracion.categoria_id == categoria.pk %}
+                    <a href="{% url 'products:configurar_categoria_sucursal' configuracion.pk %}">Configurar control de cantidad de esta sucursal</a>
+                {% endif %}
+            {% endfor %}
         </p>
     {% empty %}
         <p>No hay categorías.</p>
