@@ -69,6 +69,10 @@ class Migration(migrations.Migration):
             name="grupo",
             field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="precios_presentaciones", to="products.grupoprecio"),
         ),
+        migrations.AlterModelOptions(
+            name="preciopresentacionsucursal",
+            options={"verbose_name": "precio de presentación por grupo", "verbose_name_plural": "precios de presentaciones por grupo"},
+        ),
         migrations.AddConstraint(
             model_name="preciopresentacionsucursal",
             constraint=models.UniqueConstraint(condition=Q(producto__isnull=False), fields=("producto", "presentacion", "grupo"), name="precio_producto_presentacion_grupo_unico"),
