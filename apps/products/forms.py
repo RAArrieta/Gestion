@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 
 from .models import (
@@ -63,9 +65,11 @@ class ProductoSucursalAdminForm(forms.ModelForm):
         fields = ("habilitado_venta",)
 
 
-class AjusteStockForm(forms.ModelForm):
-    class Meta:
-        model = ProductoSucursal
-        fields = ("stock",)
-        widgets = {"stock": forms.NumberInput(attrs={"min": "0", "step": "0.001", "inputmode": "decimal"})}
-        labels = {"stock": "Stock disponible"}
+class AjusteStockForm(forms.Form):
+    stock = forms.DecimalField(
+        label="Stock disponible",
+        max_digits=12,
+        decimal_places=3,
+        min_value=Decimal("0"),
+        widget=forms.NumberInput(attrs={"min": "0", "step": "0.001", "inputmode": "decimal"}),
+    )
