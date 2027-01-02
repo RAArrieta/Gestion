@@ -222,7 +222,7 @@ def configurar_precio_producto(request, producto_id, presentacion_id):
             raise ValueError
     except (ValueError, TypeError):
         messages.error(request, "Ingresá un precio válido.")
-        return redirect("products:administracion")
+        return redirect("products:administrar_precios")
     precio_producto = None if producto.esquema_precio.compartir_precios else producto
     precio, _ = PrecioPresentacionSucursal.objects.get_or_create(
         producto=precio_producto, presentacion=presentacion, grupo=sucursal.asignacion_grupo_precios.grupo,
@@ -233,7 +233,7 @@ def configurar_precio_producto(request, producto_id, presentacion_id):
         precio.full_clean()
         precio.save(update_fields=["precio"])
     messages.success(request, f"Precio de {presentacion.nombre} actualizado.")
-    return redirect("products:administracion")
+    return redirect("products:administrar_precios")
 
 
 @login_required(login_url="core:login")
