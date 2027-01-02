@@ -247,24 +247,6 @@ def crear_descuento(request):
 
 
 @login_required(login_url="core:login")
-def configurar_presentacion(request, presentacion_id):
-    usuario, sucursal = _contexto_administracion(request.user)
-    presentacion = get_object_or_404(
-        PresentacionPrecio.objects.select_related("esquema"),
-        pk=presentacion_id, esquema__empresa_id=usuario.empresa_id,
-    )
-    precio, _ = PrecioPresentacionSucursal.objects.get_or_create(
-        presentacion=presentacion, sucursal=sucursal, defaults={"precio": 0}
-    )
-    form = PrecioPresentacionSucursalForm(request.POST or None, instance=precio)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, "Precio actualizado para esta sucursal.")
-        return redirect("products:administracion")
-    return render(request, "products/formulario.html", {"form": form, "titulo": f"Precio: {presentacion.nombre}", "sucursal": sucursal})
-
-
-@login_required(login_url="core:login")
 def configurar_categoria_sucursal(request, configuracion_id):
     usuario, sucursal = _contexto_administracion(request.user)
     configuracion = get_object_or_404(
