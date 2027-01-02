@@ -70,6 +70,7 @@
             <div class="crear-sucursal-fila-datos">
                 <strong>{{ sucursal.nombre }}</strong>
                 {% if sucursal.direccion %}<span>{{ sucursal.direccion }}</span>{% endif %}
+                <span>Grupo de precios: {{ sucursal.asignacion_grupo_precios.grupo.nombre }}</span>
             </div>
             {% if sucursal.activa %}
             <span class="crear-sucursal-estado activa"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Activa</span>
