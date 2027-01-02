@@ -1,16 +1,16 @@
 /* =====================================================
    IDENTIDAD VISUAL GESTIA
-   Estructura global de la aplicación
+   Tokens y estructura global
 ===================================================== */
 :root {
     color-scheme: light;
     --gestia-navy: #123653;
     --gestia-blue: #17618f;
-    --gestia-blue-soft: #e3f1fb;
+    --gestia-blue-soft: #d0e3f5;
     --gestia-accent: #2f83b8;
-    --gestia-page: #e5f2fc;
-    --gestia-surface: #ffffff;
-    --gestia-border: #d3e4f0;
+    --gestia-page: #b6d8f8;
+    --gestia-surface: #fcfcfc;
+    --gestia-border: #9cc7f2;
     --gestia-text: #18354e;
     --gestia-muted: #657f94;
     --gestia-shadow: 0 4px 16px rgba(18, 54, 83, 0.09);
@@ -34,7 +34,7 @@ body {
 body {
     font-family: "Segoe UI", Arial, sans-serif;
     color: var(--gestia-text);
-    background: #dcebf7;
+    background: var(--gestia-page);
     overflow: hidden;
 }
 
