@@ -66,7 +66,7 @@ class ProductsTestBase(TestCase):
         precios = [Decimal("2000"), Decimal("11000"), Decimal("20000")]
         for presentacion, precio in zip(presentaciones, precios):
             PrecioPresentacionSucursal.objects.create(
-                presentacion=presentacion, sucursal=self.sucursal, precio=precio
+                presentacion=presentacion, grupo=self.sucursal.asignacion_grupo_precios.grupo, precio=precio
             )
         return esquema
 
@@ -143,11 +143,11 @@ class ProductsModelTests(ProductsTestBase):
         )
         PrecioPresentacionSucursal.objects.create(
             producto=producto_a, presentacion=presentacion,
-            sucursal=self.sucursal, precio=Decimal("1000"),
+            grupo=self.sucursal.asignacion_grupo_precios.grupo, precio=Decimal("1000"),
         )
         PrecioPresentacionSucursal.objects.create(
             producto=producto_b, presentacion=presentacion,
-            sucursal=self.sucursal, precio=Decimal("1500"),
+            grupo=self.sucursal.asignacion_grupo_precios.grupo, precio=Decimal("1500"),
         )
         total_a = calcular_precio_composicion(
             esquema=esquema, sucursal=self.sucursal,
