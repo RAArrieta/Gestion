@@ -50,6 +50,7 @@ class ProductsTestBase(TestCase):
             empresa=self.empresa,
             nombre="Empanadas",
             modo_calculo=EsquemaPrecio.ModoCalculo.COMPOSICION,
+            compartir_precios=True,
         )
         presentaciones = [
             PresentacionPrecio.objects.create(
@@ -118,6 +119,54 @@ class ProductsModelTests(ProductsTestBase):
             [(item["presentacion"].nombre, item["cantidad"]) for item in resultado["desglose"]],
             [("docena", 1), ("unidad", 3)],
         )
+
+
+    def test_precios_por_producto_no_se_comparten_por_usar_el_mismo_esquema(self):
+        esquema = EsquemaPrecio.objects.create(
+            empresa=self.empresa,
+            nombre="Composición por producto",
+            modo_calculo=EsquemaPrecio.ModoCalculo.COMPOSICION,
+        )
+        presentacion = PresentacionPrecio.objects.create(
+            esquema=esquema, nombre="unidad", cantidad_base=Decimal("1")
+        )
+        categoria = Categoria.objects.create(
+            empresa=self.empresa, nombre="Sabores", unidad_medida="unidad"
+        )
+        producto_a = Producto.objects.create(
+            empresa=self.empresa, categoria=categoria,
+            esquema_precio=esquema, nombre="Sabor A",
+        )
+        producto_b = Producto.objects.create(
+            empresa=self.empresa, categoria=categoria,
+            esquema_precio=esquema, nombre="Sabor B",
+        )
+        PrecioPresentacionSucursal.objects.create(
+            producto=producto_a, presentacion=presentacion,
+            sucursal=self.sucursal, precio=Decimal("1000"),
+        )
+        PrecioPresentacionSucursal.objects.create(
+            producto=producto_b, presentacion=presentacion,
+            sucursal=self.sucursal, precio=Decimal("1500"),
+        )
+        total_a = calcular_precio_composicion(
+            esquema=esquema, sucursal=self.sucursal,
+            cantidad_total=Decimal("2"), producto=producto_a,
+        )
+        total_b = calcular_precio_composicion(
+            esquema=esquema, sucursal=self.sucursal,
+            cantidad_total=Decimal("2"), producto=producto_b,
+        )
+        self.assertEqual(total_a["total"], Decimal("2000"))
+        self.assertEqual(total_b["total"], Decimal("3000"))
+
+    def test_esquema_compartido_usa_un_precio_comun_explicito(self):
+        esquema = self.crear_esquema_empanadas()
+        resultado = calcular_precio_composicion(
+            esquema=esquema, sucursal=self.sucursal,
+            cantidad_total=Decimal("6"),
+        )
+        self.assertEqual(resultado["total"], Decimal("11000"))
 
     def test_producto_y_categoria_deben_pertenecer_a_la_misma_empresa(self):
         otra, sucursal_otra, _ = registrar_empresa(
