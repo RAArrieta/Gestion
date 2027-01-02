@@ -21,7 +21,7 @@ def crear_grupos_y_migrar_precios(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("businesses", "0001_initial"),
+        ("businesses", "0010_identidad_visual_empresa"),
         ("products", "0002_precios_por_producto"),
     ]
 
