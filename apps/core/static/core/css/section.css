@@ -13,7 +13,7 @@
     border-radius: 0;
     background:
         radial-gradient(ellipse at 90% 5%, rgba(255, 255, 255, 0.68), transparent 35%),
-        linear-gradient(135deg, #e6f3fd 0%, #dcecf9 100%);
+        linear-gradient(135deg, var(--gestia-page) 0%, var(--gestia-blue-soft) 100%);
     box-shadow: none;
     overflow-y: auto;
     overflow-x: hidden;
