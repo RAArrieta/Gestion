@@ -10,7 +10,7 @@ def crear_grupos_y_migrar_precios(apps, schema_editor):
     Precio = apps.get_model("products", "PrecioPresentacionSucursal")
     grupos_por_sucursal = {}
     for sucursal in Sucursal.objects.all().iterator():
-        nombre = f"Precios - {sucursal.nombre}"[:120]
+        nombre = f"Precios {sucursal.pk} - {sucursal.nombre[:90]}"
         grupo = GrupoPrecio.objects.create(empresa_id=sucursal.empresa_id, nombre=nombre)
         GrupoPrecioSucursal.objects.create(grupo_id=grupo.pk, sucursal_id=sucursal.pk)
         grupos_por_sucursal[sucursal.pk] = grupo.pk
