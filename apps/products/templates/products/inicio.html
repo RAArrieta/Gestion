@@ -6,6 +6,9 @@
 <div class="section-heading">
     <h1>Productos</h1>
     <p>Existencias y disponibilidad de {{ sucursal.nombre }}.</p>
+    {% if puede_administrar %}
+        <a href="{% url 'products:administracion' %}">Administrar catálogo</a>
+    {% endif %}
 </div>
 
 {% if categorias %}
