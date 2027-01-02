@@ -22,7 +22,7 @@ from .services import (
 )
 
 
-class ProductsModelTests(TestCase):
+class ProductsTestBase(TestCase):
     @classmethod
     def setUpTestData(cls):
         Usuario = get_user_model()
@@ -68,6 +68,7 @@ class ProductsModelTests(TestCase):
             )
         return esquema
 
+class ProductsModelTests(ProductsTestBase):
     def test_esquema_compartido_por_sabores_y_calculo_surtido(self):
         esquema = self.crear_esquema_empanadas()
         categoria = Categoria.objects.create(
@@ -165,7 +166,7 @@ class ProductsModelTests(TestCase):
         self.assertTrue(descuento.activo)
 
 
-class ProductsStockServiceTests(ProductsModelTests):
+class ProductsStockServiceTests(ProductsTestBase):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
@@ -241,7 +242,7 @@ class ProductsStockServiceTests(ProductsModelTests):
         self.assertEqual(producto_sucursal.stock, Decimal("3.000"))
 
 
-class ProductsDiscountCalculationTests(ProductsModelTests):
+class ProductsDiscountCalculationTests(ProductsTestBase):
     def test_descuento_se_aplica_solo_a_productos_y_no_al_envio(self):
         descuento = Descuento.objects.create(
             empresa=self.empresa, nombre="Diez por ciento", porcentaje=Decimal("10")
