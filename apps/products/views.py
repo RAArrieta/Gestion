@@ -181,6 +181,23 @@ def actualizar_categoria_sucursal(request, configuracion_id):
 
 @login_required(login_url="core:login")
 @require_POST
+@transaction.atomic
+def actualizar_disponibilidad_producto(request, configuracion_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    configuracion = get_object_or_404(
+        ProductoSucursal.objects.select_for_update(),
+        pk=configuracion_id,
+        sucursal=sucursal,
+        producto__empresa_id=usuario.empresa_id,
+    )
+    configuracion.habilitado_venta = request.POST.get("habilitado_venta") == "on"
+    configuracion.save(update_fields=["habilitado_venta"])
+    messages.success(request, "Disponibilidad del producto actualizada para esta sucursal.")
+    return redirect("products:administracion")
+
+
+@login_required(login_url="core:login")
+@require_POST
 def actualizar_producto_sucursal(request, configuracion_id):
     usuario, sucursal = _contexto_administracion(request.user)
     configuracion = get_object_or_404(
