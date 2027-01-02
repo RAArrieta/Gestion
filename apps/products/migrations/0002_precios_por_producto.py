@@ -26,7 +26,7 @@ class Migration(migrations.Migration):
             name="compartir_precios",
             field=models.BooleanField(
                 default=False,
-                help_text="Usar un único conjunto de precios para todos los productos que utilizan este esquema.",
+                help_text="Activar únicamente para el esquema compartido por todos los sabores de empanadas.",
             ),
         ),
         migrations.AddField(
