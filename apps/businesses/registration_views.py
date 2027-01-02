@@ -9,6 +9,7 @@ from django.views.decorators.http import require_http_methods
 from apps.accounts.models import Usuario
 from apps.core.views import obtener_empresa_del_subdominio
 from .models import Empresa, Sucursal
+from apps.products.models import GrupoPrecio
 from .registration_services import registrar_empresa_con_propietario
 from .services import registrar_sucursal
 
@@ -48,6 +49,38 @@ class CrearSucursalForm(forms.Form):
     direccion = forms.CharField(label="Dirección", max_length=250, required=False)
     telefono = forms.CharField(label="Teléfono", max_length=30, required=False)
     email = forms.EmailField(label="Correo electrónico", required=False)
+    grupo_precio = forms.ModelChoiceField(
+        label="Grupo de precios existente",
+        queryset=GrupoPrecio.objects.none(),
+        required=False,
+        empty_label="Seleccioná un grupo",
+    )
+    nuevo_grupo_precio = forms.CharField(
+        label="O crear un grupo nuevo",
+        max_length=120,
+        required=False,
+    )
+
+    def __init__(self, *args, empresa, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.empresa = empresa
+        self.fields["grupo_precio"].queryset = GrupoPrecio.objects.filter(
+            empresa=empresa, activo=True
+        ).order_by("nombre")
+
+    def clean(self):
+        data = super().clean()
+        existente = data.get("grupo_precio")
+        nuevo = (data.get("nuevo_grupo_precio") or "").strip()
+        if bool(existente) == bool(nuevo):
+            raise forms.ValidationError(
+                "Seleccioná un grupo existente o ingresá el nombre de uno nuevo."
+            )
+        if nuevo and GrupoPrecio.objects.filter(
+            empresa=self.empresa, nombre__iexact=nuevo,
+        ).exists():
+            raise forms.ValidationError("Ya existe un grupo de precios con ese nombre.")
+        return data
 
 @require_http_methods(["GET", "POST"])
 def registro_empresa(request):
@@ -102,10 +135,22 @@ def crear_sucursal(request):
     empresa_host = obtener_empresa_del_subdominio(request)
     if empresa_host is None or empresa_host.pk != empresa.pk:
         raise PermissionDenied("La empresa del dominio no coincide con tu cuenta.")
-    form = CrearSucursalForm(request.POST or None)
+    form = CrearSucursalForm(request.POST or None, empresa=empresa)
     if request.method == "POST" and form.is_valid():
+        datos = {
+            "nombre": form.cleaned_data["nombre"],
+            "direccion": form.cleaned_data["direccion"],
+            "telefono": form.cleaned_data["telefono"],
+            "email": form.cleaned_data["email"],
+        }
         try:
-            sucursal = registrar_sucursal(empresa_id=empresa.pk, actor=actor, datos_sucursal=form.cleaned_data)
+            sucursal = registrar_sucursal(
+                empresa_id=empresa.pk,
+                actor=actor,
+                datos_sucursal=datos,
+                grupo_precio_id=form.cleaned_data["grupo_precio"].pk if form.cleaned_data["grupo_precio"] else None,
+                nuevo_grupo_precio=form.cleaned_data["nuevo_grupo_precio"],
+            )
         except ValidationError as error:
             form.add_error(None, error)
         else:
