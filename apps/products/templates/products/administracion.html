@@ -75,6 +75,14 @@
                     <p>Este producto todavía no tiene presentaciones configuradas.</p>
                 {% endfor %}
             {% endif %}
+
+            <p class="estado-disponibilidad">
+                {% if producto_config.disponible_para_venta %}
+                    <strong>Habilitado para la venta</strong>
+                {% else %}
+                    <strong>No habilitado para la venta</strong>
+                {% endif %}
+            </p>
         </article>
     {% empty %}
         <p>No hay productos en esta categoría.</p>
