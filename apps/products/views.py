@@ -13,7 +13,8 @@ from .forms import (
 )
 from .models import (
     Categoria, CategoriaSucursal, Descuento, EsquemaPrecio,
-    PrecioPresentacionSucursal, PresentacionPrecio, Producto, ProductoSucursal,
+    GrupoPrecio, GrupoPrecioSucursal, PrecioPresentacionSucursal,
+    PresentacionPrecio, Producto, ProductoSucursal,
 )
 from .services import ajustar_stock_producto, obtener_sucursal_operativa, verificar_administracion_productos
 
@@ -192,6 +193,39 @@ def configurar_precio_producto(request, producto_id, presentacion_id):
         precio.save(update_fields=["precio"])
     messages.success(request, f"Precio de {presentacion.nombre} actualizado.")
     return redirect("products:administracion")
+
+
+@login_required(login_url="core:login")
+@transaction.atomic
+def grupos_precios(request):
+    usuario, sucursal_actual = _contexto_administracion(request.user)
+    if request.method == "POST":
+        sucursal_id = request.POST.get("sucursal_id")
+        grupo_id = request.POST.get("grupo_id")
+        sucursal = get_object_or_404(
+            __import__("apps.businesses.models", fromlist=["Sucursal"]).Sucursal,
+            pk=sucursal_id, empresa_id=usuario.empresa_id,
+        )
+        grupo = get_object_or_404(
+            GrupoPrecio, pk=grupo_id, empresa_id=usuario.empresa_id, activo=True,
+        )
+        asignacion, creada = GrupoPrecioSucursal.objects.select_for_update().get_or_create(
+            sucursal=sucursal, defaults={"grupo": grupo},
+        )
+        if not creada and asignacion.grupo_id != grupo.pk:
+            asignacion.grupo = grupo
+            asignacion.save(update_fields=["grupo"])
+        messages.success(request, f"El grupo de precios de {sucursal.nombre} fue actualizado.")
+        return redirect("products:grupos_precios")
+    from apps.businesses.models import Sucursal
+    sucursales = Sucursal.objects.filter(empresa_id=usuario.empresa_id).select_related(
+        "asignacion_grupo_precios__grupo"
+    ).order_by("nombre")
+    return render(request, "products/grupos_precios.html", {
+        "sucursal": sucursal_actual,
+        "sucursales": sucursales,
+        "grupos": GrupoPrecio.objects.filter(empresa_id=usuario.empresa_id, activo=True),
+    })
 
 
 @login_required(login_url="core:login")
