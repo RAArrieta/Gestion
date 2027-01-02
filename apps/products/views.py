@@ -6,6 +6,8 @@ from django.db import transaction
 from decimal import Decimal, InvalidOperation
 from django.views.decorators.http import require_POST
 
+from apps.businesses.models import Sucursal
+
 from .forms import (
     AjusteStockForm, CategoriaForm, CategoriaSucursalForm, DescuentoForm,
     EsquemaPrecioForm, PrecioPresentacionSucursalForm, PresentacionPrecioForm,
@@ -242,8 +244,7 @@ def grupos_precios(request):
         sucursal_id = request.POST.get("sucursal_id")
         grupo_id = request.POST.get("grupo_id")
         sucursal = get_object_or_404(
-            __import__("apps.businesses.models", fromlist=["Sucursal"]).Sucursal,
-            pk=sucursal_id, empresa_id=usuario.empresa_id,
+            Sucursal, pk=sucursal_id, empresa_id=usuario.empresa_id,
         )
         grupo = get_object_or_404(
             GrupoPrecio, pk=grupo_id, empresa_id=usuario.empresa_id, activo=True,
@@ -256,7 +257,6 @@ def grupos_precios(request):
             asignacion.save(update_fields=["grupo"])
         messages.success(request, f"El grupo de precios de {sucursal.nombre} fue actualizado.")
         return redirect("products:grupos_precios")
-    from apps.businesses.models import Sucursal
     sucursales = Sucursal.objects.filter(empresa_id=usuario.empresa_id).select_related(
         "asignacion_grupo_precios__grupo"
     ).order_by("nombre")
