@@ -219,6 +219,9 @@ def registrar_empresa(*, datos_empresa, datos_sucursal, datos_dominio):
         sucursal = Sucursal.objects.create(
             empresa=empresa, **datos_sucursal, activa=False
         )
+    from apps.products.models import GrupoPrecio, GrupoPrecioSucursal
+    grupo_precios = GrupoPrecio.objects.create(empresa=empresa, nombre="General")
+    GrupoPrecioSucursal.objects.create(grupo=grupo_precios, sucursal=sucursal)
     with permitir_registro_dominio():
         dominio = DominioEmpresa.objects.create(
             empresa=empresa, subdominio=datos_dominio, vigente=True,
@@ -227,7 +230,7 @@ def registrar_empresa(*, datos_empresa, datos_sucursal, datos_dominio):
 
 
 @transaction.atomic
-def registrar_sucursal(*, empresa_id, datos_sucursal, actor):
+def registrar_sucursal(*, empresa_id, datos_sucursal, actor, grupo_precio_id=None, nuevo_grupo_precio=None):
     campos_sucursal = {"nombre", "direccion", "telefono", "email"}
     _validar_datos_registro(datos_sucursal, campos_sucursal, "sucursal")
 
@@ -245,10 +248,27 @@ def registrar_sucursal(*, empresa_id, datos_sucursal, actor):
             "No se pueden agregar sucursales a una empresa inactiva."
         )
 
+    from apps.products.models import GrupoPrecio, GrupoPrecioSucursal
+    grupo = None
+    if grupo_precio_id:
+        grupo = GrupoPrecio.objects.filter(pk=grupo_precio_id, empresa=empresa, activo=True).first()
+        if grupo is None:
+            raise ValidationError("El grupo de precios seleccionado no es válido.")
+    elif nuevo_grupo_precio and nuevo_grupo_precio.strip():
+        nombre = nuevo_grupo_precio.strip()
+        if GrupoPrecio.objects.filter(empresa=empresa, nombre__iexact=nombre).exists():
+            raise ValidationError("Ya existe un grupo de precios con ese nombre.")
+        grupo = GrupoPrecio.objects.create(empresa=empresa, nombre=nombre)
+    else:
+        grupo = GrupoPrecio.objects.filter(empresa=empresa, activo=True, nombre="General").first()
+        if grupo is None:
+            grupo = GrupoPrecio.objects.create(empresa=empresa, nombre="General")
+
     with permitir_registro_sucursal():
         sucursal = Sucursal.objects.create(
             empresa=empresa, **datos_sucursal, activa=False,
         )
+    GrupoPrecioSucursal.objects.create(grupo=grupo, sucursal=sucursal)
     return sucursal
 
 
