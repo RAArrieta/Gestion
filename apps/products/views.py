@@ -200,6 +200,7 @@ def configuracion_catalogo(request):
     return render(request, "products/configuracion_catalogo.html", {
         "sucursal": sucursal,
         "categorias": Categoria.objects.filter(empresa_id=usuario.empresa_id),
+        "configuraciones_categorias": CategoriaSucursal.objects.filter(sucursal=sucursal),
         "productos": Producto.objects.filter(empresa_id=usuario.empresa_id).select_related("categoria"),
         "esquemas": EsquemaPrecio.objects.filter(empresa_id=usuario.empresa_id).prefetch_related("presentaciones"),
         "descuentos": Descuento.objects.filter(empresa_id=usuario.empresa_id),
