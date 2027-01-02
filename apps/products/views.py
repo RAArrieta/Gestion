@@ -25,6 +25,23 @@ def _contexto_administracion(actor):
     return usuario, sucursal
 
 
+def _precios_para_producto(producto, sucursal):
+    esquema = producto.esquema_precio
+    presentaciones = esquema.presentaciones.filter(activa=True).order_by("orden", "cantidad_base")
+    precios = PrecioPresentacionSucursal.objects.filter(
+        grupo=sucursal.asignacion_grupo_precios.grupo,
+        presentacion__in=presentaciones,
+        producto__isnull=True if esquema.compartir_precios else False,
+    )
+    if not esquema.compartir_precios:
+        precios = precios.filter(producto=producto)
+    precios_por_presentacion = {precio.presentacion_id: precio for precio in precios}
+    return [
+        (presentacion, precios_por_presentacion.get(presentacion.pk))
+        for presentacion in presentaciones
+    ]
+
+
 @login_required(login_url="core:login")
 def inicio(request):
     usuario, sucursal = obtener_sucursal_operativa(actor=request.user)
@@ -38,6 +55,10 @@ def inicio(request):
     ).select_related("producto", "producto__categoria", "producto__esquema_precio").order_by(
         "producto__categoria__orden", "producto__orden", "producto__nombre"
     )
+    for configuracion in productos:
+        configuracion.precios_presentaciones = _precios_para_producto(
+            configuracion.producto, sucursal
+        )
     return render(request, "products/inicio.html", {
         "sucursal": sucursal,
         "categorias": categorias,
@@ -93,19 +114,9 @@ def administracion(request):
                 continue
             if esquema.compartir_precios:
                 esquemas_compartidos_mostrados.add(esquema.pk)
-            presentaciones = esquema.presentaciones.filter(activa=True).order_by("orden", "cantidad_base")
-            precios = PrecioPresentacionSucursal.objects.filter(
-                grupo=sucursal.asignacion_grupo_precios.grupo,
-                presentacion__in=presentaciones,
-                producto__isnull=True if esquema.compartir_precios else False,
+            producto_config.precios_presentaciones = _precios_para_producto(
+                producto_config.producto, sucursal
             )
-            if not esquema.compartir_precios:
-                precios = precios.filter(producto=producto_config.producto)
-            precios_por_presentacion = {precio.presentacion_id: precio for precio in precios}
-            producto_config.precios_presentaciones = [
-                (presentacion, precios_por_presentacion.get(presentacion.pk))
-                for presentacion in presentaciones
-            ]
         categoria_config.productos_sucursal = productos
     return render(request, "products/administracion.html", {
         "sucursal": sucursal,
