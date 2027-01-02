@@ -34,6 +34,9 @@ class ProductoForm(forms.ModelForm):
 
     def __init__(self, *args, empresa, **kwargs):
         super().__init__(*args, **kwargs)
+        # La empresa no forma parte del formulario, pero el modelo la necesita
+        # durante full_clean(), antes de que la vista pueda guardar el producto.
+        self.instance.empresa = empresa
         self.fields["categoria"].queryset = Categoria.objects.filter(empresa=empresa, activa=True)
         self.fields["esquema_precio"].queryset = EsquemaPrecio.objects.filter(empresa=empresa, activo=True)
 
