@@ -7,6 +7,8 @@
     <h1>Productos</h1>
     <p>Configuración de existencias, disponibilidad y precios de {{ sucursal.nombre }}.</p>
     <p><a href="{% url 'products:configuracion_catalogo' %}">Configurar datos generales del catálogo</a></p>
+    <p><a href="{% url 'products:grupos_precios' %}">Administrar grupos de precios</a></p>
+    <p>Grupo de precios de esta sucursal: {{ sucursal.asignacion_grupo_precios.grupo.nombre }}</p>
 </div>
 
 {% for categoria_config in categorias %}
