@@ -1,0 +1,40 @@
+{% extends "core/base.html" %}
+
+{% block title %}Precios{% endblock title %}
+
+{% block section %}
+<div class="section-heading">
+    <h1>Precios</h1>
+    <p>Precios del grupo {{ sucursal.asignacion_grupo_precios.grupo.nombre }}. Los cambios se reflejan en todas las sucursales que pertenecen a este grupo.</p>
+    <p><a href="{% url 'products:administracion' %}">Volver a productos</a></p>
+</div>
+
+{% for categoria in categorias %}
+<section class="section-card">
+    <h2>{{ categoria.nombre }}</h2>
+    {% for producto in categoria.productos_precios %}
+        <article class="section-card">
+            <h3>{{ producto.nombre }}</h3>
+            {% if producto.omitir_precios_repetidos %}
+                <p>Los precios de este producto se comparten con otros sabores del mismo esquema.</p>
+            {% else %}
+                {% for presentacion, precio in producto.precios_presentaciones %}
+                    <form method="post" action="{% url 'products:configurar_precio_producto' producto.pk presentacion.pk %}">
+                        {% csrf_token %}
+                        <label for="precio-{{ producto.pk }}-{{ presentacion.pk }}">{{ presentacion.nombre }}</label>
+                        <input id="precio-{{ producto.pk }}-{{ presentacion.pk }}" type="number" name="precio" min="0" step="0.01" value="{% if precio %}{{ precio.precio }}{% endif %}" required>
+                        <button type="submit">Guardar precio</button>
+                    </form>
+                {% empty %}
+                    <p>Este producto todavía no tiene presentaciones configuradas.</p>
+                {% endfor %}
+            {% endif %}
+        </article>
+    {% empty %}
+        <p>No hay productos activos en esta categoría.</p>
+    {% endfor %}
+</section>
+{% empty %}
+<p>Todavía no hay categorías configuradas.</p>
+{% endfor %}
+{% endblock section %}
