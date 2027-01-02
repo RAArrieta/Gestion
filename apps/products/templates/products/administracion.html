@@ -6,11 +6,7 @@
 <div class="section-heading">
     <h1>Productos</h1>
     <p>Configuración de existencias, disponibilidad y precios de {{ sucursal.nombre }}.</p>
-    <p>
-        <a href="{% url 'products:crear_categoria' %}">Crear categoría</a>
-        ·
-        <a href="{% url 'products:crear_producto' %}">Crear producto</a>
-    </p>
+    <p><a href="{% url 'products:configuracion_catalogo' %}">Configurar datos generales del catálogo</a></p>
 </div>
 
 {% for categoria_config in categorias %}
