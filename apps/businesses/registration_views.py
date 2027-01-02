@@ -72,9 +72,9 @@ class CrearSucursalForm(forms.Form):
         data = super().clean()
         existente = data.get("grupo_precio")
         nuevo = (data.get("nuevo_grupo_precio") or "").strip()
-        if bool(existente) == bool(nuevo):
+        if existente and nuevo:
             raise forms.ValidationError(
-                "Seleccioná un grupo existente o ingresá el nombre de uno nuevo."
+                "Elegí un grupo existente o ingresá el nombre de uno nuevo, no ambos."
             )
         if nuevo and GrupoPrecio.objects.filter(
             empresa=self.empresa, nombre__iexact=nuevo,
