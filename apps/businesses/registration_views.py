@@ -156,5 +156,7 @@ def crear_sucursal(request):
         else:
             messages.success(request, f"La sucursal {sucursal.nombre} fue registrada y quedó pendiente de activación central.")
             return redirect("businesses:crear_sucursal")
-    sucursales = Sucursal.objects.filter(empresa=empresa).order_by("nombre")
+    sucursales = Sucursal.objects.filter(empresa=empresa).select_related(
+        "asignacion_grupo_precios__grupo"
+    ).order_by("nombre")
     return render(request, "businesses/crear_sucursal.html", {"form": form, "empresa": empresa, "sucursales": sucursales})
