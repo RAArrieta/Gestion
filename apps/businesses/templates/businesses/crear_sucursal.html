@@ -35,6 +35,8 @@
             <div class="crear-sucursal-error-general" role="alert">{{ form.non_field_errors }}</div>
             {% endif %}
 
+            <p class="crear-sucursal-descripcion">Podés elegir un grupo de precios existente o crear uno nuevo. Si no seleccionás ninguno, se asignará automáticamente el grupo General.</p>
+
             <div class="crear-sucursal-grid">
                 {% for field in form %}
                 <div class="crear-sucursal-campo">
