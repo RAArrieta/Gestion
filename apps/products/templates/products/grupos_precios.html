@@ -10,7 +10,19 @@
 </div>
 
 <section class="section-card">
+    <h2>Crear grupo de precios</h2>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="crear_grupo">
+        <label for="nombre-grupo">Nombre del grupo</label>
+        <input id="nombre-grupo" type="text" name="nombre_grupo" maxlength="120" required>
+        <button type="submit">Crear grupo</button>
+    </form>
+</section>
+
+<section class="section-card">
     <h2>Asignación por sucursal</h2>
+    <p>Al cambiar una sucursal de grupo, comenzará a utilizar los precios del grupo elegido. Los precios del grupo anterior se conservan allí.</p>
     {% for item in sucursales %}
         <article class="section-card">
             <h3>{{ item.nombre }}</h3>
