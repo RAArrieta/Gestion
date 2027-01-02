@@ -99,7 +99,6 @@ def ajustar_stock_producto(*, producto_sucursal_id, actor, nuevo_stock):
 @transaction.atomic
 def ajustar_capacidad_categoria(*, categoria_sucursal_id, actor, nueva_cantidad):
     usuario, sucursal = obtener_sucursal_operativa(actor=actor)
-    verificar_administracion_productos(actor=usuario, empresa_id=usuario.empresa_id)
     nueva_cantidad = _decimal_no_negativo(nueva_cantidad, "La capacidad")
     configuracion = CategoriaSucursal.objects.select_for_update().filter(
         pk=categoria_sucursal_id,
