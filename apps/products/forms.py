@@ -17,7 +17,7 @@ class CategoriaForm(forms.ModelForm):
 class EsquemaPrecioForm(forms.ModelForm):
     class Meta:
         model = EsquemaPrecio
-        fields = ("nombre", "modo_calculo", "activo")
+        fields = ("nombre", "modo_calculo", "activo", "compartir_precios")
 
 
 class PresentacionPrecioForm(forms.ModelForm):
