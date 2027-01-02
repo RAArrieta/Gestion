@@ -1,16 +1,12 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
-from apps.businesses.models import AsignacionSucursal, Empresa, Sucursal
+from apps.businesses.models import AsignacionSucursal, Sucursal
 
-from .models import (
-    CategoriaSucursal,
-    PrecioPresentacionSucursal,
-    ProductoSucursal,
-)
+from .models import CategoriaSucursal, PrecioPresentacionSucursal, ProductoSucursal
 
 
 def _obtener_actor(*, actor, empresa_id, roles):
@@ -69,16 +65,20 @@ def obtener_sucursal_operativa(*, actor):
     return usuario, sucursal
 
 
+def _decimal_no_negativo(valor, etiqueta):
+    try:
+        numero = Decimal(str(valor))
+    except (InvalidOperation, TypeError, ValueError) as error:
+        raise ValidationError(f"{etiqueta} no es válido.") from error
+    if not numero.is_finite() or numero < 0:
+        raise ValidationError(f"{etiqueta} no puede ser negativo ni inválido.")
+    return numero
+
+
 @transaction.atomic
 def ajustar_stock_producto(*, producto_sucursal_id, actor, nuevo_stock):
     usuario, sucursal = obtener_sucursal_operativa(actor=actor)
-    try:
-        nuevo_stock = Decimal(str(nuevo_stock))
-    except Exception as error:
-        raise ValidationError("El stock ingresado no es válido.") from error
-    if not nuevo_stock.is_finite() or nuevo_stock < 0:
-        raise ValidationError("El stock no puede ser negativo ni inválido.")
-
+    nuevo_stock = _decimal_no_negativo(nuevo_stock, "El stock")
     configuracion = (
         ProductoSucursal.objects.select_for_update()
         .select_related("producto")
@@ -90,7 +90,6 @@ def ajustar_stock_producto(*, producto_sucursal_id, actor, nuevo_stock):
     )
     if configuracion is None:
         raise PermissionDenied("El producto no pertenece a tu sucursal.")
-
     configuracion.stock = nuevo_stock
     configuracion.full_clean()
     configuracion.save(update_fields=["stock"])
@@ -101,12 +100,7 @@ def ajustar_stock_producto(*, producto_sucursal_id, actor, nuevo_stock):
 def ajustar_capacidad_categoria(*, categoria_sucursal_id, actor, nueva_cantidad):
     usuario, sucursal = obtener_sucursal_operativa(actor=actor)
     verificar_administracion_productos(actor=usuario, empresa_id=usuario.empresa_id)
-    try:
-        nueva_cantidad = Decimal(str(nueva_cantidad))
-    except Exception as error:
-        raise ValidationError("La cantidad ingresada no es válida.") from error
-    if not nueva_cantidad.is_finite() or nueva_cantidad < 0:
-        raise ValidationError("La capacidad no puede ser negativa ni inválida.")
+    nueva_cantidad = _decimal_no_negativo(nueva_cantidad, "La capacidad")
     configuracion = CategoriaSucursal.objects.select_for_update().filter(
         pk=categoria_sucursal_id,
         sucursal_id=sucursal.pk,
@@ -120,11 +114,67 @@ def ajustar_capacidad_categoria(*, categoria_sucursal_id, actor, nueva_cantidad)
     return configuracion
 
 
+@transaction.atomic
+def descontar_existencias_por_venta(*, producto_sucursal_id, cantidad_base, actor):
+    """Descuenta stock individual y capacidad compartida al confirmar una venta."""
+    usuario, sucursal = obtener_sucursal_operativa(actor=actor)
+    cantidad_base = _decimal_no_negativo(cantidad_base, "La cantidad")
+    if cantidad_base <= 0:
+        raise ValidationError("La cantidad vendida debe ser mayor que cero.")
+
+    producto_sucursal = (
+        ProductoSucursal.objects.select_for_update()
+        .select_related("producto", "producto__categoria")
+        .filter(
+            pk=producto_sucursal_id,
+            sucursal_id=sucursal.pk,
+            producto__empresa_id=usuario.empresa_id,
+            producto__activo=True,
+            habilitado_venta=True,
+        ).first()
+    )
+    if producto_sucursal is None:
+        raise ValidationError("El producto no está habilitado para la venta.")
+
+    categoria_sucursal = (
+        CategoriaSucursal.objects.select_for_update()
+        .select_related("categoria")
+        .filter(
+            categoria_id=producto_sucursal.producto.categoria_id,
+            sucursal_id=sucursal.pk,
+            categoria__activa=True,
+            habilitada_venta=True,
+        ).first()
+    )
+    if categoria_sucursal is None:
+        raise ValidationError("La categoría no está habilitada para la venta.")
+    if producto_sucursal.stock < cantidad_base:
+        raise ValidationError("No hay stock suficiente del producto.")
+    if (
+        categoria_sucursal.controla_cantidad
+        and categoria_sucursal.cantidad_disponible < cantidad_base
+    ):
+        raise ValidationError("No hay capacidad disponible suficiente en la categoría.")
+
+    producto_sucursal.stock -= cantidad_base
+    producto_sucursal.save(update_fields=["stock"])
+    if categoria_sucursal.controla_cantidad:
+        categoria_sucursal.cantidad_disponible -= cantidad_base
+        categoria_sucursal.save(update_fields=["cantidad_disponible"])
+
+    return producto_sucursal, categoria_sucursal
+
+
 def calcular_precio_composicion(*, esquema, sucursal, cantidad_total):
     """Calcula empanadas surtidas usando las presentaciones de mayor a menor."""
-    cantidad_total = Decimal(str(cantidad_total))
-    if cantidad_total < 0:
-        raise ValidationError("La cantidad no puede ser negativa.")
+    cantidad_total = _decimal_no_negativo(cantidad_total, "La cantidad")
+    if esquema.modo_calculo != esquema.ModoCalculo.COMPOSICION:
+        raise ValidationError("El esquema no utiliza composición automática.")
+    if esquema.empresa_id != sucursal.empresa_id:
+        raise ValidationError("El esquema y la sucursal deben pertenecer a la misma empresa.")
+    if cantidad_total != cantidad_total.to_integral_value():
+        raise ValidationError("La cantidad total debe ser un número entero.")
+
     presentaciones = list(
         esquema.presentaciones.filter(activa=True).order_by("-cantidad_base")
     )
@@ -142,8 +192,6 @@ def calcular_precio_composicion(*, esquema, sucursal, cantidad_total):
     total = Decimal("0")
     desglose = []
     for presentacion in presentaciones:
-        if presentacion.cantidad_base <= 0:
-            continue
         cantidad = int(restante // presentacion.cantidad_base)
         if cantidad:
             if presentacion.pk not in precios:
