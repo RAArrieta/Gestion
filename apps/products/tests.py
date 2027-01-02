@@ -15,7 +15,7 @@ from .models import (
     Producto,
     ProductoSucursal,
 )
-from .services import calcular_precio_composicion
+from .services import calcular_precio_composicion, descontar_existencias_por_venta
 
 
 class ProductsModelTests(TestCase):
@@ -119,9 +119,10 @@ class ProductsModelTests(TestCase):
             empresa=self.empresa, categoria=categoria,
             esquema_precio=esquema, nombre="Agua",
         )
-        config = ProductoSucursal(
-            producto=producto, sucursal=self.sucursal, stock=Decimal("-1")
+        config = ProductoSucursal.objects.get(
+            producto=producto, sucursal=self.sucursal
         )
+        config.stock = Decimal("-1")
         with self.assertRaises(ValidationError):
             config.full_clean()
 
@@ -158,3 +159,79 @@ class ProductsModelTests(TestCase):
         descuento.full_clean()
         descuento.save()
         self.assertTrue(descuento.activo)
+
+
+class ProductsStockServiceTests(ProductsModelTests):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        Usuario = get_user_model()
+        cls.propietario = Usuario.objects.create_user(
+            username="propietario-products-test",
+            password="ClaveSegura123!",
+            empresa=cls.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+            sucursal_actual=cls.sucursal,
+        )
+
+    def test_venta_descuenta_stock_y_capacidad_de_categoria(self):
+        esquema = EsquemaPrecio.objects.create(empresa=self.empresa, nombre="Pizzas")
+        categoria = Categoria.objects.create(
+            empresa=self.empresa, nombre="Pizzas", unidad_medida="pizza"
+        )
+        producto = Producto.objects.create(
+            empresa=self.empresa, categoria=categoria,
+            esquema_precio=esquema, nombre="Muzzarella",
+        )
+        categoria_sucursal = CategoriaSucursal.objects.get(
+            categoria=categoria, sucursal=self.sucursal
+        )
+        categoria_sucursal.controla_cantidad = True
+        categoria_sucursal.cantidad_disponible = Decimal("10")
+        categoria_sucursal.save()
+        producto_sucursal = ProductoSucursal.objects.get(
+            producto=producto, sucursal=self.sucursal
+        )
+        producto_sucursal.stock = Decimal("5")
+        producto_sucursal.save()
+
+        descontar_existencias_por_venta(
+            producto_sucursal_id=producto_sucursal.pk,
+            cantidad_base=Decimal("0.5"),
+            actor=self.propietario,
+        )
+
+        producto_sucursal.refresh_from_db()
+        categoria_sucursal.refresh_from_db()
+        self.assertEqual(producto_sucursal.stock, Decimal("4.500"))
+        self.assertEqual(categoria_sucursal.cantidad_disponible, Decimal("9.500"))
+
+    def test_categoria_sin_capacidad_impide_venta_y_no_cambia_stock(self):
+        esquema = EsquemaPrecio.objects.create(empresa=self.empresa, nombre="Pizzas")
+        categoria = Categoria.objects.create(
+            empresa=self.empresa, nombre="Pizzas", unidad_medida="pizza"
+        )
+        producto = Producto.objects.create(
+            empresa=self.empresa, categoria=categoria,
+            esquema_precio=esquema, nombre="Muzzarella",
+        )
+        categoria_sucursal = CategoriaSucursal.objects.get(
+            categoria=categoria, sucursal=self.sucursal
+        )
+        categoria_sucursal.controla_cantidad = True
+        categoria_sucursal.cantidad_disponible = Decimal("0")
+        categoria_sucursal.save()
+        producto_sucursal = ProductoSucursal.objects.get(
+            producto=producto, sucursal=self.sucursal
+        )
+        producto_sucursal.stock = Decimal("3")
+        producto_sucursal.save()
+
+        with self.assertRaises(ValidationError):
+            descontar_existencias_por_venta(
+                producto_sucursal_id=producto_sucursal.pk,
+                cantidad_base=Decimal("1"),
+                actor=self.propietario,
+            )
+        producto_sucursal.refresh_from_db()
+        self.assertEqual(producto_sucursal.stock, Decimal("3.000"))
