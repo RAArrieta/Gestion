@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load l10n %}
 
 {% block title %}Productos{% endblock title %}
 
@@ -28,7 +29,7 @@
             <label for="cantidad-categoria-{{ categoria_config.pk }}">Cantidad disponible</label>
             <input id="cantidad-categoria-{{ categoria_config.pk }}" type="number"
                    name="cantidad_disponible" min="0" step="0.001"
-                   value="{{ categoria_config.cantidad_disponible }}" required>
+                   value="{{ categoria_config.cantidad_disponible|unlocalize }}" required>
         {% else %}
             <p>La categoría no tiene control de cantidad.</p>
         {% endif %}
@@ -49,7 +50,7 @@
                 <label for="stock-producto-{{ producto_config.pk }}">Stock</label>
                 <input id="stock-producto-{{ producto_config.pk }}" type="number"
                        name="stock" min="0" step="0.001"
-                       value="{{ producto_config.stock }}" required>
+                       value="{{ producto_config.stock|unlocalize }}" required>
                 <button type="submit">Guardar producto</button>
             </form>
 
