@@ -17,7 +17,7 @@
 <section class="section-card">
     <h2>{{ categoria_config.categoria.nombre }}</h2>
 
-    <form method="post" action="{% url 'products:actualizar_categoria_sucursal' categoria_config.pk %}">
+    <form method="post" action="{% url 'products:actualizar_disponibilidad_categoria' categoria_config.pk %}">
         {% csrf_token %}
         <p>
             <label>
@@ -25,16 +25,21 @@
                 Categoría habilitada para la venta
             </label>
         </p>
-        {% if categoria_config.controla_cantidad %}
+        <button type="submit">Guardar disponibilidad</button>
+    </form>
+
+    {% if categoria_config.controla_cantidad %}
+        <form method="post" action="{% url 'products:actualizar_categoria_sucursal' categoria_config.pk %}">
+            {% csrf_token %}
             <label for="cantidad-categoria-{{ categoria_config.pk }}">Cantidad disponible</label>
             <input id="cantidad-categoria-{{ categoria_config.pk }}" type="number"
                    name="cantidad_disponible" min="0" step="0.001"
                    value="{{ categoria_config.cantidad_disponible|unlocalize }}" required>
-        {% else %}
-            <p>La categoría no tiene control de cantidad.</p>
-        {% endif %}
-        <button type="submit">Guardar categoría</button>
-    </form>
+            <button type="submit">Guardar cantidad</button>
+        </form>
+    {% else %}
+        <p>La categoría no tiene control de cantidad.</p>
+    {% endif %}
 
     {% for producto_config in categoria_config.productos_sucursal %}
         <article class="section-card">
