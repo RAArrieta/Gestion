@@ -109,6 +109,10 @@ class AltaSucursalDesdeEmpresaTests(TestCase):
         )
         nueva = self.empresa.sucursales.get(nombre="Sucursal Norte")
         self.assertFalse(nueva.activa)
+        self.assertEqual(
+            nueva.asignacion_grupo_precios.grupo.nombre,
+            "General",
+        )
 
 
 
