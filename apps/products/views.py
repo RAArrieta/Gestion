@@ -125,6 +125,34 @@ def administracion(request):
 
 
 @login_required(login_url="core:login")
+def administrar_precios(request):
+    usuario, sucursal = _contexto_administracion(request.user)
+    categorias = list(
+        Categoria.objects.filter(empresa_id=usuario.empresa_id).order_by("orden", "nombre")
+    )
+    for categoria in categorias:
+        productos = list(
+            Producto.objects.filter(
+                empresa_id=usuario.empresa_id, categoria=categoria, activo=True,
+            ).select_related("esquema_precio").order_by("orden", "nombre")
+        )
+        vistos_compartidos = set()
+        for producto in productos:
+            esquema = producto.esquema_precio
+            if esquema.compartir_precios and esquema.pk in vistos_compartidos:
+                producto.omitir_precios_repetidos = True
+                continue
+            if esquema.compartir_precios:
+                vistos_compartidos.add(esquema.pk)
+            producto.precios_presentaciones = _precios_para_producto(producto, sucursal)
+        categoria.productos_precios = productos
+    return render(request, "products/precios.html", {
+        "sucursal": sucursal,
+        "categorias": categorias,
+    })
+
+
+@login_required(login_url="core:login")
 @require_POST
 @transaction.atomic
 def actualizar_categoria_sucursal(request, configuracion_id):
