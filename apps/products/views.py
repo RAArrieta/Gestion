@@ -4,32 +4,34 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import AjusteStockForm
-from .models import CategoriaSucursal, ProductoSucursal
-from .services import ajustar_stock_producto, obtener_sucursal_operativa
+from .forms import (
+    AjusteStockForm, CategoriaForm, CategoriaSucursalForm, DescuentoForm,
+    EsquemaPrecioForm, PrecioPresentacionSucursalForm, PresentacionPrecioForm,
+    ProductoForm, ProductoSucursalAdminForm,
+)
+from .models import (
+    Categoria, CategoriaSucursal, Descuento, EsquemaPrecio,
+    PrecioPresentacionSucursal, PresentacionPrecio, Producto, ProductoSucursal,
+)
+from .services import ajustar_stock_producto, obtener_sucursal_operativa, verificar_administracion_productos
+
+
+def _contexto_administracion(actor):
+    usuario, sucursal = obtener_sucursal_operativa(actor=actor)
+    verificar_administracion_productos(actor=usuario, empresa_id=usuario.empresa_id)
+    return usuario, sucursal
 
 
 @login_required(login_url="core:login")
 def inicio(request):
     usuario, sucursal = obtener_sucursal_operativa(actor=request.user)
-    categorias = (
-        CategoriaSucursal.objects.filter(
-            sucursal=sucursal,
-            categoria__empresa_id=usuario.empresa_id,
-            categoria__activa=True,
-        )
-        .select_related("categoria")
-        .prefetch_related("categoria__productos__configuraciones_sucursal")
-        .order_by("categoria__orden", "categoria__nombre")
-    )
-    productos = (
-        ProductoSucursal.objects.filter(
-            sucursal=sucursal,
-            producto__empresa_id=usuario.empresa_id,
-            producto__activo=True,
-        )
-        .select_related("producto", "producto__categoria", "producto__esquema_precio")
-        .order_by("producto__categoria__orden", "producto__orden", "producto__nombre")
+    categorias = CategoriaSucursal.objects.filter(
+        sucursal=sucursal, categoria__empresa_id=usuario.empresa_id, categoria__activa=True,
+    ).select_related("categoria").order_by("categoria__orden", "categoria__nombre")
+    productos = ProductoSucursal.objects.filter(
+        sucursal=sucursal, producto__empresa_id=usuario.empresa_id, producto__activo=True,
+    ).select_related("producto", "producto__categoria", "producto__esquema_precio").order_by(
+        "producto__categoria__orden", "producto__orden", "producto__nombre"
     )
     return render(request, "products/inicio.html", {
         "sucursal": sucursal,
@@ -58,3 +60,130 @@ def ajustar_stock(request, producto_sucursal_id):
     else:
         messages.success(request, "Stock actualizado.")
     return redirect("products:inicio")
+
+
+@login_required(login_url="core:login")
+def administracion(request):
+    usuario, sucursal = _contexto_administracion(request.user)
+    return render(request, "products/administracion.html", {
+        "sucursal": sucursal,
+        "categorias": Categoria.objects.filter(empresa_id=usuario.empresa_id),
+        "productos": Producto.objects.filter(empresa_id=usuario.empresa_id).select_related("categoria", "esquema_precio"),
+        "esquemas": EsquemaPrecio.objects.filter(empresa_id=usuario.empresa_id).prefetch_related("presentaciones"),
+        "descuentos": Descuento.objects.filter(empresa_id=usuario.empresa_id),
+        "configuraciones_categorias": CategoriaSucursal.objects.filter(sucursal=sucursal).select_related("categoria"),
+    })
+
+
+@login_required(login_url="core:login")
+def crear_categoria(request):
+    usuario, sucursal = _contexto_administracion(request.user)
+    form = CategoriaForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        categoria = form.save(commit=False)
+        categoria.empresa_id = usuario.empresa_id
+        categoria.save()
+        messages.success(request, "Categoría creada.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": "Nueva categoría", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def crear_esquema(request):
+    usuario, sucursal = _contexto_administracion(request.user)
+    form = EsquemaPrecioForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        esquema = form.save(commit=False)
+        esquema.empresa_id = usuario.empresa_id
+        esquema.save()
+        messages.success(request, "Esquema creado. Ahora agregá sus presentaciones.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": "Nuevo esquema de precios", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def crear_presentacion(request, esquema_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    esquema = get_object_or_404(EsquemaPrecio, pk=esquema_id, empresa_id=usuario.empresa_id)
+    form = PresentacionPrecioForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        presentacion = form.save(commit=False)
+        presentacion.esquema = esquema
+        presentacion.save()
+        messages.success(request, "Presentación agregada.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": f"Presentación para {esquema.nombre}", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def crear_producto(request):
+    usuario, sucursal = _contexto_administracion(request.user)
+    form = ProductoForm(request.POST or None, request.FILES or None, empresa=usuario.empresa)
+    if request.method == "POST" and form.is_valid():
+        producto = form.save(commit=False)
+        producto.empresa_id = usuario.empresa_id
+        producto.save()
+        messages.success(request, "Producto creado y preparado para las sucursales de la empresa.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": "Nuevo producto", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def crear_descuento(request):
+    usuario, sucursal = _contexto_administracion(request.user)
+    form = DescuentoForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        descuento = form.save(commit=False)
+        descuento.empresa_id = usuario.empresa_id
+        descuento.save()
+        messages.success(request, "Descuento creado para toda la empresa.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": "Nuevo descuento", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def configurar_presentacion(request, presentacion_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    presentacion = get_object_or_404(
+        PresentacionPrecio.objects.select_related("esquema"),
+        pk=presentacion_id, esquema__empresa_id=usuario.empresa_id,
+    )
+    precio, _ = PrecioPresentacionSucursal.objects.get_or_create(
+        presentacion=presentacion, sucursal=sucursal, defaults={"precio": 0}
+    )
+    form = PrecioPresentacionSucursalForm(request.POST or None, instance=precio)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Precio actualizado para esta sucursal.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": f"Precio: {presentacion.nombre}", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def configurar_categoria_sucursal(request, configuracion_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    configuracion = get_object_or_404(
+        CategoriaSucursal.objects.select_related("categoria"),
+        pk=configuracion_id, sucursal=sucursal, categoria__empresa_id=usuario.empresa_id,
+    )
+    form = CategoriaSucursalForm(request.POST or None, instance=configuracion)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Configuración de categoría actualizada.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": f"Categoría: {configuracion.categoria.nombre}", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def configurar_producto_sucursal(request, configuracion_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    configuracion = get_object_or_404(
+        ProductoSucursal.objects.select_related("producto"),
+        pk=configuracion_id, sucursal=sucursal, producto__empresa_id=usuario.empresa_id,
+    )
+    form = ProductoSucursalAdminForm(request.POST or None, instance=configuracion)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Disponibilidad manual del producto actualizada.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": f"Producto: {configuracion.producto.nombre}", "sucursal": sucursal})
