@@ -15,7 +15,11 @@ from .models import (
     Producto,
     ProductoSucursal,
 )
-from .services import calcular_precio_composicion, descontar_existencias_por_venta
+from .services import (
+    calcular_precio_composicion,
+    calcular_total_con_descuento,
+    descontar_existencias_por_venta,
+)
 
 
 class ProductsModelTests(TestCase):
@@ -235,3 +239,19 @@ class ProductsStockServiceTests(ProductsModelTests):
             )
         producto_sucursal.refresh_from_db()
         self.assertEqual(producto_sucursal.stock, Decimal("3.000"))
+
+
+class ProductsDiscountCalculationTests(ProductsModelTests):
+    def test_descuento_se_aplica_solo_a_productos_y_no_al_envio(self):
+        descuento = Descuento.objects.create(
+            empresa=self.empresa, nombre="Diez por ciento", porcentaje=Decimal("10")
+        )
+        resultado = calcular_total_con_descuento(
+            empresa_id=self.empresa.pk,
+            subtotal_productos=Decimal("30000"),
+            costo_envio=Decimal("2000"),
+            descuento=descuento,
+        )
+        self.assertEqual(resultado["monto_descuento"], Decimal("3000.00"))
+        self.assertEqual(resultado["costo_envio"], Decimal("2000"))
+        self.assertEqual(resultado["total"], Decimal("29000.00"))
