@@ -71,6 +71,7 @@ def administracion(request):
             sucursal=sucursal, categoria__empresa_id=usuario.empresa_id,
         ).select_related("categoria").order_by("categoria__orden", "categoria__nombre")
     )
+    esquemas_compartidos_mostrados = set()
     for categoria_config in categorias:
         productos = list(
             ProductoSucursal.objects.filter(
@@ -83,6 +84,11 @@ def administracion(request):
         )
         for producto_config in productos:
             esquema = producto_config.producto.esquema_precio
+            if esquema.compartir_precios and esquema.pk in esquemas_compartidos_mostrados:
+                producto_config.precios_compartidos_en_otro_producto = True
+                continue
+            if esquema.compartir_precios:
+                esquemas_compartidos_mostrados.add(esquema.pk)
             presentaciones = esquema.presentaciones.filter(activa=True).order_by("orden", "cantidad_base")
             precios = PrecioPresentacionSucursal.objects.filter(
                 sucursal=sucursal,
