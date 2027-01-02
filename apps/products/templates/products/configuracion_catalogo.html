@@ -1,0 +1,71 @@
+{% extends "core/base.html" %}
+
+{% block title %}Configuración del catálogo{% endblock title %}
+
+{% block section %}
+<div class="section-heading">
+    <h1>Configuración del catálogo</h1>
+    <p>Datos generales de la empresa. Los cambios operativos por sucursal se realizan en Productos.</p>
+    <p><a href="{% url 'products:administracion' %}">Volver a Productos</a></p>
+</div>
+
+<section class="section-card">
+    <h2>Categorías</h2>
+    <p><a href="{% url 'products:crear_categoria' %}">Crear categoría</a></p>
+    {% for categoria in categorias %}
+        <p>{{ categoria.nombre }} · {{ categoria.unidad_medida }} ·
+            {% if categoria.activa %}Activa{% else %}Inactiva{% endif %}
+            <a href="{% url 'products:editar_categoria' categoria.pk %}">Editar</a>
+        </p>
+    {% empty %}
+        <p>No hay categorías.</p>
+    {% endfor %}
+</section>
+
+<section class="section-card">
+    <h2>Productos</h2>
+    <p><a href="{% url 'products:crear_producto' %}">Crear producto</a></p>
+    {% for producto in productos %}
+        <p>{{ producto.nombre }} · {{ producto.categoria.nombre }}
+            <a href="{% url 'products:editar_producto' producto.pk %}">Editar</a>
+        </p>
+    {% empty %}
+        <p>No hay productos.</p>
+    {% endfor %}
+</section>
+
+<section class="section-card">
+    <h2>Esquemas y presentaciones</h2>
+    <p><a href="{% url 'products:crear_esquema' %}">Crear esquema</a></p>
+    {% for esquema in esquemas %}
+        <article>
+            <strong>{{ esquema.nombre }}</strong> · {{ esquema.get_modo_calculo_display }}
+            · {% if esquema.compartir_precios %}Precios compartidos{% else %}Precios propios por producto{% endif %}
+            <a href="{% url 'products:editar_esquema' esquema.pk %}">Editar esquema</a>
+            {% for presentacion in esquema.presentaciones.all %}
+                <p>{{ presentacion.nombre }} ({{ presentacion.cantidad_base }})
+                    <a href="{% url 'products:editar_presentacion' presentacion.pk %}">Editar presentación</a>
+                </p>
+            {% empty %}
+                <p>Sin presentaciones.</p>
+            {% endfor %}
+            <a href="{% url 'products:crear_presentacion' esquema.pk %}">Agregar presentación</a>
+        </article>
+    {% empty %}
+        <p>No hay esquemas.</p>
+    {% endfor %}
+</section>
+
+<section class="section-card">
+    <h2>Descuentos de la empresa</h2>
+    <p><a href="{% url 'products:crear_descuento' %}">Crear descuento</a></p>
+    {% for descuento in descuentos %}
+        <p>{{ descuento.nombre }} · {{ descuento.porcentaje }}% ·
+            {% if descuento.activo %}Activo{% else %}Inactivo{% endif %}
+            <a href="{% url 'products:editar_descuento' descuento.pk %}">Editar</a>
+        </p>
+    {% empty %}
+        <p>No hay descuentos.</p>
+    {% endfor %}
+</section>
+{% endblock section %}
