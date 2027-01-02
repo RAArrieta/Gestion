@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.db import transaction
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.views.decorators.http import require_POST
 
 from .forms import (
@@ -127,7 +127,7 @@ def actualizar_categoria_sucursal(request, configuracion_id):
             cantidad = Decimal(request.POST.get("cantidad_disponible", ""))
             if not cantidad.is_finite() or cantidad < 0:
                 raise ValueError
-        except (ValueError, TypeError):
+        except (InvalidOperation, ValueError, TypeError):
             messages.error(request, "Ingresá una cantidad válida para la categoría.")
             return redirect("products:administracion")
         configuracion.cantidad_disponible = cantidad
