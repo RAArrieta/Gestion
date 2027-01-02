@@ -193,6 +193,18 @@ def configurar_precio_producto(request, producto_id, presentacion_id):
 
 
 @login_required(login_url="core:login")
+def configuracion_catalogo(request):
+    usuario, sucursal = _contexto_administracion(request.user)
+    return render(request, "products/configuracion_catalogo.html", {
+        "sucursal": sucursal,
+        "categorias": Categoria.objects.filter(empresa_id=usuario.empresa_id),
+        "productos": Producto.objects.filter(empresa_id=usuario.empresa_id).select_related("categoria"),
+        "esquemas": EsquemaPrecio.objects.filter(empresa_id=usuario.empresa_id).prefetch_related("presentaciones"),
+        "descuentos": Descuento.objects.filter(empresa_id=usuario.empresa_id),
+    })
+
+
+@login_required(login_url="core:login")
 def crear_categoria(request):
     usuario, sucursal = _contexto_administracion(request.user)
     form = CategoriaForm(request.POST or None)
