@@ -1,0 +1,58 @@
+{% extends "core/base.html" %}
+
+{% block title %}Productos{% endblock title %}
+
+{% block section %}
+<div class="section-heading">
+    <h1>Productos</h1>
+    <p>Existencias y disponibilidad de {{ sucursal.nombre }}.</p>
+</div>
+
+{% if categorias %}
+    {% for configuracion in categorias %}
+        <section class="section-card">
+            <h2>{{ configuracion.categoria.nombre }}</h2>
+            {% if configuracion.controla_cantidad %}
+                <p>Capacidad disponible: {{ configuracion.cantidad_disponible }} {{ configuracion.categoria.unidad_medida }}</p>
+            {% endif %}
+            {% if not configuracion.habilitada_venta %}
+                <p>La categoría está suspendida para la venta.</p>
+            {% endif %}
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Stock</th>
+                            <th>Estado</th>
+                            <th>Actualizar stock</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for producto in productos %}
+                        {% if producto.producto.categoria_id == configuracion.categoria_id %}
+                        <tr>
+                            <td>{{ producto.producto.nombre }}</td>
+                            <td>{{ producto.stock }}</td>
+                            <td>{% if producto.disponible_para_venta %}Disponible{% else %}No disponible{% endif %}</td>
+                            <td>
+                                <form method="post" action="{% url 'products:ajustar_stock' producto.pk %}">
+                                    {% csrf_token %}
+                                    <input type="number" name="stock" min="0" step="0.001" value="{{ producto.stock }}" required>
+                                    <button type="submit">Guardar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    {% empty %}
+                        <tr><td colspan="4">Todavía no hay productos.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endfor %}
+{% else %}
+    <p>Todavía no hay categorías configuradas para esta sucursal.</p>
+{% endif %}
+{% endblock section %}
