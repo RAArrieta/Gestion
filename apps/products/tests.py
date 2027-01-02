@@ -134,14 +134,18 @@ class ProductsModelTests(TestCase):
             empresa=self.empresa, categoria=categoria,
             esquema_precio=esquema, nombre="Agua",
         )
-        CategoriaSucursal.objects.create(
-            categoria=categoria, sucursal=self.sucursal,
-            controla_cantidad=False, habilitada_venta=True,
+        categoria_config = CategoriaSucursal.objects.get(
+            categoria=categoria, sucursal=self.sucursal
         )
-        config = ProductoSucursal.objects.create(
-            producto=producto, sucursal=self.sucursal,
-            stock=Decimal("4"), habilitado_venta=True,
+        categoria_config.controla_cantidad = False
+        categoria_config.habilitada_venta = True
+        categoria_config.save(update_fields=["controla_cantidad", "habilitada_venta"])
+        config = ProductoSucursal.objects.get(
+            producto=producto, sucursal=self.sucursal
         )
+        config.stock = Decimal("4")
+        config.habilitado_venta = True
+        config.save(update_fields=["stock", "habilitado_venta"])
         self.assertTrue(config.disponible_para_venta)
         config.habilitado_venta = False
         config.save(update_fields=["habilitado_venta"])
