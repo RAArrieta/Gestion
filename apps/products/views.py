@@ -27,6 +27,8 @@ def _contexto_administracion(actor):
 @login_required(login_url="core:login")
 def inicio(request):
     usuario, sucursal = obtener_sucursal_operativa(actor=request.user)
+    if usuario.rol in ("propietario", "administrador"):
+        return administracion(request)
     categorias = CategoriaSucursal.objects.filter(
         sucursal=sucursal, categoria__empresa_id=usuario.empresa_id, categoria__activa=True,
     ).select_related("categoria").order_by("categoria__orden", "categoria__nombre")
