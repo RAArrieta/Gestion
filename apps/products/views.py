@@ -220,7 +220,7 @@ def configurar_precio_producto(request, producto_id, presentacion_id):
         precio_valor = Decimal(request.POST.get("precio", ""))
         if not precio_valor.is_finite() or precio_valor < 0:
             raise ValueError
-    except (ValueError, TypeError):
+    except (InvalidOperation, ValueError, TypeError):
         messages.error(request, "Ingresá un precio válido.")
         return redirect("products:administrar_precios")
     precio_producto = None if producto.esquema_precio.compartir_precios else producto
@@ -245,6 +245,8 @@ def grupos_precios(request):
             nombre = (request.POST.get("nombre_grupo") or "").strip()
             if not nombre:
                 messages.error(request, "Ingresá un nombre para el grupo.")
+            elif len(nombre) > 120:
+                messages.error(request, "El nombre del grupo no puede superar los 120 caracteres.")
             elif GrupoPrecio.objects.filter(empresa_id=usuario.empresa_id, nombre__iexact=nombre).exists():
                 messages.error(request, "Ya existe un grupo con ese nombre.")
             else:
