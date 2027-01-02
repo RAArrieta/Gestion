@@ -187,3 +187,69 @@ def configurar_producto_sucursal(request, configuracion_id):
         messages.success(request, "Disponibilidad manual del producto actualizada.")
         return redirect("products:administracion")
     return render(request, "products/formulario.html", {"form": form, "titulo": f"Producto: {configuracion.producto.nombre}", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def editar_categoria(request, categoria_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    categoria = get_object_or_404(Categoria, pk=categoria_id, empresa_id=usuario.empresa_id)
+    form = CategoriaForm(request.POST or None, instance=categoria)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Categoría actualizada.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": "Editar categoría", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def editar_esquema(request, esquema_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    esquema = get_object_or_404(EsquemaPrecio, pk=esquema_id, empresa_id=usuario.empresa_id)
+    form = EsquemaPrecioForm(request.POST or None, instance=esquema)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Esquema de precios actualizado.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": "Editar esquema de precios", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def editar_presentacion(request, presentacion_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    presentacion = get_object_or_404(
+        PresentacionPrecio.objects.select_related("esquema"),
+        pk=presentacion_id, esquema__empresa_id=usuario.empresa_id,
+    )
+    form = PresentacionPrecioForm(request.POST or None, instance=presentacion)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Presentación actualizada.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": "Editar presentación", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def editar_producto(request, producto_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    producto = get_object_or_404(Producto, pk=producto_id, empresa_id=usuario.empresa_id)
+    form = ProductoForm(
+        request.POST or None, request.FILES or None,
+        empresa=usuario.empresa, instance=producto,
+    )
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Producto actualizado.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": "Editar producto", "sucursal": sucursal})
+
+
+@login_required(login_url="core:login")
+def editar_descuento(request, descuento_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    descuento = get_object_or_404(Descuento, pk=descuento_id, empresa_id=usuario.empresa_id)
+    form = DescuentoForm(request.POST or None, instance=descuento)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Descuento actualizado para toda la empresa.")
+        return redirect("products:administracion")
+    return render(request, "products/formulario.html", {"form": form, "titulo": "Editar descuento", "sucursal": sucursal})
