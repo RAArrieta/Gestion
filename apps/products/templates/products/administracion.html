@@ -1,77 +1,84 @@
 {% extends "core/base.html" %}
 
-{% block title %}Administración de productos{% endblock title %}
+{% block title %}Productos{% endblock title %}
 
 {% block section %}
 <div class="section-heading">
-    <h1>Administración de productos</h1>
-    <p>Catálogo compartido y configuración de {{ sucursal.nombre }}.</p>
+    <h1>Productos</h1>
+    <p>Configuración de existencias, disponibilidad y precios de {{ sucursal.nombre }}.</p>
+    <p>
+        <a href="{% url 'products:crear_categoria' %}">Crear categoría</a>
+        ·
+        <a href="{% url 'products:crear_producto' %}">Crear producto</a>
+    </p>
 </div>
 
+{% for categoria_config in categorias %}
 <section class="section-card">
-    <h2>Categorías</h2>
-    <p><a href="{% url 'products:crear_categoria' %}">Crear categoría</a></p>
-    {% for categoria in categorias %}
-        <article>
-            <strong>{{ categoria.nombre }}</strong> · {{ categoria.unidad_medida }}
-            <a href="{% url 'products:editar_categoria' categoria.pk %}">Editar</a>
-            {% for item in configuraciones_categorias %}
-                {% if item.categoria_id == categoria.id %}
-                    <a href="{% url 'products:configurar_categoria_sucursal' item.pk %}">Configurar en esta sucursal</a>
-                {% endif %}
-            {% endfor %}
-        </article>
-    {% empty %}
-        <p>No hay categorías.</p>
-    {% endfor %}
-</section>
+    <h2>{{ categoria_config.categoria.nombre }}</h2>
 
-<section class="section-card">
-    <h2>Productos</h2>
-    <p><a href="{% url 'products:crear_producto' %}">Crear producto</a></p>
-    {% for producto in productos %}
-        <article>
-            <strong>{{ producto.nombre }}</strong> · {{ producto.categoria.nombre }} · {{ producto.esquema_precio.nombre }}
-            <a href="{% url 'products:editar_producto' producto.pk %}">Editar</a>
-            {% for config in producto.configuraciones_sucursal.all %}
-                {% if config.sucursal_id == sucursal.id %}
-                    <a href="{% url 'products:configurar_producto_sucursal' config.pk %}">Disponibilidad de esta sucursal</a>
-                {% endif %}
-            {% endfor %}
-        </article>
-    {% empty %}
-        <p>No hay productos.</p>
-    {% endfor %}
-</section>
+    <form method="post" action="{% url 'products:actualizar_categoria_sucursal' categoria_config.pk %}">
+        {% csrf_token %}
+        <p>
+            <label>
+                <input type="checkbox" name="habilitada_venta" {% if categoria_config.habilitada_venta %}checked{% endif %}>
+                Categoría habilitada para la venta
+            </label>
+        </p>
+        {% if categoria_config.controla_cantidad %}
+            <label for="cantidad-categoria-{{ categoria_config.pk }}">Cantidad disponible</label>
+            <input id="cantidad-categoria-{{ categoria_config.pk }}" type="number"
+                   name="cantidad_disponible" min="0" step="0.001"
+                   value="{{ categoria_config.cantidad_disponible }}" required>
+        {% else %}
+            <p>La categoría no tiene control de cantidad.</p>
+        {% endif %}
+        <button type="submit">Guardar categoría</button>
+    </form>
 
-<section class="section-card">
-    <h2>Esquemas de precios</h2>
-    <p><a href="{% url 'products:crear_esquema' %}">Crear esquema de precios</a></p>
-    {% for esquema in esquemas %}
-        <article>
-            <strong>{{ esquema.nombre }}</strong> · {{ esquema.get_modo_calculo_display }}
-            <a href="{% url 'products:editar_esquema' esquema.pk %}">Editar esquema</a>
-            {% for presentacion in esquema.presentaciones.all %}
-                <span>{{ presentacion.nombre }} ({{ presentacion.cantidad_base }})</span>
-                <a href="{% url 'products:editar_presentacion' presentacion.pk %}">Editar presentación</a>
-                <a href="{% url 'products:configurar_presentacion' presentacion.pk %}">Precio de esta sucursal</a>
+    {% for producto_config in categoria_config.productos_sucursal %}
+        <article class="section-card">
+            <h3>{{ producto_config.producto.nombre }}</h3>
+            <form method="post" action="{% url 'products:actualizar_producto_sucursal' producto_config.pk %}">
+                {% csrf_token %}
+                <p>
+                    <label>
+                        <input type="checkbox" name="habilitado_venta" {% if producto_config.habilitado_venta %}checked{% endif %}>
+                        Producto habilitado para la venta
+                    </label>
+                </p>
+                <label for="stock-producto-{{ producto_config.pk }}">Stock</label>
+                <input id="stock-producto-{{ producto_config.pk }}" type="number"
+                       name="stock" min="0" step="0.001"
+                       value="{{ producto_config.stock }}" required>
+                <button type="submit">Guardar producto</button>
+            </form>
+
+            <h4>Precios por presentación</h4>
+            {% if producto_config.producto.esquema_precio.compartir_precios %}
+                <p>Este producto comparte sus precios con los demás productos de su esquema.</p>
+            {% endif %}
+            {% for presentacion, precio in producto_config.precios_presentaciones %}
+                <form method="post"
+                      action="{% url 'products:configurar_precio_producto' producto_config.producto_id presentacion.pk %}">
+                    {% csrf_token %}
+                    <label for="precio-{{ producto_config.pk }}-{{ presentacion.pk }}">
+                        {{ presentacion.nombre }}
+                    </label>
+                    <input id="precio-{{ producto_config.pk }}-{{ presentacion.pk }}"
+                           type="number" name="precio" min="0" step="0.01"
+                           value="{% if precio %}{{ precio.precio }}{% endif %}" required>
+                    <button type="submit">Guardar precio</button>
+                </form>
             {% empty %}
-                <span>Sin presentaciones</span>
+                <p>Este producto todavía no tiene presentaciones configuradas.</p>
             {% endfor %}
-            <a href="{% url 'products:crear_presentacion' esquema.pk %}">Agregar presentación</a>
         </article>
     {% empty %}
-        <p>No hay esquemas de precios.</p>
+        <p>No hay productos en esta categoría.</p>
     {% endfor %}
 </section>
-
-<section class="section-card">
-    <h2>Descuentos de la empresa</h2>
-    <p><a href="{% url 'products:crear_descuento' %}">Crear descuento</a></p>
-    {% for descuento in descuentos %}
-        <p>{{ descuento.nombre }} · {{ descuento.porcentaje }}% · {% if descuento.activo %}Activo en toda la empresa{% else %}Inactivo en toda la empresa{% endif %} <a href="{% url 'products:editar_descuento' descuento.pk %}">Editar</a></p>
-    {% empty %}
-        <p>No hay descuentos.</p>
-    {% endfor %}
-</section>
+{% empty %}
+<p>Todavía no hay categorías configuradas para esta sucursal.</p>
+{% endfor %}
 {% endblock section %}
