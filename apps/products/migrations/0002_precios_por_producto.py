@@ -3,6 +3,18 @@ import django.db.models.deletion
 from django.db.models import Q
 
 
+def asignar_precios_legacy_a_producto_unico(apps, schema_editor):
+    Precio = apps.get_model("products", "PrecioPresentacionSucursal")
+    Producto = apps.get_model("products", "Producto")
+    for precio in Precio.objects.filter(producto__isnull=True).select_related("presentacion"):
+        productos = Producto.objects.filter(
+            esquema_precio_id=precio.presentacion.esquema_id
+        )
+        if productos.count() == 1:
+            precio.producto_id = productos.first().pk
+            precio.save(update_fields=["producto"])
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("products", "0001_initial"),
@@ -39,6 +51,10 @@ class Migration(migrations.Migration):
                 fields=("producto", "presentacion", "sucursal"),
                 name="precio_producto_presentacion_sucursal_unico",
             ),
+        ),
+        migrations.RunPython(
+            asignar_precios_legacy_a_producto_unico,
+            migrations.RunPython.noop,
         ),
         migrations.AddConstraint(
             model_name="preciopresentacionsucursal",
