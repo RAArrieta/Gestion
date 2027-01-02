@@ -4,13 +4,14 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from apps.businesses.services import registrar_empresa, activar_empresa, activar_sucursal
+from apps.businesses.services import registrar_empresa, registrar_sucursal, activar_empresa, activar_sucursal
 from .forms import ProductoForm
 from .models import (
     Categoria,
     CategoriaSucursal,
     Descuento,
     EsquemaPrecio,
+    GrupoPrecio, GrupoPrecioSucursal,
     PrecioPresentacionSucursal,
     PresentacionPrecio,
     Producto,
@@ -119,6 +120,62 @@ class ProductsModelTests(ProductsTestBase):
             [(item["presentacion"].nombre, item["cantidad"]) for item in resultado["desglose"]],
             [("docena", 1), ("unidad", 3)],
         )
+
+
+    def test_sucursales_del_mismo_grupo_comparten_precios(self):
+        esquema = self.crear_esquema_empanadas()
+        Usuario = get_user_model()
+        propietario = Usuario.objects.create_user(
+            username="propietario-grupos-test",
+            password="ClaveSegura123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        sucursal_nueva = registrar_sucursal(
+            empresa_id=self.empresa.pk,
+            actor=propietario,
+            datos_sucursal={"nombre": "Sucursal Barrio", "direccion": "", "telefono": "", "email": ""},
+            grupo_precio_id=self.sucursal.asignacion_grupo_precios.grupo_id,
+        )
+        resultado = calcular_precio_composicion(
+            esquema=esquema, sucursal=sucursal_nueva, cantidad_total=Decimal("6")
+        )
+        self.assertEqual(resultado["total"], Decimal("11000"))
+        self.assertEqual(
+            sucursal_nueva.asignacion_grupo_precios.grupo_id,
+            self.sucursal.asignacion_grupo_precios.grupo_id,
+        )
+
+    def test_sucursales_en_grupos_distintos_conservan_precios_independientes(self):
+        esquema = self.crear_esquema_empanadas()
+        Usuario = get_user_model()
+        propietario = Usuario.objects.create_user(
+            username="propietario-grupos-separados",
+            password="ClaveSegura123!",
+            empresa=self.empresa,
+            rol=Usuario.Rol.PROPIETARIO,
+        )
+        sucursal_shopping = registrar_sucursal(
+            empresa_id=self.empresa.pk,
+            actor=propietario,
+            datos_sucursal={"nombre": "Sucursal Shopping", "direccion": "", "telefono": "", "email": ""},
+            nuevo_grupo_precio="Shopping",
+        )
+        grupo_shopping = sucursal_shopping.asignacion_grupo_precios.grupo
+        presentacion_unidad = esquema.presentaciones.get(nombre="unidad")
+        PrecioPresentacionSucursal.objects.create(
+            presentacion=presentacion_unidad,
+            grupo=grupo_shopping,
+            precio=Decimal("2500"),
+        )
+        barrio = calcular_precio_composicion(
+            esquema=esquema, sucursal=self.sucursal, cantidad_total=Decimal("1")
+        )
+        shopping = calcular_precio_composicion(
+            esquema=esquema, sucursal=sucursal_shopping, cantidad_total=Decimal("1")
+        )
+        self.assertEqual(barrio["total"], Decimal("2000"))
+        self.assertEqual(shopping["total"], Decimal("2500"))
 
 
     def test_precios_por_producto_no_se_comparten_por_usar_el_mismo_esquema(self):
