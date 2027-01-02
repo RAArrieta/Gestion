@@ -9,6 +9,7 @@
     <p><a href="{% url 'products:configuracion_catalogo' %}">Configurar datos generales del catálogo</a></p>
     <p><a href="{% url 'products:grupos_precios' %}">Administrar grupos de precios</a></p>
     <p>Grupo de precios de esta sucursal: {{ sucursal.asignacion_grupo_precios.grupo.nombre }}</p>
+    <p><a href="{% url 'products:administrar_precios' %}">Modificar precios</a></p>
 </div>
 
 {% for categoria_config in categorias %}
@@ -54,26 +55,15 @@
 
             <h4>Precios por presentación</h4>
             {% if producto_config.precios_compartidos_en_otro_producto %}
-                <p>Los precios compartidos se administran en otro producto de este mismo esquema.</p>
+                <p>Los precios se comparten con los sabores del mismo esquema.</p>
             {% else %}
-                {% if producto_config.producto.esquema_precio.compartir_precios %}
-                    <p>Estos precios se comparten con todos los productos de este esquema.</p>
-                {% endif %}
-            {% for presentacion, precio in producto_config.precios_presentaciones %}
-                <form method="post"
-                      action="{% url 'products:configurar_precio_producto' producto_config.producto_id presentacion.pk %}">
-                    {% csrf_token %}
-                    <label for="precio-{{ producto_config.pk }}-{{ presentacion.pk }}">
-                        {{ presentacion.nombre }}
-                    </label>
-                    <input id="precio-{{ producto_config.pk }}-{{ presentacion.pk }}"
-                           type="number" name="precio" min="0" step="0.01"
-                           value="{% if precio %}{{ precio.precio }}{% endif %}" required>
-                    <button type="submit">Guardar precio</button>
-                </form>
-            {% empty %}
-                <p>Este producto todavía no tiene presentaciones configuradas.</p>
-            {% endfor %}
+                {% for presentacion, precio in producto_config.precios_presentaciones %}
+                    <p>{{ presentacion.nombre }}:
+                        {% if precio %}$ {{ precio.precio }}{% else %}Sin configurar{% endif %}
+                    </p>
+                {% empty %}
+                    <p>Este producto todavía no tiene presentaciones configuradas.</p>
+                {% endfor %}
             {% endif %}
         </article>
     {% empty %}
