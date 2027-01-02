@@ -1,94 +1,138 @@
 {% extends "core/base.html" %}
-{% load l10n %}
+{% load l10n static %}
 
 {% block title %}Productos{% endblock title %}
 
+{% block css %}
+<link rel="stylesheet" href="{% static 'products/css/administracion.css' %}">
+{% endblock css %}
+
 {% block section %}
-<div class="section-heading">
-    <h1>Productos</h1>
-    <p>Configuración de existencias, disponibilidad y precios de {{ sucursal.nombre }}.</p>
-    <p><a href="{% url 'products:configuracion_catalogo' %}">Configurar datos generales del catálogo</a></p>
-    <p><a href="{% url 'products:grupos_precios' %}">Administrar grupos de precios</a></p>
-    <p>Grupo de precios de esta sucursal: {{ sucursal.asignacion_grupo_precios.grupo.nombre }}</p>
-    <p><a href="{% url 'products:administrar_precios' %}">Modificar precios</a></p>
-</div>
+<div class="productos-page">
+    <header class="productos-header">
+        <div>
+            <span class="productos-eyebrow">GESTIÓN DE SUCURSAL</span>
+            <h1>Productos</h1>
+            <p>Existencias y disponibilidad · {{ sucursal.nombre }}</p>
+        </div>
+        <div class="productos-header-meta">
+            <span class="productos-grupo">Grupo: {{ sucursal.asignacion_grupo_precios.grupo.nombre }}</span>
+            <span>{{ total_categorias }} categorías · {{ total_productos }} productos</span>
+        </div>
+    </header>
 
-{% for categoria_config in categorias %}
-<section class="section-card">
-    <h2>{{ categoria_config.categoria.nombre }}</h2>
+    <nav class="productos-atajos" aria-label="Accesos de administración">
+        <a href="{% url 'products:configuracion_catalogo' %}"><i class="bi bi-grid"></i> Catálogo</a>
+        <a href="{% url 'products:administrar_precios' %}"><i class="bi bi-currency-dollar"></i> Precios</a>
+        <a href="{% url 'products:grupos_precios' %}"><i class="bi bi-diagram-3"></i> Grupos de precios</a>
+    </nav>
 
-    <form method="post" action="{% url 'products:actualizar_disponibilidad_categoria' categoria_config.pk %}">
-        {% csrf_token %}
-        <p>
-            <label>
-                <input type="checkbox" name="habilitada_venta" {% if categoria_config.habilitada_venta %}checked{% endif %}>
-                Categoría habilitada para la venta
-            </label>
-        </p>
-        <button type="submit">Guardar disponibilidad</button>
-    </form>
+    {% if categorias %}
+        <nav class="productos-categorias-nav" aria-label="Ir a una categoría">
+            {% for categoria_config in categorias %}
+                <a href="#categoria-{{ categoria_config.pk }}">
+                    {{ categoria_config.categoria.nombre }}
+                    <span>{{ categoria_config.cantidad_productos }}</span>
+                </a>
+            {% endfor %}
+        </nav>
 
-    {% if categoria_config.controla_cantidad %}
-        <form method="post" action="{% url 'products:actualizar_categoria_sucursal' categoria_config.pk %}">
-            {% csrf_token %}
-            <label for="cantidad-categoria-{{ categoria_config.pk }}">Cantidad disponible</label>
-            <input id="cantidad-categoria-{{ categoria_config.pk }}" type="number"
-                   name="cantidad_disponible" min="0" step="0.001"
-                   value="{{ categoria_config.cantidad_disponible|unlocalize }}" required>
-            <button type="submit">Guardar cantidad</button>
-        </form>
+        <div class="productos-categorias">
+            {% for categoria_config in categorias %}
+                <details class="productos-categoria" id="categoria-{{ categoria_config.pk }}">
+                    <summary class="productos-categoria-resumen">
+                        <span class="productos-categoria-titulo">
+                            <i class="bi bi-chevron-right productos-categoria-flecha"></i>
+                            <strong>{{ categoria_config.categoria.nombre }}</strong>
+                        </span>
+                        <span class="productos-categoria-meta">
+                            <span>{{ categoria_config.cantidad_productos }} productos</span>
+                            {% if categoria_config.controla_cantidad %}
+                                <span class="productos-cantidad-resumen">Cantidad: {{ categoria_config.cantidad_disponible|unlocalize }} {{ categoria_config.categoria.unidad_medida }}</span>
+                            {% endif %}
+                        </span>
+                    </summary>
+
+                    <div class="productos-categoria-config">
+                        <form class="productos-control-inline" method="post" action="{% url 'products:actualizar_disponibilidad_categoria' categoria_config.pk %}">
+                            {% csrf_token %}
+                            <label>
+                                <input type="checkbox" name="habilitada_venta" {% if categoria_config.habilitada_venta %}checked{% endif %}>
+                                Categoría habilitada para la venta
+                            </label>
+                            <button type="submit" class="productos-btn-secundario">Guardar</button>
+                        </form>
+
+                        {% if categoria_config.controla_cantidad %}
+                            <form class="productos-control-inline" method="post" action="{% url 'products:actualizar_categoria_sucursal' categoria_config.pk %}">
+                                {% csrf_token %}
+                                <label for="cantidad-categoria-{{ categoria_config.pk }}">Cantidad disponible</label>
+                                <input class="productos-input-cantidad" id="cantidad-categoria-{{ categoria_config.pk }}" type="number"
+                                       name="cantidad_disponible" min="0" step="0.001"
+                                       value="{{ categoria_config.cantidad_disponible|unlocalize }}" required>
+                                <span class="productos-unidad">{{ categoria_config.categoria.unidad_medida }}</span>
+                                <button type="submit" class="productos-btn-secundario">Guardar cantidad</button>
+                            </form>
+                        {% else %}
+                            <span class="productos-sin-control">Sin control de cantidad</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="productos-lista">
+                        {% for producto_config in categoria_config.productos_sucursal %}
+                            <article class="producto-fila">
+                                <div class="producto-identidad">
+                                    <strong>{{ producto_config.producto.nombre }}</strong>
+                                    {% if producto_config.precios_compartidos_en_otro_producto %}
+                                        <small>Precios compartidos con otros sabores</small>
+                                    {% else %}
+                                        <small>
+                                            {% for presentacion, precio in producto_config.precios_presentaciones %}
+                                                <span>{{ presentacion.nombre }}:
+                                                    {% if precio %}$ {{ precio.precio }}{% else %}Sin precio{% endif %}
+                                                </span>{% if not forloop.last %}<span class="producto-separador">·</span>{% endif %}
+                                            {% empty %}
+                                                Sin presentaciones
+                                            {% endfor %}
+                                        </small>
+                                    {% endif %}
+                                </div>
+
+                                <form class="producto-control" method="post" action="{% url 'products:actualizar_disponibilidad_producto' producto_config.pk %}">
+                                    {% csrf_token %}
+                                    <label>
+                                        <input type="checkbox" name="habilitado_venta" {% if producto_config.habilitado_venta %}checked{% endif %}>
+                                        Habilitado
+                                    </label>
+                                    <button type="submit" class="productos-btn-icono" title="Guardar disponibilidad" aria-label="Guardar disponibilidad de {{ producto_config.producto.nombre }}">
+                                        <i class="bi bi-check2"></i>
+                                    </button>
+                                </form>
+
+                                <form class="producto-control producto-stock" method="post" action="{% url 'products:actualizar_producto_sucursal' producto_config.pk %}">
+                                    {% csrf_token %}
+                                    <label for="stock-producto-{{ producto_config.pk }}">Stock</label>
+                                    <input id="stock-producto-{{ producto_config.pk }}" type="number"
+                                           name="stock" min="0" step="0.001"
+                                           value="{{ producto_config.stock|unlocalize }}" required>
+                                    <button type="submit" class="productos-btn-icono" title="Guardar stock" aria-label="Guardar stock de {{ producto_config.producto.nombre }}">
+                                        <i class="bi bi-check2"></i>
+                                    </button>
+                                </form>
+                            </article>
+                        {% empty %}
+                            <p class="productos-vacio">Esta categoría todavía no tiene productos.</p>
+                        {% endfor %}
+                    </div>
+                </details>
+            {% endfor %}
+        </div>
     {% else %}
-        <p>La categoría no tiene control de cantidad.</p>
+        <div class="productos-vacio-general">
+            <i class="bi bi-inbox"></i>
+            <strong>Todavía no hay categorías configuradas.</strong>
+            <a href="{% url 'products:configuracion_catalogo' %}">Ir al catálogo</a>
+        </div>
     {% endif %}
-
-    {% for producto_config in categoria_config.productos_sucursal %}
-        <article class="section-card">
-            <h3>{{ producto_config.producto.nombre }}</h3>
-            <form method="post" action="{% url 'products:actualizar_disponibilidad_producto' producto_config.pk %}">
-                {% csrf_token %}
-                <p>
-                    <label>
-                        <input type="checkbox" name="habilitado_venta" {% if producto_config.habilitado_venta %}checked{% endif %}>
-                        Producto habilitado para la venta
-                    </label>
-                </p>
-                <button type="submit">Guardar disponibilidad</button>
-            </form>
-            <form method="post" action="{% url 'products:actualizar_producto_sucursal' producto_config.pk %}">
-                {% csrf_token %}
-                <label for="stock-producto-{{ producto_config.pk }}">Stock</label>
-                <input id="stock-producto-{{ producto_config.pk }}" type="number"
-                       name="stock" min="0" step="0.001"
-                       value="{{ producto_config.stock|unlocalize }}" required>
-                <button type="submit">Guardar stock</button>
-            </form>
-
-            <h4>Precios por presentación</h4>
-            {% if producto_config.precios_compartidos_en_otro_producto %}
-                <p>Los precios se comparten con los sabores del mismo esquema.</p>
-            {% else %}
-                {% for presentacion, precio in producto_config.precios_presentaciones %}
-                    <p>{{ presentacion.nombre }}:
-                        {% if precio %}$ {{ precio.precio }}{% else %}Sin configurar{% endif %}
-                    </p>
-                {% empty %}
-                    <p>Este producto todavía no tiene presentaciones configuradas.</p>
-                {% endfor %}
-            {% endif %}
-
-            <p class="estado-disponibilidad">
-                {% if producto_config.disponible_para_venta %}
-                    <strong>Habilitado para la venta</strong>
-                {% else %}
-                    <strong>No habilitado para la venta</strong>
-                {% endif %}
-            </p>
-        </article>
-    {% empty %}
-        <p>No hay productos en esta categoría.</p>
-    {% endfor %}
-</section>
-{% empty %}
-<p>Todavía no hay categorías configuradas para esta sucursal.</p>
-{% endfor %}
+</div>
 {% endblock section %}
