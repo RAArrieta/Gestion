@@ -277,6 +277,52 @@ class ProductoSucursal(models.Model):
         return f"{self.producto.nombre} - {self.sucursal.nombre}"
 
 
+class GrupoPrecio(models.Model):
+    empresa = models.ForeignKey(Empresa, on_delete=models.PROTECT, related_name="grupos_precios")
+    nombre = models.CharField(max_length=120)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "grupo de precios"
+        verbose_name_plural = "grupos de precios"
+        ordering = ["nombre"]
+        constraints = [models.UniqueConstraint(fields=["empresa", "nombre"], name="grupo_precio_nombre_empresa_unico")]
+
+    def clean(self):
+        super().clean()
+        self.nombre = self.nombre.strip()
+        if not self.nombre:
+            raise ValidationError("El grupo de precios necesita un nombre.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.nombre
+
+
+class GrupoPrecioSucursal(models.Model):
+    grupo = models.ForeignKey(GrupoPrecio, on_delete=models.PROTECT, related_name="sucursales_asignadas")
+    sucursal = models.OneToOneField(Sucursal, on_delete=models.PROTECT, related_name="asignacion_grupo_precios")
+
+    class Meta:
+        verbose_name = "grupo de precios de sucursal"
+        verbose_name_plural = "grupos de precios de sucursales"
+
+    def clean(self):
+        super().clean()
+        if self.grupo_id and self.sucursal_id and self.grupo.empresa_id != self.sucursal.empresa_id:
+            raise ValidationError("El grupo de precios y la sucursal deben pertenecer a la misma empresa.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.sucursal.nombre} - {self.grupo.nombre}"
+
+
 class PrecioPresentacionSucursal(models.Model):
     producto = models.ForeignKey(
         Producto, on_delete=models.PROTECT, related_name="precios_sucursal",
@@ -285,8 +331,8 @@ class PrecioPresentacionSucursal(models.Model):
     presentacion = models.ForeignKey(
         PresentacionPrecio, on_delete=models.PROTECT, related_name="precios_sucursal"
     )
-    sucursal = models.ForeignKey(
-        Sucursal, on_delete=models.PROTECT, related_name="precios_presentaciones"
+    grupo = models.ForeignKey(
+        GrupoPrecio, on_delete=models.PROTECT, related_name="precios_presentaciones"
     )
     precio = models.DecimalField(
         max_digits=12, decimal_places=2,
@@ -294,18 +340,18 @@ class PrecioPresentacionSucursal(models.Model):
     )
 
     class Meta:
-        verbose_name = "precio de presentación por sucursal"
-        verbose_name_plural = "precios de presentaciones por sucursal"
+        verbose_name = "precio de presentación por grupo"
+        verbose_name_plural = "precios de presentaciones por grupo"
         constraints = [
             models.UniqueConstraint(
-                fields=["producto", "presentacion", "sucursal"],
+                fields=["producto", "presentacion", "grupo"],
                 condition=Q(producto__isnull=False),
-                name="precio_producto_presentacion_sucursal_unico",
+                name="precio_producto_presentacion_grupo_unico",
             ),
             models.UniqueConstraint(
-                fields=["presentacion", "sucursal"],
+                fields=["presentacion", "grupo"],
                 condition=Q(producto__isnull=True),
-                name="precio_compartido_presentacion_sucursal_unico",
+                name="precio_compartido_presentacion_grupo_unico",
             ),
             models.CheckConstraint(
                 condition=Q(precio__gte=0), name="precio_presentacion_no_negativo"
@@ -314,10 +360,10 @@ class PrecioPresentacionSucursal(models.Model):
 
     def clean(self):
         super().clean()
-        if self.presentacion_id and self.sucursal_id:
+        if self.presentacion_id and self.grupo_id:
             esquema = self.presentacion.esquema
-            if esquema.empresa_id != self.sucursal.empresa_id:
-                raise ValidationError("El esquema de precios y la sucursal deben pertenecer a la misma empresa.")
+            if esquema.empresa_id != self.grupo.empresa_id:
+                raise ValidationError("El esquema de precios y el grupo deben pertenecer a la misma empresa.")
             if esquema.compartir_precios and self.producto_id:
                 raise ValidationError("Este esquema utiliza precios compartidos; el precio no se asigna a un producto.")
             if not esquema.compartir_precios and not self.producto_id:
@@ -333,7 +379,7 @@ class PrecioPresentacionSucursal(models.Model):
         return super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.presentacion} - {self.sucursal}: {self.precio}"
+        return f"{self.presentacion} - {self.grupo}: {self.precio}"
 
 
 class Descuento(models.Model):
