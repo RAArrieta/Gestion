@@ -205,7 +205,6 @@ def actualizar_producto_sucursal(request, configuracion_id):
         pk=configuracion_id, sucursal=sucursal,
         producto__empresa_id=usuario.empresa_id,
     )
-    habilitado_venta = request.POST.get("habilitado_venta") == "on"
     form = AjusteStockForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Ingresá un stock válido.")
@@ -215,9 +214,7 @@ def actualizar_producto_sucursal(request, configuracion_id):
         actor=request.user,
         nuevo_stock=form.cleaned_data["stock"],
     )
-    configuracion.habilitado_venta = habilitado_venta
-    configuracion.save(update_fields=["habilitado_venta"])
-    messages.success(request, "Producto actualizado para esta sucursal.")
+    messages.success(request, "Stock actualizado para esta sucursal.")
     return redirect("products:administracion")
 
 
