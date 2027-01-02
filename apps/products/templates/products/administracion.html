@@ -14,6 +14,7 @@
     {% for categoria in categorias %}
         <article>
             <strong>{{ categoria.nombre }}</strong> · {{ categoria.unidad_medida }}
+            <a href="{% url 'products:editar_categoria' categoria.pk %}">Editar</a>
             {% for item in configuraciones_categorias %}
                 {% if item.categoria_id == categoria.id %}
                     <a href="{% url 'products:configurar_categoria_sucursal' item.pk %}">Configurar en esta sucursal</a>
@@ -31,6 +32,7 @@
     {% for producto in productos %}
         <article>
             <strong>{{ producto.nombre }}</strong> · {{ producto.categoria.nombre }} · {{ producto.esquema_precio.nombre }}
+            <a href="{% url 'products:editar_producto' producto.pk %}">Editar</a>
             {% for config in producto.configuraciones_sucursal.all %}
                 {% if config.sucursal_id == sucursal.id %}
                     <a href="{% url 'products:configurar_producto_sucursal' config.pk %}">Disponibilidad de esta sucursal</a>
@@ -48,8 +50,10 @@
     {% for esquema in esquemas %}
         <article>
             <strong>{{ esquema.nombre }}</strong> · {{ esquema.get_modo_calculo_display }}
+            <a href="{% url 'products:editar_esquema' esquema.pk %}">Editar esquema</a>
             {% for presentacion in esquema.presentaciones.all %}
                 <span>{{ presentacion.nombre }} ({{ presentacion.cantidad_base }})</span>
+                <a href="{% url 'products:editar_presentacion' presentacion.pk %}">Editar presentación</a>
                 <a href="{% url 'products:configurar_presentacion' presentacion.pk %}">Precio de esta sucursal</a>
             {% empty %}
                 <span>Sin presentaciones</span>
@@ -65,7 +69,7 @@
     <h2>Descuentos de la empresa</h2>
     <p><a href="{% url 'products:crear_descuento' %}">Crear descuento</a></p>
     {% for descuento in descuentos %}
-        <p>{{ descuento.nombre }} · {{ descuento.porcentaje }}% · {% if descuento.activo %}Activo en toda la empresa{% else %}Inactivo en toda la empresa{% endif %}</p>
+        <p>{{ descuento.nombre }} · {{ descuento.porcentaje }}% · {% if descuento.activo %}Activo en toda la empresa{% else %}Inactivo en toda la empresa{% endif %} <a href="{% url 'products:editar_descuento' descuento.pk %}">Editar</a></p>
     {% empty %}
         <p>No hay descuentos.</p>
     {% endfor %}
