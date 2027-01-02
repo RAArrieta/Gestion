@@ -17,4 +17,9 @@ urlpatterns = [
     path("productos/administracion/presentaciones/<int:presentacion_id>/precio/", views.configurar_presentacion, name="configurar_presentacion"),
     path("productos/administracion/categorias-sucursal/<int:configuracion_id>/", views.configurar_categoria_sucursal, name="configurar_categoria_sucursal"),
     path("productos/administracion/productos-sucursal/<int:configuracion_id>/", views.configurar_producto_sucursal, name="configurar_producto_sucursal"),
+    path("productos/administracion/categorias/<int:categoria_id>/editar/", views.editar_categoria, name="editar_categoria"),
+    path("productos/administracion/esquemas/<int:esquema_id>/editar/", views.editar_esquema, name="editar_esquema"),
+    path("productos/administracion/presentaciones/<int:presentacion_id>/editar/", views.editar_presentacion, name="editar_presentacion"),
+    path("productos/administracion/productos/<int:producto_id>/editar/", views.editar_producto, name="editar_producto"),
+    path("productos/administracion/descuentos/<int:descuento_id>/editar/", views.editar_descuento, name="editar_descuento"),
 ]
