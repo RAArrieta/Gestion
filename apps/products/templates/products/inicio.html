@@ -39,7 +39,6 @@
                     <thead>
                         <tr>
                             <th>Producto</th>
-                            <th>Stock</th>
                             <th>Estado</th>
                             <th>Precios</th>
                             <th>Actualizar stock</th>
@@ -50,7 +49,6 @@
                         {% if producto.producto.categoria_id == configuracion.categoria_id %}
                         <tr>
                             <td>{{ producto.producto.nombre }}</td>
-                            <td>{{ producto.stock }}</td>
                             <td>{% if producto.disponible_para_venta %}Disponible{% else %}No disponible{% endif %}</td>
                             <td>
                                 {% for presentacion, precio in producto.precios_presentaciones %}
@@ -70,14 +68,14 @@
                                 </form>
                                 <form method="post" action="{% url 'products:ajustar_stock' producto.pk %}">
                                     {% csrf_token %}
-                                    <input type="number" name="stock" min="0" step="0.001" value="{{ producto.stock }}" required>
+                                    <input type="number" name="stock" min="0" step="0.001" value="{{ producto.stock|floatformat:3|unlocalize }}" required>
                                     <button type="submit">Guardar</button>
                                 </form>
                             </td>
                         </tr>
                         {% endif %}
                     {% empty %}
-                        <tr><td colspan="5">Todavía no hay productos.</td></tr>
+                        <tr><td colspan="4">Todavía no hay productos.</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
