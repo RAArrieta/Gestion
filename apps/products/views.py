@@ -94,7 +94,7 @@ def administracion(request):
                 esquemas_compartidos_mostrados.add(esquema.pk)
             presentaciones = esquema.presentaciones.filter(activa=True).order_by("orden", "cantidad_base")
             precios = PrecioPresentacionSucursal.objects.filter(
-                sucursal=sucursal,
+                grupo=sucursal.asignacion_grupo_precios.grupo,
                 presentacion__in=presentaciones,
                 producto__isnull=True if esquema.compartir_precios else False,
             )
@@ -183,7 +183,7 @@ def configurar_precio_producto(request, producto_id, presentacion_id):
         return redirect("products:administracion")
     precio_producto = None if producto.esquema_precio.compartir_precios else producto
     precio, _ = PrecioPresentacionSucursal.objects.get_or_create(
-        producto=precio_producto, presentacion=presentacion, sucursal=sucursal,
+        producto=precio_producto, presentacion=presentacion, grupo=sucursal.asignacion_grupo_precios.grupo,
         defaults={"precio": precio_valor},
     )
     if precio.precio != precio_valor:
