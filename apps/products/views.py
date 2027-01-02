@@ -163,19 +163,37 @@ def actualizar_categoria_sucursal(request, configuracion_id):
         CategoriaSucursal.objects.select_for_update(), pk=configuracion_id, sucursal=sucursal,
         categoria__empresa_id=usuario.empresa_id,
     )
-    configuracion.habilitada_venta = request.POST.get("habilitada_venta") == "on"
-    if configuracion.controla_cantidad:
-        try:
-            cantidad = Decimal(request.POST.get("cantidad_disponible", ""))
-            if not cantidad.is_finite() or cantidad < 0:
-                raise ValueError
-        except (InvalidOperation, ValueError, TypeError):
-            messages.error(request, "Ingresá una cantidad válida para la categoría.")
-            return redirect("products:administracion")
-        configuracion.cantidad_disponible = cantidad
+    if not configuracion.controla_cantidad:
+        messages.error(request, "Esta categoría no tiene control de cantidad.")
+        return redirect("products:administracion")
+    try:
+        cantidad = Decimal(request.POST.get("cantidad_disponible", ""))
+        if not cantidad.is_finite() or cantidad < 0:
+            raise ValueError
+    except (InvalidOperation, ValueError, TypeError):
+        messages.error(request, "Ingresá una cantidad válida para la categoría.")
+        return redirect("products:administracion")
+    configuracion.cantidad_disponible = cantidad
     configuracion.full_clean()
-    configuracion.save(update_fields=["habilitada_venta", "cantidad_disponible"])
-    messages.success(request, "Categoría actualizada para esta sucursal.")
+    configuracion.save(update_fields=["cantidad_disponible"])
+    messages.success(request, "Cantidad de la categoría actualizada para esta sucursal.")
+    return redirect("products:administracion")
+
+
+@login_required(login_url="core:login")
+@require_POST
+@transaction.atomic
+def actualizar_disponibilidad_categoria(request, configuracion_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    configuracion = get_object_or_404(
+        CategoriaSucursal.objects.select_for_update(),
+        pk=configuracion_id,
+        sucursal=sucursal,
+        categoria__empresa_id=usuario.empresa_id,
+    )
+    configuracion.habilitada_venta = request.POST.get("habilitada_venta") == "on"
+    configuracion.save(update_fields=["habilitada_venta"])
+    messages.success(request, "Disponibilidad de la categoría actualizada para esta sucursal.")
     return redirect("products:administracion")
 
 
