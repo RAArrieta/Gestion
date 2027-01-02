@@ -158,33 +158,33 @@ def administrar_precios(request):
 @require_POST
 @transaction.atomic
 def actualizar_categoria_sucursal(request, configuracion_id):
-    usuario, sucursal = _contexto_administracion(request.user)
+    usuario, sucursal = obtener_sucursal_operativa(actor=request.user)
     configuracion = get_object_or_404(
         CategoriaSucursal.objects.select_for_update(), pk=configuracion_id, sucursal=sucursal,
         categoria__empresa_id=usuario.empresa_id,
     )
     if not configuracion.controla_cantidad:
         messages.error(request, "Esta categoría no tiene control de cantidad.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     try:
         cantidad = Decimal(request.POST.get("cantidad_disponible", ""))
         if not cantidad.is_finite() or cantidad < 0:
             raise ValueError
     except (InvalidOperation, ValueError, TypeError):
         messages.error(request, "Ingresá una cantidad válida para la categoría.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     configuracion.cantidad_disponible = cantidad
     configuracion.full_clean()
     configuracion.save(update_fields=["cantidad_disponible"])
     messages.success(request, "Cantidad de la categoría actualizada para esta sucursal.")
-    return redirect("products:administracion")
+    return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
 
 
 @login_required(login_url="core:login")
 @require_POST
 @transaction.atomic
 def actualizar_disponibilidad_categoria(request, configuracion_id):
-    usuario, sucursal = _contexto_administracion(request.user)
+    usuario, sucursal = obtener_sucursal_operativa(actor=request.user)
     configuracion = get_object_or_404(
         CategoriaSucursal.objects.select_for_update(),
         pk=configuracion_id,
@@ -194,14 +194,14 @@ def actualizar_disponibilidad_categoria(request, configuracion_id):
     configuracion.habilitada_venta = request.POST.get("habilitada_venta") == "on"
     configuracion.save(update_fields=["habilitada_venta"])
     messages.success(request, "Disponibilidad de la categoría actualizada para esta sucursal.")
-    return redirect("products:administracion")
+    return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
 
 
 @login_required(login_url="core:login")
 @require_POST
 @transaction.atomic
 def actualizar_disponibilidad_producto(request, configuracion_id):
-    usuario, sucursal = _contexto_administracion(request.user)
+    usuario, sucursal = obtener_sucursal_operativa(actor=request.user)
     configuracion = get_object_or_404(
         ProductoSucursal.objects.select_for_update(),
         pk=configuracion_id,
@@ -211,7 +211,7 @@ def actualizar_disponibilidad_producto(request, configuracion_id):
     configuracion.habilitado_venta = request.POST.get("habilitado_venta") == "on"
     configuracion.save(update_fields=["habilitado_venta"])
     messages.success(request, "Disponibilidad del producto actualizada para esta sucursal.")
-    return redirect("products:administracion")
+    return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
 
 
 @login_required(login_url="core:login")
@@ -226,14 +226,14 @@ def actualizar_producto_sucursal(request, configuracion_id):
     form = AjusteStockForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Ingresá un stock válido.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     ajustar_stock_producto(
         producto_sucursal_id=configuracion.pk,
         actor=request.user,
         nuevo_stock=form.cleaned_data["stock"],
     )
     messages.success(request, "Stock actualizado para esta sucursal.")
-    return redirect("products:administracion")
+    return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
 
 
 @login_required(login_url="core:login")
@@ -333,7 +333,7 @@ def crear_categoria(request):
         categoria.empresa_id = usuario.empresa_id
         categoria.save()
         messages.success(request, "Categoría creada.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": "Nueva categoría", "sucursal": sucursal})
 
 
@@ -346,7 +346,7 @@ def crear_esquema(request):
         esquema.empresa_id = usuario.empresa_id
         esquema.save()
         messages.success(request, "Esquema creado. Ahora agregá sus presentaciones.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": "Nuevo esquema de precios", "sucursal": sucursal})
 
 
@@ -360,7 +360,7 @@ def crear_presentacion(request, esquema_id):
         presentacion.esquema = esquema
         presentacion.save()
         messages.success(request, "Presentación agregada.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": f"Presentación para {esquema.nombre}", "sucursal": sucursal})
 
 
@@ -373,7 +373,7 @@ def crear_producto(request):
         producto.empresa_id = usuario.empresa_id
         producto.save()
         messages.success(request, "Producto creado y preparado para las sucursales de la empresa.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": "Nuevo producto", "sucursal": sucursal})
 
 
@@ -386,7 +386,7 @@ def crear_descuento(request):
         descuento.empresa_id = usuario.empresa_id
         descuento.save()
         messages.success(request, "Descuento creado para toda la empresa.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": "Nuevo descuento", "sucursal": sucursal})
 
 
@@ -401,7 +401,7 @@ def configurar_categoria_sucursal(request, configuracion_id):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Configuración de categoría actualizada.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": f"Categoría: {configuracion.categoria.nombre}", "sucursal": sucursal})
 
 
@@ -416,7 +416,7 @@ def configurar_producto_sucursal(request, configuracion_id):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Disponibilidad manual del producto actualizada.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": f"Producto: {configuracion.producto.nombre}", "sucursal": sucursal})
 
 
@@ -428,7 +428,7 @@ def editar_categoria(request, categoria_id):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Categoría actualizada.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": "Editar categoría", "sucursal": sucursal})
 
 
@@ -440,7 +440,7 @@ def editar_esquema(request, esquema_id):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Esquema de precios actualizado.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": "Editar esquema de precios", "sucursal": sucursal})
 
 
@@ -455,7 +455,7 @@ def editar_presentacion(request, presentacion_id):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Presentación actualizada.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": "Editar presentación", "sucursal": sucursal})
 
 
@@ -470,7 +470,7 @@ def editar_producto(request, producto_id):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Producto actualizado.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": "Editar producto", "sucursal": sucursal})
 
 
@@ -482,5 +482,5 @@ def editar_descuento(request, descuento_id):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Descuento actualizado para toda la empresa.")
-        return redirect("products:administracion")
+        return redirect("products:administracion" if usuario.rol in ("propietario", "administrador") else "products:inicio")
     return render(request, "products/formulario.html", {"form": form, "titulo": "Editar descuento", "sucursal": sucursal})
