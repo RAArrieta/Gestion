@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.db import transaction
 from decimal import Decimal
 from django.views.decorators.http import require_POST
 
@@ -111,10 +112,11 @@ def administracion(request):
 
 @login_required(login_url="core:login")
 @require_POST
+@transaction.atomic
 def actualizar_categoria_sucursal(request, configuracion_id):
     usuario, sucursal = _contexto_administracion(request.user)
     configuracion = get_object_or_404(
-        CategoriaSucursal, pk=configuracion_id, sucursal=sucursal,
+        CategoriaSucursal.objects.select_for_update(), pk=configuracion_id, sucursal=sucursal,
         categoria__empresa_id=usuario.empresa_id,
     )
     configuracion.habilitada_venta = request.POST.get("habilitada_venta") == "on"
@@ -142,14 +144,18 @@ def actualizar_producto_sucursal(request, configuracion_id):
         pk=configuracion_id, sucursal=sucursal,
         producto__empresa_id=usuario.empresa_id,
     )
-    configuracion.habilitado_venta = request.POST.get("habilitado_venta") == "on"
+    habilitado_venta = request.POST.get("habilitado_venta") == "on"
     form = AjusteStockForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Ingresá un stock válido.")
         return redirect("products:administracion")
-    configuracion.stock = form.cleaned_data["stock"]
-    configuracion.full_clean()
-    configuracion.save(update_fields=["habilitado_venta", "stock"])
+    ajustar_stock_producto(
+        producto_sucursal_id=configuracion.pk,
+        actor=request.user,
+        nuevo_stock=form.cleaned_data["stock"],
+    )
+    configuracion.habilitado_venta = habilitado_venta
+    configuracion.save(update_fields=["habilitado_venta"])
     messages.success(request, "Producto actualizado para esta sucursal.")
     return redirect("products:administracion")
 
