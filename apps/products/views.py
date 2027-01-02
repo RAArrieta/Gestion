@@ -120,9 +120,13 @@ def administracion(request):
                 producto_config.producto, sucursal
             )
         categoria_config.productos_sucursal = productos
+        categoria_config.cantidad_productos = len(productos)
+    total_productos = sum(categoria.cantidad_productos for categoria in categorias)
     return render(request, "products/administracion.html", {
         "sucursal": sucursal,
         "categorias": categorias,
+        "total_categorias": len(categorias),
+        "total_productos": total_productos,
     })
 
 
