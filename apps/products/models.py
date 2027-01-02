@@ -38,6 +38,10 @@ class Categoria(models.Model):
         if not self.nombre or not self.unidad_medida:
             raise ValidationError("La categoría necesita nombre y unidad de medida.")
 
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
     def __str__(self):
         return self.nombre
 
@@ -75,6 +79,10 @@ class CategoriaSucursal(models.Model):
         if self.categoria_id and self.sucursal_id:
             if self.categoria.empresa_id != self.sucursal.empresa_id:
                 raise ValidationError("La categoría y la sucursal deben pertenecer a la misma empresa.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.categoria} - {self.sucursal}"
@@ -140,6 +148,19 @@ class PresentacionPrecio(models.Model):
         if not self.nombre:
             raise ValidationError("La presentación necesita un nombre.")
 
+    def clean(self):
+        super().clean()
+        self.nombre = self.nombre.strip().lower()
+        if not self.nombre:
+            raise ValidationError("La presentación necesita un nombre.")
+        if self.esquema_id and self.esquema.modo_calculo == EsquemaPrecio.ModoCalculo.COMPOSICION:
+            if self.cantidad_base != self.cantidad_base.to_integral_value():
+                raise ValidationError("Las presentaciones de composición automática deben usar cantidades enteras.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.esquema.nombre} - {self.nombre}"
 
@@ -179,6 +200,10 @@ class Producto(models.Model):
             raise ValidationError("La categoría debe pertenecer a la empresa del producto.")
         if self.esquema_precio_id and self.empresa_id != self.esquema_precio.empresa_id:
             raise ValidationError("El esquema de precios debe pertenecer a la empresa del producto.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.nombre
@@ -234,6 +259,10 @@ class ProductoSucursal(models.Model):
             )
         )
 
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.producto.nombre} - {self.sucursal.nombre}"
 
@@ -269,6 +298,10 @@ class PrecioPresentacionSucursal(models.Model):
             if self.presentacion.esquema.empresa_id != self.sucursal.empresa_id:
                 raise ValidationError("El esquema de precios y la sucursal deben pertenecer a la misma empresa.")
 
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.presentacion} - {self.sucursal}: {self.precio}"
 
@@ -296,6 +329,10 @@ class Descuento(models.Model):
                 fields=["empresa", "nombre"], name="descuento_nombre_empresa_unico"
             )
         ]
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.nombre} ({self.porcentaje}%)"
