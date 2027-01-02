@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from decimal import Decimal
 from django.views.decorators.http import require_POST
 
 from .forms import (
@@ -65,14 +66,118 @@ def ajustar_stock(request, producto_sucursal_id):
 @login_required(login_url="core:login")
 def administracion(request):
     usuario, sucursal = _contexto_administracion(request.user)
+    categorias = list(
+        CategoriaSucursal.objects.filter(
+            sucursal=sucursal, categoria__empresa_id=usuario.empresa_id,
+        ).select_related("categoria").order_by("categoria__orden", "categoria__nombre")
+    )
+    for categoria_config in categorias:
+        productos = list(
+            ProductoSucursal.objects.filter(
+                sucursal=sucursal,
+                producto__categoria_id=categoria_config.categoria_id,
+                producto__empresa_id=usuario.empresa_id,
+            ).select_related("producto", "producto__esquema_precio").order_by(
+                "producto__orden", "producto__nombre"
+            )
+        )
+        for producto_config in productos:
+            esquema = producto_config.producto.esquema_precio
+            presentaciones = esquema.presentaciones.filter(activa=True).order_by("orden", "cantidad_base")
+            precios = PrecioPresentacionSucursal.objects.filter(
+                sucursal=sucursal,
+                presentacion__in=presentaciones,
+                producto__isnull=True if esquema.compartir_precios else False,
+            )
+            if not esquema.compartir_precios:
+                precios = precios.filter(producto=producto_config.producto)
+            precios_por_presentacion = {precio.presentacion_id: precio for precio in precios}
+            producto_config.precios_presentaciones = [
+                (presentacion, precios_por_presentacion.get(presentacion.pk))
+                for presentacion in presentaciones
+            ]
+        categoria_config.productos_sucursal = productos
     return render(request, "products/administracion.html", {
         "sucursal": sucursal,
-        "categorias": Categoria.objects.filter(empresa_id=usuario.empresa_id),
-        "productos": Producto.objects.filter(empresa_id=usuario.empresa_id).select_related("categoria", "esquema_precio"),
-        "esquemas": EsquemaPrecio.objects.filter(empresa_id=usuario.empresa_id).prefetch_related("presentaciones"),
-        "descuentos": Descuento.objects.filter(empresa_id=usuario.empresa_id),
-        "configuraciones_categorias": CategoriaSucursal.objects.filter(sucursal=sucursal).select_related("categoria"),
+        "categorias": categorias,
     })
+
+
+@login_required(login_url="core:login")
+@require_POST
+def actualizar_categoria_sucursal(request, configuracion_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    configuracion = get_object_or_404(
+        CategoriaSucursal, pk=configuracion_id, sucursal=sucursal,
+        categoria__empresa_id=usuario.empresa_id,
+    )
+    configuracion.habilitada_venta = request.POST.get("habilitada_venta") == "on"
+    if configuracion.controla_cantidad:
+        try:
+            cantidad = Decimal(request.POST.get("cantidad_disponible", ""))
+            if not cantidad.is_finite() or cantidad < 0:
+                raise ValueError
+        except (ValueError, TypeError):
+            messages.error(request, "Ingresá una cantidad válida para la categoría.")
+            return redirect("products:administracion")
+        configuracion.cantidad_disponible = cantidad
+    configuracion.full_clean()
+    configuracion.save(update_fields=["habilitada_venta", "cantidad_disponible"])
+    messages.success(request, "Categoría actualizada para esta sucursal.")
+    return redirect("products:administracion")
+
+
+@login_required(login_url="core:login")
+@require_POST
+def actualizar_producto_sucursal(request, configuracion_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    configuracion = get_object_or_404(
+        ProductoSucursal.objects.select_related("producto"),
+        pk=configuracion_id, sucursal=sucursal,
+        producto__empresa_id=usuario.empresa_id,
+    )
+    configuracion.habilitado_venta = request.POST.get("habilitado_venta") == "on"
+    form = AjusteStockForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Ingresá un stock válido.")
+        return redirect("products:administracion")
+    configuracion.stock = form.cleaned_data["stock"]
+    configuracion.full_clean()
+    configuracion.save(update_fields=["habilitado_venta", "stock"])
+    messages.success(request, "Producto actualizado para esta sucursal.")
+    return redirect("products:administracion")
+
+
+@login_required(login_url="core:login")
+@require_POST
+def configurar_precio_producto(request, producto_id, presentacion_id):
+    usuario, sucursal = _contexto_administracion(request.user)
+    producto = get_object_or_404(
+        Producto.objects.select_related("esquema_precio"),
+        pk=producto_id, empresa_id=usuario.empresa_id,
+    )
+    presentacion = get_object_or_404(
+        PresentacionPrecio.objects.select_related("esquema"),
+        pk=presentacion_id, esquema_id=producto.esquema_precio_id,
+    )
+    try:
+        precio_valor = Decimal(request.POST.get("precio", ""))
+        if not precio_valor.is_finite() or precio_valor < 0:
+            raise ValueError
+    except (ValueError, TypeError):
+        messages.error(request, "Ingresá un precio válido.")
+        return redirect("products:administracion")
+    precio_producto = None if producto.esquema_precio.compartir_precios else producto
+    precio, _ = PrecioPresentacionSucursal.objects.get_or_create(
+        producto=precio_producto, presentacion=presentacion, sucursal=sucursal,
+        defaults={"precio": precio_valor},
+    )
+    if precio.precio != precio_valor:
+        precio.precio = precio_valor
+        precio.full_clean()
+        precio.save(update_fields=["precio"])
+    messages.success(request, f"Precio de {presentacion.nombre} actualizado.")
+    return redirect("products:administracion")
 
 
 @login_required(login_url="core:login")
