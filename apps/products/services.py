@@ -1,4 +1,4 @@
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -6,7 +6,7 @@ from django.db import transaction
 
 from apps.businesses.models import AsignacionSucursal, Sucursal
 
-from .models import CategoriaSucursal, PrecioPresentacionSucursal, ProductoSucursal
+from .models import CategoriaSucursal, Descuento, PrecioPresentacionSucursal, ProductoSucursal
 
 
 def _obtener_actor(*, actor, empresa_id, roles):
@@ -209,3 +209,31 @@ def calcular_precio_composicion(*, esquema, sucursal, cantidad_total):
     if restante != 0:
         raise ValidationError("Las presentaciones no permiten representar la cantidad solicitada.")
     return {"total": total, "desglose": desglose}
+
+
+
+def calcular_total_con_descuento(*, empresa_id, subtotal_productos, costo_envio, descuento=None):
+    """Aplica el descuento únicamente al subtotal de productos; el envío queda intacto."""
+    subtotal_productos = _decimal_no_negativo(subtotal_productos, "El subtotal de productos")
+    costo_envio = _decimal_no_negativo(costo_envio, "El costo de envío")
+    porcentaje = Decimal("0")
+    if descuento is not None:
+        if not isinstance(descuento, Descuento):
+            raise ValidationError("El descuento seleccionado no es válido.")
+        if descuento.empresa_id != empresa_id:
+            raise ValidationError("El descuento no pertenece a esta empresa.")
+        if not descuento.activo:
+            raise ValidationError("El descuento seleccionado está desactivado.")
+        porcentaje = descuento.porcentaje
+
+    monto_descuento = (subtotal_productos * porcentaje / Decimal("100")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+    total = subtotal_productos - monto_descuento + costo_envio
+    return {
+        "subtotal_productos": subtotal_productos,
+        "porcentaje_descuento": porcentaje,
+        "monto_descuento": monto_descuento,
+        "costo_envio": costo_envio,
+        "total": total,
+    }
