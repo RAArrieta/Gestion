@@ -241,6 +241,16 @@ def configurar_precio_producto(request, producto_id, presentacion_id):
 def grupos_precios(request):
     usuario, sucursal_actual = _contexto_administracion(request.user)
     if request.method == "POST":
+        if request.POST.get("accion") == "crear_grupo":
+            nombre = (request.POST.get("nombre_grupo") or "").strip()
+            if not nombre:
+                messages.error(request, "Ingresá un nombre para el grupo.")
+            elif GrupoPrecio.objects.filter(empresa_id=usuario.empresa_id, nombre__iexact=nombre).exists():
+                messages.error(request, "Ya existe un grupo con ese nombre.")
+            else:
+                GrupoPrecio.objects.create(empresa_id=usuario.empresa_id, nombre=nombre)
+                messages.success(request, f"El grupo {nombre} fue creado.")
+            return redirect("products:grupos_precios")
         sucursal_id = request.POST.get("sucursal_id")
         grupo_id = request.POST.get("grupo_id")
         sucursal = get_object_or_404(
