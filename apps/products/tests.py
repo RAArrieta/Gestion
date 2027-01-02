@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from apps.businesses.services import registrar_empresa, activar_empresa, activar_sucursal
+from .forms import ProductoForm
 from .models import (
     Categoria,
     CategoriaSucursal,
@@ -67,6 +68,31 @@ class ProductsTestBase(TestCase):
                 presentacion=presentacion, sucursal=self.sucursal, precio=precio
             )
         return esquema
+
+class ProductsFormTests(ProductsTestBase):
+    def test_formulario_crea_producto_de_la_empresa_seleccionada(self):
+        categoria = Categoria.objects.create(
+            empresa=self.empresa, nombre="Pizzas", unidad_medida="pizza"
+        )
+        esquema = EsquemaPrecio.objects.create(
+            empresa=self.empresa, nombre="Precio por presentación"
+        )
+        form = ProductoForm(data={
+            "categoria": str(categoria.pk),
+            "esquema_precio": str(esquema.pk),
+            "nombre": "Muzzarella",
+            "descripcion": "",
+            "codigo": "",
+            "orden": "1",
+            "activo": "on",
+        }, empresa=self.empresa)
+
+        self.assertTrue(form.is_valid(), form.errors)
+        producto = form.save()
+        self.assertEqual(producto.empresa_id, self.empresa.pk)
+        self.assertEqual(producto.categoria_id, categoria.pk)
+        self.assertEqual(producto.esquema_precio_id, esquema.pk)
+
 
 class ProductsModelTests(ProductsTestBase):
     def test_esquema_compartido_por_sabores_y_calculo_surtido(self):
