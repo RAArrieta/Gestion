@@ -37,6 +37,14 @@ class Categoria(models.Model):
         self.unidad_medida = self.unidad_medida.strip()
         if not self.nombre or not self.unidad_medida:
             raise ValidationError("La categoría necesita nombre y unidad de medida.")
+        if self.pk:
+            unidad_original = type(self).objects.filter(pk=self.pk).values_list(
+                "unidad_medida", flat=True
+            ).first()
+            if unidad_original and unidad_original != self.unidad_medida and self.productos.exists():
+                raise ValidationError(
+                    "No se puede cambiar la unidad de medida de una categoría que ya tiene productos."
+                )
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -112,6 +120,10 @@ class EsquemaPrecio(models.Model):
                 fields=["empresa", "nombre"], name="esquema_precio_nombre_empresa_unico"
             )
         ]
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.nombre
