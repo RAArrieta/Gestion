@@ -165,7 +165,7 @@ def descontar_existencias_por_venta(*, producto_sucursal_id, cantidad_base, acto
     return producto_sucursal, categoria_sucursal
 
 
-def calcular_precio_composicion(*, esquema, sucursal, cantidad_total):
+def calcular_precio_composicion(*, esquema, sucursal, cantidad_total, producto=None):
     """Calcula empanadas surtidas usando las presentaciones de mayor a menor."""
     cantidad_total = _decimal_no_negativo(cantidad_total, "La cantidad")
     if esquema.modo_calculo != esquema.ModoCalculo.COMPOSICION:
@@ -181,12 +181,23 @@ def calcular_precio_composicion(*, esquema, sucursal, cantidad_total):
     if not presentaciones:
         raise ValidationError("El esquema no tiene presentaciones activas.")
 
-    precios = {
-        precio.presentacion_id: precio.precio
-        for precio in PrecioPresentacionSucursal.objects.filter(
+    if esquema.compartir_precios:
+        precios_qs = PrecioPresentacionSucursal.objects.filter(
             presentacion__in=presentaciones,
             sucursal=sucursal,
+            producto__isnull=True,
         )
+    else:
+        if producto is None or producto.esquema_precio_id != esquema.pk:
+            raise ValidationError("Este esquema requiere identificar el producto para calcular su precio.")
+        precios_qs = PrecioPresentacionSucursal.objects.filter(
+            presentacion__in=presentaciones,
+            sucursal=sucursal,
+            producto=producto,
+        )
+    precios = {
+        precio.presentacion_id: precio.precio
+        for precio in precios_qs
     }
     restante = cantidad_total
     total = Decimal("0")
