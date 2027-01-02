@@ -110,6 +110,10 @@ class EsquemaPrecio(models.Model):
         default=ModoCalculo.PRESENTACION,
     )
     activo = models.BooleanField(default=True)
+    compartir_precios = models.BooleanField(
+        default=False,
+        help_text="Usar un único conjunto de precios para todos los productos que utilizan este esquema.",
+    )
 
     class Meta:
         verbose_name = "esquema de precios"
@@ -274,6 +278,10 @@ class ProductoSucursal(models.Model):
 
 
 class PrecioPresentacionSucursal(models.Model):
+    producto = models.ForeignKey(
+        Producto, on_delete=models.PROTECT, related_name="precios_sucursal",
+        null=True, blank=True,
+    )
     presentacion = models.ForeignKey(
         PresentacionPrecio, on_delete=models.PROTECT, related_name="precios_sucursal"
     )
@@ -290,8 +298,14 @@ class PrecioPresentacionSucursal(models.Model):
         verbose_name_plural = "precios de presentaciones por sucursal"
         constraints = [
             models.UniqueConstraint(
+                fields=["producto", "presentacion", "sucursal"],
+                condition=Q(producto__isnull=False),
+                name="precio_producto_presentacion_sucursal_unico",
+            ),
+            models.UniqueConstraint(
                 fields=["presentacion", "sucursal"],
-                name="precio_presentacion_sucursal_unico",
+                condition=Q(producto__isnull=True),
+                name="precio_compartido_presentacion_sucursal_unico",
             ),
             models.CheckConstraint(
                 condition=Q(precio__gte=0), name="precio_presentacion_no_negativo"
@@ -301,8 +315,18 @@ class PrecioPresentacionSucursal(models.Model):
     def clean(self):
         super().clean()
         if self.presentacion_id and self.sucursal_id:
-            if self.presentacion.esquema.empresa_id != self.sucursal.empresa_id:
+            esquema = self.presentacion.esquema
+            if esquema.empresa_id != self.sucursal.empresa_id:
                 raise ValidationError("El esquema de precios y la sucursal deben pertenecer a la misma empresa.")
+            if esquema.compartir_precios and self.producto_id:
+                raise ValidationError("Este esquema utiliza precios compartidos; el precio no se asigna a un producto.")
+            if not esquema.compartir_precios and not self.producto_id:
+                raise ValidationError("Este esquema requiere un precio propio por producto.")
+            if self.producto_id and (
+                self.producto.empresa_id != esquema.empresa_id
+                or self.producto.esquema_precio_id != esquema.pk
+            ):
+                raise ValidationError("El producto y la presentación deben utilizar el mismo esquema de precios.")
 
     def save(self, *args, **kwargs):
         self.full_clean()
