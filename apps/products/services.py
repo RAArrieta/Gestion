@@ -184,7 +184,7 @@ def calcular_precio_composicion(*, esquema, sucursal, cantidad_total, producto=N
     if esquema.compartir_precios:
         precios_qs = PrecioPresentacionSucursal.objects.filter(
             presentacion__in=presentaciones,
-            sucursal=sucursal,
+            grupo=sucursal.asignacion_grupo_precios.grupo,
             producto__isnull=True,
         )
     else:
@@ -192,7 +192,7 @@ def calcular_precio_composicion(*, esquema, sucursal, cantidad_total, producto=N
             raise ValidationError("Este esquema requiere identificar el producto para calcular su precio.")
         precios_qs = PrecioPresentacionSucursal.objects.filter(
             presentacion__in=presentaciones,
-            sucursal=sucursal,
+            grupo=sucursal.asignacion_grupo_precios.grupo,
             producto=producto,
         )
     precios = {
